@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # dist/*/vendor/ is gitignored, so the runtimes are rebuilt here.
+      # Keyed by the scripts themselves: they pin package versions and model
+      # revision, so the cache is only valid while those pins stay unchanged.
+      - uses: actions/cache@v4
+        id: vendor
+        with:
+          path: |
+            dist/konvertirovat-video/vendor
+            dist/video-v-srt/vendor
+          key: vendor-${{ hashFiles('package-lock.json', 'scripts/vendor-video.js', 'scripts/vendor-stt.js') }}
+
+      - name: Vendor FFmpeg.wasm and Whisper tiny
+        if: steps.vendor.outputs.cache-hit != 'true'
+        run: npm run vendor
+
+      - run: npm test
