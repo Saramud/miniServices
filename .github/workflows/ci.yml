@@ -26,6 +26,11 @@ jobs:
           cache: npm
 
       - run: npm ci
+        env:
+          # onnxruntime-node's postinstall (pulled in by @huggingface/transformers)
+          # tries to fetch CUDA binaries for Linux x64 and 404s on v1.21.0.
+          # The site runs ONNX Runtime in the browser, so CUDA EP is irrelevant.
+          ONNXRUNTIME_NODE_INSTALL_CUDA: skip
 
       # dist/*/vendor/ is gitignored, so the runtimes are rebuilt here.
       # Keyed by the scripts themselves: they pin package versions and model
