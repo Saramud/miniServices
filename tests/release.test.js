@@ -1,0 +1,167 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import {
+  allRoutes,
+  buildRobots,
+  buildSitemap,
+  cleanRouteToHtml,
+  injectSeo,
+  normalizeOrigin,
+  ROUTE_PAIRS,
+  stageRelease,
+} from '../scripts/stage-release.js';
+
+const ORIGIN = 'https://example.test';
+const PAGE_HTML =
+  '<!doctype html><html><head><title>x</title></head><body></body></html>';
+
+function tempRoot(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mini-release-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  return root;
+}
+
+function writeFakeDist(distDir, { omitRoute } = {}) {
+  for (const item of allRoutes()) {
+    if (item.route === omitRoute) continue;
+    const file = path.join(distDir, cleanRouteToHtml(item.route));
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, PAGE_HTML, 'utf8');
+  }
+  fs.writeFileSync(path.join(distDir, 'app.js'), '// static\n', 'utf8');
+}
+
+test('release origin must be a clean HTTPS origin', () => {
+  assert.equal(normalizeOrigin('https://example.test/'), ORIGIN);
+  assert.throws(() => normalizeOrigin('http://example.test'), /HTTPS/);
+  assert.throws(() => normalizeOrigin('https://example.test/sub'), /origin/i);
+  assert.throws(() => normalizeOrigin('not a url'), /HTTPS/);
+});
+
+test('fourteen pages form seven mutual RU/EN pairs', () => {
+  assert.equal(ROUTE_PAIRS.length, 7);
+  const routes = allRoutes();
+  assert.equal(routes.length, 14);
+  assert.equal(routes.filter((item) => item.lang === 'ru').length, 7);
+  assert.equal(routes.filter((item) => item.lang === 'en').length, 7);
+  assert.equal(cleanRouteToHtml('/'), 'index.html');
+  assert.equal(cleanRouteToHtml('/en/'), 'en/index.html');
+  assert.equal(
+    cleanRouteToHtml('/en/photos-to-pdf/'),
+    'en/photos-to-pdf/index.html',
+  );
+  assert.equal(
+    cleanRouteToHtml('/konvertirovat-video/'),
+    'konvertirovat-video/index.html',
+  );
+  assert.equal(
+    cleanRouteToHtml('/en/video-converter/'),
+    'en/video-converter/index.html',
+  );
+  assert.equal(
+    cleanRouteToHtml('/video-v-srt/'),
+    'video-v-srt/index.html',
+  );
+  assert.equal(
+    cleanRouteToHtml('/en/video-to-srt/'),
+    'en/video-to-srt/index.html',
+  );
+});
+
+test('injectSeo adds self canonical and both language alternates', () => {
+  const item = allRoutes().find((entry) => entry.route === '/en/photos-to-pdf/');
+  const html = injectSeo(
+    '<!doctype html><html><head><title>x</title></head><body></body></html>',
+    ORIGIN,
+    item,
+  );
+
+  assert.match(
+    html,
+    /<link rel="canonical" href="https:\/\/example\.test\/en\/photos-to-pdf\/">/,
+  );
+  assert.match(
+    html,
+    /hreflang="ru" href="https:\/\/example\.test\/foto-v-pdf\/"/,
+  );
+  assert.match(
+    html,
+    /hreflang="en" href="https:\/\/example\.test\/en\/photos-to-pdf\/"/,
+  );
+  assert.match(html, /hreflang="x-default" href="https:\/\/example\.test\/foto-v-pdf\/"/);
+  assert.equal((html.match(/rel="canonical"/g) || []).length, 1);
+});
+
+test('sitemap and robots use the real origin and all clean URLs', () => {
+  const sitemap = buildSitemap(ORIGIN);
+  const robots = buildRobots(ORIGIN);
+
+  assert.equal((sitemap.match(/<loc>/g) || []).length, 14);
+  assert.match(sitemap, /<loc>https:\/\/example\.test\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/example\.test\/en\/subtitle-sync\/<\/loc>/);
+  assert.match(
+    sitemap,
+    /<loc>https:\/\/example\.test\/en\/video-converter\/<\/loc>/,
+  );
+  assert.match(sitemap, /<loc>https:\/\/example\.test\/video-v-srt\/<\/loc>/);
+  assert.match(
+    sitemap,
+    /<loc>https:\/\/example\.test\/en\/video-to-srt\/<\/loc>/,
+  );
+  assert.doesNotMatch(sitemap, /<lastmod>/);
+  assert.equal(
+    robots,
+    'User-agent: *\nAllow: /\n\nSitemap: https://example.test/sitemap.xml\n',
+  );
+});
+
+test('stageRelease keeps an existing non-empty output intact', (t) => {
+  const root = tempRoot(t);
+  const distDir = path.join(root, 'dist');
+  const outDir = path.join(root, 'out');
+  writeFakeDist(distDir);
+  fs.mkdirSync(outDir);
+  const marker = path.join(outDir, 'keep.txt');
+  fs.writeFileSync(marker, 'do not delete', 'utf8');
+
+  assert.throws(
+    () => stageRelease({ origin: ORIGIN, distDir, outDir }),
+    /не пуста/,
+  );
+  assert.equal(fs.readFileSync(marker, 'utf8'), 'do not delete');
+  assert.deepEqual(fs.readdirSync(outDir), ['keep.txt']);
+});
+
+test('stageRelease validates all source pages before creating output', (t) => {
+  const root = tempRoot(t);
+  const distDir = path.join(root, 'dist');
+  const outDir = path.join(root, 'out');
+  writeFakeDist(distDir, { omitRoute: '/en/subtitle-sync/' });
+
+  assert.throws(
+    () => stageRelease({ origin: ORIGIN, distDir, outDir }),
+    /Не найден маршрут/,
+  );
+  assert.equal(fs.existsSync(outDir), false);
+});
+
+test('stageRelease accepts a new or verified empty output directory', (t) => {
+  const root = tempRoot(t);
+  const distDir = path.join(root, 'dist');
+  const outDir = path.join(root, 'out');
+  writeFakeDist(distDir);
+  fs.mkdirSync(outDir);
+
+  const result = stageRelease({ origin: ORIGIN, distDir, outDir });
+
+  assert.equal(result.destination, outDir);
+  const html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
+  assert.match(html, /rel="canonical" href="https:\/\/example\.test\/"/);
+  const sitemap = fs.readFileSync(path.join(outDir, 'sitemap.xml'), 'utf8');
+  assert.doesNotMatch(sitemap, /<lastmod>/);
+  assert.equal(fs.existsSync(path.join(outDir, 'robots.txt')), true);
+});

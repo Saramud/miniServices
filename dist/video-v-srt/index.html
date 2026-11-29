@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Видео в SRT: распознать речь — miniServices</title>
+    <meta
+      name="description"
+      content="Распознайте русскую или английскую речь в видео до 50 МиБ и скачайте SRT с метками времени. Whisper и FFmpeg работают в браузере, без загрузки на сервер."
+    >
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="miniServices">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:title" content="Видео в SRT: распознать речь — miniServices">
+    <meta property="og:description" content="Распознайте русскую или английскую речь в видео до 50 МиБ и скачайте SRT с метками времени. Whisper и FFmpeg работают в браузере, без загрузки на сервер.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Видео в SRT: распознать речь — miniServices">
+    <meta name="twitter:description" content="Распознайте русскую или английскую речь в видео до 50 МиБ и скачайте SRT с метками времени. Whisper и FFmpeg работают в браузере, без загрузки на сервер.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../pechat-na-a4/style.css">
+    <link rel="stylesheet" href="../konvertirovat-video/style.css">
+    <link rel="stylesheet" href="../tools.css">
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body class="tool-page">
+    <a class="skip-link" href="#main">К содержимому</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <div class="header-identity">
+          <a class="brand" href="../index.html" aria-label="miniServices — каталог инструментов">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2149c9" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11h6M11 14h6M11 17h4" stroke="#fffdf8" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="brand__name">mini<span>Services</span></span>
+          </a>
+          <a
+            class="lang-switch"
+            href="../en/video-to-srt/"
+            hreflang="en"
+            lang="en"
+            data-set-lang="en"
+          >English</a>
+        </div>
+
+        <nav class="site-nav" aria-label="Основная навигация">
+          <a href="../index.html">Каталог</a>
+          <a href="#guide">Как это работает</a>
+          <span class="nav-local">Локальная обработка</span>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container tool-main">
+      <section class="tool-hero" aria-labelledby="tool-title">
+        <div>
+          <h1 id="tool-title">Видео в SRT</h1>
+          <p class="tool-hero__lead">
+            Распознайте речь в ролике и скачайте субтитры SRT с настоящими
+            метками времени. Один файл до 50 МиБ и 60 секунд, обработка на
+            вашем устройстве.
+          </p>
+        </div>
+      </section>
+
+      <div
+        class="lang-suggestion"
+        id="langSuggestion"
+        role="region"
+        aria-label="Предложение переключить язык"
+        hidden
+      >
+        <span class="lang-suggestion__text" lang="en">Switch to English?</span>
+        <a
+          class="lang-suggestion__action"
+          href="../en/video-to-srt/"
+          hreflang="en"
+          lang="en"
+          data-set-lang="en"
+        >Switch to English</a>
+        <button
+          class="lang-suggestion__dismiss"
+          id="langSuggestionDismiss"
+          type="button"
+          aria-label="Закрыть предложение"
+          title="Закрыть"
+        >×</button>
+      </div>
+
+      <div class="tool-layout">
+        <section class="panel controls" id="controls" aria-labelledby="controls-title">
+          <div class="panel__head">
+            <h2 id="controls-title">Видео и язык речи</h2>
+            <span class="panel__badge">На устройстве</span>
+          </div>
+
+          <div class="controls__section">
+            <div class="section-head">
+              <h3>Видеофайл</h3>
+            </div>
+
+            <label class="dropzone" id="dropzone" for="fileInput">
+              <input
+                class="sr-only"
+                id="fileInput"
+                type="file"
+                accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,.mp4,.mov,.webm,.mkv,.avi"
+                aria-labelledby="dropTitle"
+                aria-describedby="fileHelp"
+              >
+              <span class="dropzone__icon" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none">
+                  <rect x="5" y="8" width="30" height="20" rx="3" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="m17 14 8 4-8 4z" fill="currentColor"/>
+                  <path d="M9 32h10M21 32h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                  <path d="M12 34.5h6M22 34.5h6" stroke="#2149c9" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span class="dropzone__title" id="dropTitle">Выбрать видеофайл</span>
+              <span class="dropzone__sub" id="dropSub">или перетащите один файл сюда</span>
+              <span class="dropzone__hint" id="fileHelp">
+                Один файл · MP4, MOV, WebM, MKV или AVI · до 50 МиБ · до 60 секунд
+              </span>
+            </label>
+
+            <div class="inline-actions">
+              <button class="link-button" id="clearAll" type="button" disabled>Очистить</button>
+            </div>
+
+            <div class="image-info" id="selectedFile" hidden>
+              <span class="result-file__mark" aria-hidden="true">
+                <svg viewBox="0 0 28 28" fill="none">
+                  <rect x="3" y="5" width="22" height="16" rx="2.4" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="m11 10 7 4-7 4z" fill="currentColor"/>
+                  <path d="M8 24h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <div class="image-info__text">
+                <strong id="selectedName"></strong>
+                <span id="selectedMeta"></span>
+              </div>
+            </div>
+
+            <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
+            <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+          </div>
+
+          <div class="controls__section">
+            <fieldset class="language-choice" id="languageFieldset">
+              <legend>Язык речи</legend>
+              <label class="language-option">
+                <input type="radio" name="speechLanguage" value="ru" checked>
+                <span>Русский</span>
+              </label>
+              <label class="language-option">
+                <input type="radio" name="speechLanguage" value="en">
+                <span>Английский</span>
+              </label>
+            </fieldset>
+            <p class="field-help">При первом запуске браузер загрузит около 100 МБ для распознавания речи.</p>
+            <div class="convert-actions">
+              <button class="button button--primary download-button" id="downloadBtn" type="button" hidden disabled>
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M10 3v9M6 9l4 4 4-4M4 16h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Скачать SRT
+              </button>
+              <button class="button button--primary" id="startBtn" type="button" disabled>
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M6 4.5h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M8 8.2v3.6M12 8.2v3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+                <span id="startLabel">Распознать речь в SRT</span>
+              </button>
+              <button class="button button--ghost" id="cancelBtn" type="button" hidden>
+                Отменить распознавание
+              </button>
+            </div>
+
+            <div class="progress-box" id="progressBox" hidden>
+              <div
+                class="progress-track"
+                id="progressTrack"
+                role="progressbar"
+                aria-label="Прогресс распознавания"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+              >
+                <div class="progress-bar" id="progressBar"></div>
+              </div>
+              <div class="progress-meta">
+                <span id="progressText"></span>
+                <span id="progressPercent"></span>
+              </div>
+            </div>
+
+            <p class="status" id="processStatus" role="status" aria-live="polite"></p>
+            <p class="error-text" id="processError" role="alert" hidden></p>
+
+            <details class="media-details">
+              <summary>Параметры результата</summary>
+              <ul class="video-facts">
+                <li><span>Формат</span><strong>SRT, UTF-8</strong></li>
+                <li><span>Метки времени</span><strong>из модели Whisper</strong></li>
+                <li><span>Звук</span><strong>моно, 16 кГц</strong></li>
+                <li><span>Лимиты</span><strong>50 МиБ · 60 секунд</strong></li>
+              </ul>
+            </details>
+          </div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="result-title">
+          <div class="panel__head">
+            <h2 id="result-title">Реплики и SRT</h2>
+            <span class="page-badge" id="resultBadge">Локально</span>
+          </div>
+
+          <div class="result-panel__body">
+            <div class="stats stats--four" aria-label="Параметры результата">
+              <div class="stat">
+                <span>Реплики</span>
+                <strong id="outCues">—</strong>
+                <small>сегменты с временем</small>
+              </div>
+              <div class="stat">
+                <span>Длительность</span>
+                <strong id="outDuration">—</strong>
+                <small>до 60 секунд</small>
+              </div>
+              <div class="stat">
+                <span>Язык</span>
+                <strong id="outLanguage">—</strong>
+                <small>выбран вручную</small>
+              </div>
+              <div class="stat">
+                <span>Размер SRT</span>
+                <strong id="outSize">—</strong>
+                <small>готовый файл</small>
+              </div>
+            </div>
+
+            <div id="previewEmpty" class="result-empty" style="margin-top:14px">
+              <strong>Здесь появятся реплики с метками времени</strong>
+              <p>
+                Выберите ролик, укажите язык речи и нажмите «Распознать речь
+                в SRT». До завершения скачивание недоступно, а после ошибки
+                можно повторить запуск.
+              </p>
+            </div>
+
+            <div id="resultCard" style="margin-top:14px">
+              <div class="result-file" hidden id="resultFile">
+                <span class="result-file__mark" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" fill="none">
+                    <rect x="5" y="3" width="18" height="22" rx="2.2" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M9 9h10M9 13h10M9 17h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </span>
+                <div class="result-file__text">
+                  <strong id="resultName"></strong>
+                  <span id="resultMeta"></span>
+                </div>
+              </div>
+
+            </div>
+
+            <ol class="cue-list" id="cueList" aria-label="Распознанные реплики" hidden></ol>
+          </div>
+        </section>
+      </div>
+
+      <section class="controls__section stages-panel" aria-labelledby="stages-title">
+        <div class="section-head">
+          <h3 id="stages-title">Этапы распознавания</h3>
+          <span class="field-hint">Обновляются по мере работы</span>
+        </div>
+        <ol class="stage-list" id="stageList"></ol>
+      </section>
+
+      <p class="related-tool">
+        Речь уже распознана, но время реплик нужно поправить?
+        <a href="../sinhronizaciya-subtitrov/">Открыть синхронизацию субтитров</a>
+      </p>
+
+      <section class="guide" id="guide" aria-labelledby="guide-title">
+        <div class="guide__head">
+          <div>
+            <p class="eyebrow">Как это работает</p>
+            <h2 id="guide-title">От видео до готового SRT</h2>
+          </div>
+          <p>Файл выбирается отдельно от запуска: ничего не стартует само.</p>
+        </div>
+
+        <div class="guide__callout">
+          <span class="guide__callout-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 7.5v5.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <p>
+            <strong>Всё локально:</strong> браузер декодирует звук сам, а для
+            MKV, AVI и редких кодеков подключается FFmpeg.wasm. Моно-звук
+            16 кГц нарезается по паузам, Whisper tiny распознаёт речь и
+            возвращает собственные сегменты с временем. Ни видео, ни звук, ни
+            текст не отправляются на сервер. Модель и worker загружаются только
+            по нажатию кнопки.
+          </p>
+        </div>
+
+        <div class="guide__grid">
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">01</span>
+            <h3>Выберите ролик и язык</h3>
+            <p>
+              Поддерживаются MP4, MOV, WebM, MKV и AVI до 50 МиБ. Длительность
+              проверяется по метаданным и логу FFmpeg: если ролик
+              длиннее 60 секунд, обработка останавливается с понятной ошибкой
+              даже при короткой аудиодорожке.
+            </p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">02</span>
+            <h3>Дождитесь распознавания</h3>
+            <p>
+              На экране видны этапы: проверка, подготовка звука, загрузка
+              модели, распознавание и сборка SRT. Паузы отсекаются до отправки
+              в модель, служебные пометки и повторы не попадают в файл. Отмена
+              немедленно завершает FFmpeg и worker, а повтор запускает всё
+              заново.
+            </p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">03</span>
+            <h3>Проверьте и скачайте</h3>
+            <p>
+              Предпросмотр показывает время начала и конца каждой реплики.
+              Кнопка скачивания отдаёт настоящий SRT в UTF-8 с именем
+              <code>ролик-ru.srt</code> или <code>ролик-en.srt</code>.
+            </p>
+          </article>
+        </div>
+
+        <p class="guide__footnote">
+          Ограничения первой версии: один ролик, 50 МиБ, 60 секунд, только
+          русская или английская речь, без правки текста и без перевода.
+          Используются
+          <a href="https://github.com/ffmpegwasm/ffmpeg.wasm" rel="noopener">FFmpeg.wasm</a>,
+          <a href="https://github.com/huggingface/transformers.js" rel="noopener">Transformers.js</a>
+          и модель
+          <a href="https://huggingface.co/onnx-community/whisper-tiny" rel="noopener">Whisper tiny</a>.
+          <a href="./vendor/whisper/NOTICE.txt">Уведомления и лицензии</a> ·
+          <a href="./vendor/whisper/README.txt">Версии, файлы и воспроизведение</a>.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <span>© 2026 miniServices. Инструменты без аккаунта и облака.</span>
+        <nav class="footer-tools" aria-label="Другие инструменты">
+          <a href="../pechat-na-a4/">Печать на A4</a>
+          <a href="../foto-v-pdf/">Фото в PDF</a>
+          <a href="../szhat-foto/">Сжатие фото</a>
+          <a href="../sinhronizaciya-subtitrov/">Субтитры</a>
+          <a href="../konvertirovat-video/">Видео в MP4</a>
+          <a href="../index.html">Все инструменты</a>
+        </nav>
+        <span class="footer-note">
+          <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="m4 9.2 3.1 3.1L14 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Видео и речь обрабатываются локально
+        </span>
+      </div>
+    </footer>
+
+    <script type="module" src="./app.js"></script>
+    <script type="module" src="../shared/nav.js"></script>
+  </body>
+</html>

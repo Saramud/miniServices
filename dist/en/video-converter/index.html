@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Convert video to MP4 or MP3 — miniServices</title>
+    <meta
+      name="description"
+      content="Convert MOV, WebM, MKV, AVI or MP4 to a compatible H.264/AAC MP4, or extract the sound to MP3. One file up to 50 MiB, no uploads and no CDN."
+    >
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="miniServices">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="Convert video to MP4 or MP3 — miniServices">
+    <meta property="og:description" content="Convert MOV, WebM, MKV, AVI or MP4 to a compatible H.264/AAC MP4, or extract the sound to MP3. One file up to 50 MiB, no uploads and no CDN.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Convert video to MP4 or MP3 — miniServices">
+    <meta name="twitter:description" content="Convert MOV, WebM, MKV, AVI or MP4 to a compatible H.264/AAC MP4, or extract the sound to MP3. One file up to 50 MiB, no uploads and no CDN.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../pechat-na-a4/style.css">
+    <link rel="stylesheet" href="../../tools.css">
+    <link rel="stylesheet" href="../../konvertirovat-video/style.css">
+  </head>
+  <body class="tool-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <div class="header-identity">
+          <a class="brand" href="../index.html" aria-label="miniServices — all tools">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2149c9" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11h6M11 14h6M11 17h4" stroke="#fffdf8" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="brand__name">mini<span>Services</span></span>
+          </a>
+          <a
+            class="lang-switch"
+            href="../../konvertirovat-video/"
+            hreflang="ru"
+            lang="ru"
+            data-set-lang="ru"
+          >Русский</a>
+        </div>
+
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="../index.html">All tools</a>
+          <a href="#guide">How it works</a>
+          <span class="nav-local">Processed locally</span>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container tool-main">
+      <section class="tool-hero" aria-labelledby="tool-title">
+        <div>
+          <h1 id="tool-title">Convert video to MP4 or MP3</h1>
+          <p class="tool-hero__lead">
+            MOV, WebM, MKV, AVI or MP4 → MP4 with H.264 and AAC, or MP3 from
+            the first audio stream. One file up to 50 MiB, processed on your
+            device.
+          </p>
+        </div>
+      </section>
+
+      <div
+        class="lang-suggestion"
+        id="langSuggestion"
+        role="region"
+        aria-label="Language suggestion"
+        hidden
+      >
+        <span class="lang-suggestion__text" lang="ru">Переключить на русский?</span>
+        <a
+          class="lang-suggestion__action"
+          href="../../konvertirovat-video/"
+          hreflang="ru"
+          lang="ru"
+          aria-label="Переключить на русский"
+          data-set-lang="ru"
+        >Переключить</a>
+        <button
+          class="lang-suggestion__dismiss"
+          id="langSuggestionDismiss"
+          type="button"
+          aria-label="Dismiss language suggestion"
+          title="Dismiss"
+        >×</button>
+      </div>
+
+      <div class="tool-layout">
+        <section class="panel controls" id="controls" aria-labelledby="controls-title">
+          <div class="panel__head">
+            <h2 id="controls-title">Video and format</h2>
+            <span class="panel__badge">On device</span>
+          </div>
+
+          <div class="controls__section">
+            <div class="section-head">
+              <h3>File and result</h3>
+            </div>
+
+            <fieldset
+              class="field field--fieldset format-choice"
+              id="formatChoice"
+              aria-describedby="formatHelp"
+            >
+              <legend>Output format</legend>
+              <div class="segmented">
+                <label>
+                  <input
+                    id="formatMp4"
+                    type="radio"
+                    name="outputFormat"
+                    value="mp4"
+                    aria-describedby="formatHelp"
+                    checked
+                  >
+                  <span>MP4</span>
+                </label>
+                <label>
+                  <input
+                    id="formatMp3"
+                    type="radio"
+                    name="outputFormat"
+                    value="mp3"
+                    aria-describedby="formatHelp"
+                  >
+                  <span>MP3</span>
+                </label>
+              </div>
+              <p class="field-help" id="formatHelp">
+                MP4 re-encodes the video to H.264 and adds AAC when the file has
+                audio.
+              </p>
+            </fieldset>
+
+            <label class="dropzone" id="dropzone" for="fileInput">
+              <input
+                class="sr-only"
+                id="fileInput"
+                type="file"
+                accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,.mp4,.mov,.webm,.mkv,.avi"
+                aria-labelledby="dropTitle"
+                aria-describedby="fileHelp"
+              >
+              <span class="dropzone__icon" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none">
+                  <rect x="5" y="7" width="30" height="22" rx="3" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="m17 14 8 4.5-8 4.5z" fill="currentColor"/>
+                  <path d="M20 32v5M15 35h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                  <path d="M15 37h10" stroke="#2149c9" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span class="dropzone__title" id="dropTitle">Choose a video file</span>
+              <span class="dropzone__sub" id="dropSub">or drop one file into this area</span>
+              <span class="dropzone__hint" id="fileHelp">
+                One file · MOV, WebM, MKV, AVI or MP4 · up to 50 MiB
+              </span>
+            </label>
+
+            <div class="inline-actions">
+              <button class="link-button" id="clearAll" type="button" disabled>Clear</button>
+            </div>
+
+            <div class="image-info" id="selectedFile" hidden>
+              <span class="result-file__mark" aria-hidden="true">
+                <svg viewBox="0 0 28 28" fill="none">
+                  <rect x="3" y="5" width="22" height="16" rx="2.4" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="m11 10 7 4-7 4z" fill="currentColor"/>
+                  <path d="M8 24h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <div class="image-info__text">
+                <strong id="selectedName"></strong>
+                <span id="selectedMeta"></span>
+              </div>
+            </div>
+
+            <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
+            <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+
+            <p class="field-help">The first run downloads about 32 MB for conversion.</p>
+            <div class="convert-actions">
+              <button class="button button--primary download-button" id="downloadBtn" type="button" hidden disabled>
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M10 3v9M6 9l4 4 4-4M4 16h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span id="downloadLabel">Download MP4</span>
+              </button>
+              <button class="button button--primary" id="convertBtn" type="button" disabled>
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 4.5 16 10 4 15.5z" fill="currentColor"/>
+                </svg>
+                <span id="convertLabel">Convert to MP4</span>
+              </button>
+              <button class="button button--ghost" id="cancelBtn" type="button" hidden>
+                Cancel conversion
+              </button>
+            </div>
+
+            <div class="progress-box" id="progressBox" hidden>
+              <div
+                class="progress-track"
+                id="progressTrack"
+                role="progressbar"
+                aria-label="Conversion progress"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+              >
+                <div class="progress-bar" id="progressBar"></div>
+              </div>
+              <div class="progress-meta">
+                <span id="progressText"></span>
+                <span id="progressPercent"></span>
+              </div>
+            </div>
+
+            <p class="status" id="processStatus" role="status" aria-live="polite"></p>
+            <p class="error-text" id="processError" role="alert" hidden></p>
+
+            <details class="media-details">
+              <summary>Output details</summary>
+              <ul class="video-facts">
+                <li><span>Container</span><strong id="factContainerValue">MP4</strong></li>
+                <li id="factVideo"><span>Video</span><strong>H.264 · yuv420p</strong></li>
+                <li><span>Audio</span><strong id="factAudioValue">AAC 128 kbps when present</strong></li>
+                <li id="factResolution"><span>Resolution</span><strong>up to 1920 × 1080, no upscaling</strong></li>
+                <li id="factSource" hidden><span>Source</span><strong>first audio stream</strong></li>
+              </ul>
+            </details>
+          </div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="result-title">
+          <div class="panel__head">
+            <h2 id="result-title">Result</h2>
+            <span class="page-badge" id="resultBadge">Local</span>
+          </div>
+
+          <div class="result-panel__body">
+            <div
+              class="stats stats--three"
+              id="resultStats"
+              aria-label="Result details"
+            >
+              <div class="stat">
+                <span id="outSizeLabel">MP4 size</span>
+                <strong id="outSize">—</strong>
+                <small>finished file</small>
+              </div>
+              <div class="stat" id="resolutionStat">
+                <span>Resolution</span>
+                <strong id="outResolution">—</strong>
+                <small>aspect ratio kept</small>
+              </div>
+              <div class="stat">
+                <span>Duration</span>
+                <strong id="outDuration">—</strong>
+                <small>no trimming</small>
+              </div>
+            </div>
+
+            <div id="resultEmpty" class="result-empty" style="margin-top:14px">
+              <strong id="resultEmptyTitle">Your MP4 will appear here</strong>
+              <p id="resultEmptyText">
+                Choose one file, check its details and press “Convert to MP4”.
+                Progress, cancellation and download all happen locally.
+              </p>
+            </div>
+
+            <div id="resultCard" hidden style="margin-top:14px">
+              <div class="result-file">
+                <span class="result-file__mark" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" fill="none">
+                    <rect x="3" y="5" width="22" height="16" rx="2.4" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="m11 10 7 4-7 4z" fill="currentColor"/>
+                    <path d="M8 24h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </span>
+                <div class="result-file__text">
+                  <strong id="resultName"></strong>
+                  <span id="resultMeta"></span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="guide" id="guide" aria-labelledby="guide-title">
+        <div class="guide__head">
+          <div>
+            <p class="eyebrow">How it works</p>
+            <h2 id="guide-title">One file at a time</h2>
+          </div>
+          <p>Choosing a file and starting the conversion are separate steps.</p>
+        </div>
+
+        <div class="guide__callout">
+          <span class="guide__callout-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 7.5v5.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <p>
+            <strong>First run:</strong> the browser loads the JS, worker and WASM
+            from this same site, with no CDN. After that the engine stays in
+            memory. Cancelling terminates the worker and discards any unfinished
+            result.
+          </p>
+        </div>
+
+        <div class="guide__grid">
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">01</span>
+            <h3>Choose one file</h3>
+            <p>
+              MOV, WebM, MKV, AVI and MP4 up to 50 MiB are supported. The size is
+              checked before starting. An unsupported extension or an oversized
+              file never replaces the file you already selected.
+            </p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">02</span>
+            <h3>Start MP4 or MP3</h3>
+            <p>
+              MP4 re-encodes the video to H.264 with yuv420p and a fast-start
+              file, and audio becomes AAC when present. MP3 takes only the first
+              audio stream and encodes it with libmp3lame at 192 kbps, with no
+              video.
+            </p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">03</span>
+            <h3>Download the result</h3>
+            <p>
+              The finished file is named like <code>clip-h264.mp4</code> or
+              <code>clip.mp3</code> and is downloaded separately. Changing the
+              format, replacing the file or starting again clears the old link,
+              progress and result.
+            </p>
+          </article>
+        </div>
+
+        <p class="guide__footnote">
+          First-version limits: one file, 50 MiB, no trimming and no bitrate
+          choice. MP3 always uses the first audio stream; if there is no sound,
+          the page shows a clear error. A container may open while a rare codec
+          inside it does not. The converter uses
+          <a href="https://github.com/ffmpegwasm/ffmpeg.wasm" rel="noopener">FFmpeg.wasm</a>
+          and
+          <a href="https://ffmpeg.org/" rel="noopener">FFmpeg</a>.
+          <a href="../../konvertirovat-video/vendor/NOTICE.txt">Notices and licenses</a> ·
+          <a href="../../konvertirovat-video/vendor/README.txt">Versions, files and source</a>.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <span>© 2026 miniServices. Tools without an account or cloud.</span>
+        <nav class="footer-tools" aria-label="Other tools">
+          <a href="../print-image-on-multiple-pages/">Print on A4</a>
+          <a href="../photos-to-pdf/">Photos to PDF</a>
+          <a href="../batch-image-compressor/">Compress photos</a>
+          <a href="../subtitle-sync/">Subtitles</a>
+          <a href="../index.html">All tools</a>
+        </nav>
+        <span class="footer-note">
+          <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="m4 9.2 3.1 3.1L14 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          File is processed locally
+        </span>
+      </div>
+    </footer>
+
+    <script type="module" src="../../konvertirovat-video/app.js"></script>
+    <script type="module" src="../../shared/nav.js"></script>
+  </body>
+</html>

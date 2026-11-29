@@ -1,0 +1,11 @@
+node_modules/
+.playwright-mcp/
+release/
+
+# Vendored browser runtimes: rebuilt with `npm run vendor`
+dist/konvertirovat-video/vendor/
+dist/video-v-srt/vendor/
+
+*.log
+.DS_Store
+Thumbs.db

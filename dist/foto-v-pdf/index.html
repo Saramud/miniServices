@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Фото в PDF: несколько JPG на страницах — miniServices</title>
+    <meta
+      name="description"
+      content="Соберите до 20 фото JPG или PNG в один PDF: порядок и поворот страниц, A4 или US Letter, предел веса файла. Обработка в браузере."
+    >
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="miniServices">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:title" content="Фото в PDF: несколько JPG на страницах — miniServices">
+    <meta property="og:description" content="Соберите до 20 фото JPG или PNG в один PDF: порядок и поворот страниц, A4 или US Letter, предел веса файла. Обработка в браузере.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Фото в PDF: несколько JPG на страницах — miniServices">
+    <meta name="twitter:description" content="Соберите до 20 фото JPG или PNG в один PDF: порядок и поворот страниц, A4 или US Letter, предел веса файла. Обработка в браузере.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../pechat-na-a4/style.css">
+    <link rel="stylesheet" href="../tools.css">
+  </head>
+  <body class="tool-page">
+    <a class="skip-link" href="#main">К содержимому</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <div class="header-identity">
+          <a class="brand" href="../index.html" aria-label="miniServices — каталог инструментов">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2149c9" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11h6M11 14h6M11 17h4" stroke="#fffdf8" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="brand__name">mini<span>Services</span></span>
+          </a>
+          <a
+            class="lang-switch"
+            href="../en/photos-to-pdf/"
+            hreflang="en"
+            lang="en"
+            data-set-lang="en"
+          >English</a>
+        </div>
+
+        <nav class="site-nav" aria-label="Основная навигация">
+          <a href="../index.html">Каталог</a>
+          <a href="#guide">Как собрать PDF</a>
+          <span class="nav-local">Локальная обработка</span>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container tool-main">
+      <section class="tool-hero" aria-labelledby="tool-title">
+        <div>
+          <h1 id="tool-title">Фото в PDF</h1>
+          <p class="tool-hero__lead">Объедините до 20 фото в один PDF и при необходимости ограничьте его вес.</p>
+        </div>
+      </section>
+
+      <div
+        class="lang-suggestion"
+        id="langSuggestion"
+        role="region"
+        aria-label="Предложение переключить язык"
+        hidden
+      >
+        <span class="lang-suggestion__text" lang="en">Switch to English?</span>
+        <a
+          class="lang-suggestion__action"
+          href="../en/photos-to-pdf/"
+          hreflang="en"
+          lang="en"
+          data-set-lang="en"
+        >Switch to English</a>
+        <button
+          class="lang-suggestion__dismiss"
+          id="langSuggestionDismiss"
+          type="button"
+          aria-label="Закрыть предложение"
+          title="Закрыть"
+        >×</button>
+      </div>
+
+      <div class="tool-layout">
+        <section class="panel controls" id="controls" aria-labelledby="controls-title">
+          <div class="panel__head">
+            <h2 id="controls-title">Фотографии и настройки</h2>
+            <span class="panel__badge">На устройстве</span>
+          </div>
+
+          <div class="controls__section">
+            <div class="section-head">
+              <h3>Фотографии</h3>
+            </div>
+
+            <label class="dropzone" id="dropzone" for="fileInput">
+              <input
+                class="sr-only"
+                id="fileInput"
+                type="file"
+                accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                multiple
+                aria-labelledby="dropTitle"
+                aria-describedby="fileHelp"
+              >
+              <span class="dropzone__icon" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none">
+                  <rect x="7" y="6" width="20" height="26" rx="2.2" stroke="currentColor" stroke-width="1.6"/>
+                  <rect x="13" y="11" width="20" height="25" rx="2.2" fill="#e9eeff" stroke="currentColor" stroke-width="1.6"/>
+                  <circle cx="23" cy="18" r="3" fill="#2149c9"/>
+                  <path d="M15 30l6-7 4 4 4-5 3 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="dropzone__title" id="dropTitle">Выбрать JPG или PNG</span>
+              <span class="dropzone__sub" id="dropSub">или перетащите несколько файлов сюда</span>
+              <span class="dropzone__hint" id="fileHelp">
+                До 20 файлов · JPG, JPEG или PNG · до 25 МБ и 40 Мп каждый
+              </span>
+            </label>
+
+            <div class="inline-actions">
+              <button class="button button--ghost button--small" id="exampleBtn" type="button">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 15.5 7.2 6l3.1 6.5L13 9l3 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="14.8" cy="5.2" r="1.2" fill="currentColor"/>
+                </svg>
+                Попробовать на примере
+              </button>
+              <button class="link-button" id="clearAll" type="button">Очистить</button>
+            </div>
+
+            <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
+            <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+            <a class="download-jump" href="#downloadBtn">К скачиванию PDF <span aria-hidden="true">↓</span></a>
+            <div class="queue" id="queue" aria-live="polite"></div>
+          </div>
+
+          <div class="controls__section">
+            <div class="section-head">
+              <h3>Параметры PDF</h3>
+            </div>
+
+            <fieldset class="field field--fieldset" id="fieldPaper">
+              <legend>Бумага</legend>
+              <div class="segmented">
+                <label>
+                  <input type="radio" name="paper" value="a4" checked>
+                  <span>A4</span>
+                </label>
+                <label>
+                  <input type="radio" name="paper" value="letter">
+                  <span>US Letter</span>
+                </label>
+              </div>
+              <p class="help">Страница поворачивается по пропорциям фотографии, поля 10 мм.</p>
+            </fieldset>
+
+            <fieldset class="field field--fieldset" id="fieldWeight">
+              <legend>Предел веса PDF</legend>
+              <div class="segmented">
+                <label>
+                  <input type="radio" name="weightMode" value="none">
+                  <span>Без предела</span>
+                </label>
+                <label>
+                  <input type="radio" name="weightMode" value="limit" checked>
+                  <span>Ограничить</span>
+                </label>
+              </div>
+              <div class="inline-field" id="limitWrap" style="margin-top:10px">
+                <input
+                  id="weightLimit"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  spellcheck="false"
+                  value="2"
+                  aria-label="Предел веса PDF в мегабайтах"
+                  aria-describedby="weightHelp weightError"
+                >
+                <span class="inline-field__unit">МБ</span>
+              </div>
+              <p class="help" id="weightHelp">
+                1 МБ = 1 000 000 байт. Если PDF не помещается, фотографии
+                сжимаются, а при необходимости уменьшается их разрешение.
+              </p>
+              <p class="field-error" id="weightError" hidden></p>
+            </fieldset>
+
+            <p class="notice">
+              Порядок меняется перетаскиванием карточки за ⠿ или кнопками
+              «выше» и «ниже». Поворот действует только на эту страницу PDF.
+            </p>
+          </div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="result-title">
+          <div class="panel__head">
+            <h2 id="result-title">Результат</h2>
+            <span class="page-badge" id="resultBadge">Локально</span>
+          </div>
+
+          <div class="result-panel__body">
+            <div class="stats stats--three" aria-label="Параметры готового PDF">
+              <div class="stat">
+                <span>Страниц</span>
+                <strong id="pageCountOut">—</strong>
+                <small id="pageCountSub">по одной на фото</small>
+              </div>
+              <div class="stat">
+                <span>Формат</span>
+                <strong id="formatOut">—</strong>
+                <small id="formatSub">A4 или US Letter</small>
+              </div>
+              <div class="stat">
+                <span>Вес PDF</span>
+                <strong id="weightOut">—</strong>
+                <small id="weightSub">фактический файл</small>
+              </div>
+            </div>
+
+            <p class="summary-line" id="summaryOut">Добавьте фотографии — покажем страницы и вес PDF.</p>
+            <p class="summary-sub" id="summarySub">
+              Сначала нажмите «Создать PDF». Кнопка скачивания появится после сборки.
+            </p>
+
+            <div class="download-stack">
+              <button class="button button--primary download-button" id="downloadBtn" type="button" disabled>
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M10 3v9M6.5 8.5 10 12l3.5-3.5M4 15.5h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span id="downloadLabel">Создать PDF</span>
+              </button>
+              <p class="status" id="pdfStatus" role="status" aria-live="polite"></p>
+              <p class="error-text" id="pdfError" role="alert" hidden></p>
+            </div>
+
+            <div id="resultEmpty" class="result-empty" style="margin-top:14px">
+              <strong>Здесь появятся страницы PDF</strong>
+              <p>
+                Выберите JPG или PNG либо откройте пример. Миниатюры покажут
+                итоговый порядок, ориентацию и вес готового файла.
+              </p>
+            </div>
+            <div class="page-grid" id="pagePreview" hidden style="margin-top:14px"></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="guide" id="guide" aria-labelledby="guide-title">
+        <div class="guide__head">
+          <div>
+            <p class="eyebrow">Как собрать PDF</p>
+            <h2 id="guide-title">Порядок, поворот и вес</h2>
+          </div>
+          <p>Проверьте итоговый вес до скачивания и напечатайте страницы в нужной ориентации.</p>
+        </div>
+
+        <div class="guide__callout">
+          <span class="guide__callout-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 7.5v5.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <p>
+            <strong>Важно:</strong> если предел веса слишком мал даже для
+            минимального качества, PDF не будет создан. Увеличьте предел или
+            удалите часть страниц — исходные фотографии останутся в списке.
+          </p>
+        </div>
+
+        <div class="guide__grid">
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">01</span>
+            <h3>Выберите и расставьте</h3>
+            <p>
+              Добавьте до 20 файлов. Перетащите карточку за ⠿ или задайте
+              порядок стрелками, кнопкой «Повернуть» разверните страницу на
+              90°. Удалите лишние кадры.
+            </p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">02</span>
+            <h3>Проверьте вес</h3>
+            <p>
+              Сначала нажмите «Создать PDF». Файл собирается по кнопке, а не
+              при каждом изменении. Вес и число страниц видны рядом с ней.
+            </p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">03</span>
+            <h3>Скачайте и откройте</h3>
+            <p>
+              Каждая фотография помещается целиком по центру с полями 10 мм.
+              Прозрачные участки PNG становятся белыми.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <span>© 2026 miniServices. Инструменты без аккаунта и облака.</span>
+        <nav class="footer-tools" aria-label="Другие инструменты">
+          <a href="../pechat-na-a4/">Печать на A4</a>
+          <a href="../szhat-foto/">Сжатие фото</a>
+          <a href="../sinhronizaciya-subtitrov/">Субтитры</a>
+          <a href="../index.html">Все инструменты</a>
+        </nav>
+        <span class="footer-note">
+          <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="m4 9.2 3.1 3.1L14 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          JPG и PNG обрабатываются локально
+        </span>
+      </div>
+    </footer>
+
+    <script type="module" src="./app.js"></script>
+    <script type="module" src="../shared/nav.js"></script>
+  </body>
+</html>

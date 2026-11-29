@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import {
+  ROUTE_PAIRS,
+  cleanRouteToHtml,
+} from '../scripts/stage-release.js';
+
+const DIST = 'dist';
+
+function readPage(route) {
+  return fs.readFileSync(`${DIST}/${cleanRouteToHtml(route)}`, 'utf8');
+}
+
+test('all fourteen clean routes exist as static HTML', () => {
+  for (const pair of ROUTE_PAIRS) {
+    assert.ok(fs.existsSync(`${DIST}/${cleanRouteToHtml(pair.ru)}`));
+    assert.ok(fs.existsSync(`${DIST}/${cleanRouteToHtml(pair.en)}`));
+    assert.match(readPage(pair.ru), /<html lang="ru"/);
+    assert.match(readPage(pair.en), /<html lang="en"/);
+  }
+});
+
+test('both catalogs link to all six same-language tools', () => {
+  const ru = readPage('/');
+  const en = readPage('/en/');
+  for (const pair of ROUTE_PAIRS.slice(1)) {
+    const ruPath = pair.ru.replace(/^\/|\/$/g, '');
+    const enPath = pair.en.replace(/^\/en\/|\/$/g, '');
+    assert.ok(ru.includes(`href="./${ruPath}/"`), `RU catalogue misses ${ruPath}`);
+    assert.ok(en.includes(`href="./${enPath}/"`), `EN catalogue misses ${enPath}`);
+  }
+});
+
+test('each page has an explicit equivalent-language link', () => {
+  for (const pair of ROUTE_PAIRS) {
+    const ru = readPage(pair.ru);
+    const en = readPage(pair.en);
+    assert.match(ru, /hreflang="en"/);
+    assert.match(ru, /data-set-lang="en"/);
+    assert.match(en, /hreflang="ru"/);
+    assert.match(en, /data-set-lang="ru"/);
+  }
+});
+
+test('local pages do not contain a fictional canonical or hreflang tag', () => {
+  for (const pair of ROUTE_PAIRS) {
+    for (const route of [pair.ru, pair.en]) {
+      const html = readPage(route);
+      assert.equal(html.includes('rel="canonical"'), false, route);
+      assert.equal(html.includes('hreflang="x-default"'), false, route);
+    }
+  }
+});
+
+test('every page has a title, description and one H1', () => {
+  for (const pair of ROUTE_PAIRS) {
+    for (const route of [pair.ru, pair.en]) {
+      const html = readPage(route);
+      assert.match(html, /<title>[^<]+<\/title>/, route);
+      assert.match(html, /<meta\s+name="description"/, route);
+      assert.equal((html.match(/<h1\b/g) || []).length, 1, route);
+    }
+  }
+});
+
+test('every page loads the client-side navigation module once', () => {
+  for (const pair of ROUTE_PAIRS) {
+    for (const route of [pair.ru, pair.en]) {
+      const html = readPage(route);
+      const scripts =
+        html.match(
+          /<script type="module" src="[^"]*shared\/nav\.js"><\/script>/g,
+        ) || [];
+      assert.equal(scripts.length, 1, route);
+    }
+  }
+});
+
+test('all relative href and src values resolve inside dist', () => {
+  for (const pair of ROUTE_PAIRS) {
+    for (const route of [pair.ru, pair.en]) {
+      const file = path.join(DIST, cleanRouteToHtml(route));
+      const html = fs.readFileSync(file, 'utf8');
+      for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+        const value = match[1];
+        if (/^(?:https?:|mailto:|#|data:)/.test(value)) continue;
+        const clean = value.split('#')[0].split('?')[0];
+        if (!clean) continue;
+        let target = path.resolve(path.dirname(file), clean);
+        if (!fs.existsSync(target) && !path.extname(target)) {
+          target = path.join(target, 'index.html');
+        }
+        assert.ok(fs.existsSync(target), `${route} -> ${value}`);
+      }
+    }
+  }
+});

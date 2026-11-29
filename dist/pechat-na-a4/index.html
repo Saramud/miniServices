@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Распечатать изображение на A4 по частям — miniServices</title>
+    <meta
+      name="description"
+      content="Разбейте большое JPG или PNG на листы A4 в реальном размере: ширина в сантиметрах, поля, нахлёст, PDF с метками обрезки, схемой сборки и квадратом 50 мм."
+    >
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="miniServices">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:title" content="Распечатать изображение на A4 по частям — miniServices">
+    <meta property="og:description" content="Разбейте большое JPG или PNG на листы A4 в реальном размере: ширина в сантиметрах, поля, нахлёст, PDF с метками обрезки, схемой сборки и квадратом 50 мм.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Распечатать изображение на A4 по частям — miniServices">
+    <meta name="twitter:description" content="Разбейте большое JPG или PNG на листы A4 в реальном размере: ширина в сантиметрах, поля, нахлёст, PDF с метками обрезки, схемой сборки и квадратом 50 мм.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body class="tool-page">
+    <a class="skip-link" href="#main">К содержимому</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <div class="header-identity">
+          <a class="brand" href="../index.html" aria-label="miniServices — на главную">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2149c9" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11h6M11 14h6M11 17h4" stroke="#fffdf8" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="brand__name">mini<span>Services</span></span>
+          </a>
+          <a
+            class="lang-switch"
+            href="../en/print-image-on-multiple-pages/"
+            hreflang="en"
+            lang="en"
+            data-set-lang="en"
+          >English</a>
+        </div>
+
+        <nav class="site-nav" aria-label="Основная навигация">
+          <a href="../index.html">Каталог</a>
+          <a href="#guide">Печать и сборка</a>
+          <span class="nav-local">Локальная обработка</span>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container tool-main">
+      <section class="tool-hero" aria-labelledby="tool-title">
+        <div>
+          <h1 id="tool-title">Распечатать большое изображение на A4</h1>
+          <p class="tool-hero__lead">Задайте ширину постера и скачайте PDF для печати на нескольких листах A4 или US Letter.</p>
+        </div>
+      </section>
+
+      <div
+        class="lang-suggestion"
+        id="langSuggestion"
+        role="region"
+        aria-label="Предложение переключить язык"
+        hidden
+      >
+        <span class="lang-suggestion__text" lang="en">Switch to English?</span>
+        <a
+          class="lang-suggestion__action"
+          href="../en/print-image-on-multiple-pages/"
+          hreflang="en"
+          lang="en"
+          data-set-lang="en"
+        >Switch to English</a>
+        <button
+          class="lang-suggestion__dismiss"
+          id="langSuggestionDismiss"
+          type="button"
+          aria-label="Закрыть предложение"
+          title="Закрыть"
+        >×</button>
+      </div>
+
+      <div class="workspace">
+        <section class="panel controls" id="controls" aria-labelledby="controls-title">
+          <div class="panel__head">
+            <h2 id="controls-title">Изображение и настройки</h2>
+            <span class="panel__badge">На устройстве</span>
+          </div>
+
+          <div class="controls__section">
+            <div class="section-head">
+              <h3>Изображение</h3>
+            </div>
+
+            <label class="dropzone" id="dropzone" for="fileInput">
+              <input
+                class="sr-only"
+                id="fileInput"
+                type="file"
+                accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                aria-labelledby="dropTitle"
+                aria-describedby="fileHelp"
+              >
+              <span class="dropzone__icon" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none">
+                  <rect x="8" y="5" width="20" height="27" rx="2.2" stroke="currentColor" stroke-width="1.6"/>
+                  <rect x="14" y="10" width="18" height="24" rx="2.2" fill="#e9eeff" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M19 18h8M19 22h8M19 26h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                  <circle cx="28.5" cy="31.5" r="6" fill="#2149c9"/>
+                  <path d="M28.5 28.5v6M25.5 31.5h6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span class="dropzone__title" id="dropTitle">Выбрать JPG или PNG</span>
+              <span class="dropzone__sub" id="dropSub">или перетащите файл в эту область</span>
+              <span class="dropzone__hint" id="fileHelp">
+                JPG, JPEG или PNG · до 25 МБ · до 40 Мп · пропорции сохраняются
+              </span>
+            </label>
+
+            <div class="image-info" id="imageInfo" hidden>
+              <img class="image-info__thumb" id="imageThumb" alt="" width="52" height="52">
+              <div class="image-info__text">
+                <strong id="imageName"></strong>
+                <span id="imageMeta"></span>
+              </div>
+              <button class="link-button" id="removeImage" type="button">Убрать</button>
+            </div>
+
+            <div class="inline-actions">
+              <button class="button button--ghost button--small" id="exampleBtn" type="button">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 15.5 7.2 6l3.1 6.5L13 9l3 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="14.8" cy="5.2" r="1.2" fill="currentColor"/>
+                </svg>
+                Попробовать на примере
+              </button>
+              <span class="inline-hint">Готовый плакат с цветными областями</span>
+            </div>
+
+            <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
+            <p class="error-text" id="fileError" role="alert" hidden></p>
+          </div>
+
+          <div class="controls__section">
+            <div class="section-head">
+              <h3>Размер и листы</h3>
+            </div>
+
+            <div class="field-row field-row--settings">
+              <fieldset class="field field--fieldset" id="fieldPaper">
+                <legend>Бумага</legend>
+                <div class="segmented">
+                  <label>
+                    <input type="radio" name="paper" value="a4" checked>
+                    <span>A4</span>
+                  </label>
+                  <label>
+                    <input type="radio" name="paper" value="letter">
+                    <span>US Letter</span>
+                  </label>
+                </div>
+                <p class="field-error" id="paperError" hidden></p>
+              </fieldset>
+
+              <fieldset class="field field--fieldset" id="fieldUnit">
+                <legend>Единицы</legend>
+                <div class="segmented">
+                  <label>
+                    <input type="radio" name="unit" value="cm" checked>
+                    <span>См</span>
+                  </label>
+                  <label>
+                    <input type="radio" name="unit" value="in">
+                    <span>Дюймы</span>
+                  </label>
+                </div>
+                <p class="field-error" id="unitError" hidden></p>
+              </fieldset>
+            </div>
+
+            <div class="field" id="fieldWidth">
+              <label for="widthCm" id="widthLabel">Ширина изображения</label>
+              <div class="input-wrap">
+                <input
+                  id="widthCm"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  spellcheck="false"
+                  min="5"
+                  max="300"
+                  value="60"
+                  aria-describedby="widthHelp widthError"
+                >
+                <span class="input-suffix" id="widthSuffix" aria-hidden="true">см</span>
+              </div>
+              <p class="help" id="widthHelp">
+                <span id="widthRange">От 5 до 300 см</span> ·
+                <span id="heightLabel">высота по пропорциям:</span>
+                <output id="heightOut" for="widthCm" aria-live="polite">—</output>
+              </p>
+              <p class="field-error" id="widthError" hidden></p>
+            </div>
+
+            <fieldset class="field field--fieldset" id="fieldOrientation" aria-describedby="orientationError">
+              <legend id="orientationLegend">Ориентация: A4</legend>
+              <div class="segmented">
+                <label>
+                  <input type="radio" name="orientation" value="portrait" checked>
+                  <span>
+                    <svg viewBox="0 0 16 20" fill="none" aria-hidden="true">
+                      <rect x="1" y="1" width="14" height="18" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+                    </svg>
+                    Книжная
+                  </span>
+                </label>
+                <label>
+                  <input type="radio" name="orientation" value="landscape">
+                  <span>
+                    <svg viewBox="0 0 20 16" fill="none" aria-hidden="true">
+                      <rect x="1" y="1" width="18" height="14" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+                    </svg>
+                    Альбомная
+                  </span>
+                </label>
+              </div>
+              <p class="field-error" id="orientationError" hidden></p>
+            </fieldset>
+
+            <details class="advanced">
+              <summary>
+                <span>Дополнительные настройки</span>
+                <span class="advanced__value" id="advancedSummary"></span>
+              </summary>
+              <div class="advanced__body">
+                <div class="field-row">
+                  <div class="field" id="fieldMargin">
+                    <label for="marginMm" id="marginLabel">Поля страницы, мм</label>
+                    <input
+                      id="marginMm"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      min="5"
+                      max="20"
+                      value="10"
+                      aria-describedby="marginHelp marginError"
+                    >
+                    <p class="help" id="marginHelp">От 5 до 20 мм</p>
+                    <p class="field-error" id="marginError" hidden></p>
+                  </div>
+                  <div class="field" id="fieldOverlap">
+                    <label for="overlapMm" id="overlapLabel">Нахлёст, мм</label>
+                    <input
+                      id="overlapMm"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      min="0"
+                      max="20"
+                      value="10"
+                      aria-describedby="overlapHelp overlapError"
+                    >
+                    <p class="help" id="overlapHelp">От 0 до 20 мм</p>
+                    <p class="field-error" id="overlapError" hidden></p>
+                  </div>
+                </div>
+
+                <label class="check">
+                  <input id="calibration" type="checkbox">
+                  <span>
+                    <strong id="calibrationTitle">Добавить контрольный лист</strong>
+                    <small id="calibrationDescription">
+                      Квадрат 50 × 50 мм первым листом PDF. В нумерацию
+                      листов с изображением не входит.
+                    </small>
+                  </span>
+                </label>
+                <p class="help" id="calibrationHelp">
+                  При включении в PDF будет на одну страницу больше.
+                </p>
+              </div>
+            </details>
+          </div>
+          <div class="poster-download-link">
+            <a href="#poster-download">К скачиванию PDF <span aria-hidden="true">↓</span></a>
+          </div>
+        </section>
+
+        <section class="panel preview-panel" aria-labelledby="preview-title">
+          <div class="preview-panel__head">
+            <div>
+              <p class="eyebrow">Предпросмотр</p>
+              <h2 id="preview-title">Схема листов A4</h2>
+              <p class="preview-panel__sub" id="previewSub">
+                Собранное изображение, стыки и порядок листов
+              </p>
+            </div>
+            <span class="page-badge" id="previewBadge">A4</span>
+          </div>
+
+          <div class="preview-stage" id="previewStage" aria-busy="false">
+            <div class="preview-content" id="previewContent">
+              <div class="preview-empty">
+                <div class="preview-empty__art" aria-hidden="true"></div>
+                <h3>Здесь появится схема</h3>
+                <p>
+                  Выберите JPG или PNG либо откройте пример — покажем
+                  физический размер, листы и места стыков.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-caption" id="previewCaption" hidden>
+            <div>
+              <strong id="captionTitle"></strong>
+              <span id="captionMeta"></span>
+            </div>
+            <span class="page-badge" id="captionBadge">A4</span>
+          </div>
+
+          <p class="preview-note" id="previewNote" hidden></p>
+
+          <div class="preview-info" id="previewInfo" hidden>
+            <p class="preview-order" id="previewOrder">
+              Листы идут слева направо и сверху вниз.
+            </p>
+            <div class="legend" aria-label="Обозначения">
+              <span><i class="legend__seam"></i> Стыки листов</span>
+              <span><i class="legend__overlap"></i> Нахлёст</span>
+              <span><i class="legend__number"></i> Номера листов</span>
+              <span><i class="legend__cal"></i> Калибровка</span>
+            </div>
+            <p class="calibration-preview" id="calibrationPreviewNote" hidden></p>
+          </div>
+
+          <noscript>
+            <p class="error-text">
+              Для сборки PDF нужен JavaScript. Файлы при этом всё равно
+              обрабатываются только в вашем браузере.
+            </p>
+          </noscript>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="result-title">
+          <div class="panel__head">
+            <h2 id="result-title">Готовый PDF</h2>
+            <span class="page-badge" id="resultBadge">Локально</span>
+          </div>
+
+          <div class="result-panel__body" id="poster-download" tabindex="-1">
+            <div class="stats" aria-label="Итоговые параметры">
+              <div class="stat">
+                <span id="sheetCountLabel">Листов A4</span>
+                <strong id="sheetCount">—</strong>
+                <small id="sheetGrid">загрузите изображение</small>
+              </div>
+              <div class="stat">
+                <span>Физический размер</span>
+                <strong id="physicalSize">—</strong>
+                <small id="physicalSizeSub">ширина × высота</small>
+              </div>
+              <div class="stat">
+                <span>Страниц в PDF</span>
+                <strong id="pageCount">—</strong>
+                <small id="pageCountSub">без контрольного листа</small>
+              </div>
+              <div class="stat">
+                <span>Разрешение</span>
+                <strong id="dpiOut">—</strong>
+                <small id="dpiSub">эффективное, в PDF</small>
+              </div>
+            </div>
+
+            <p class="print-hint" id="printHint" hidden>
+              <strong>Печатайте в масштабе 100%</strong> и отключите «Вписать
+              в страницу» — иначе физические размеры изменятся.
+            </p>
+
+            <p class="result-summary" id="resultSummary">
+              Загрузите изображение — покажем размер, количество листов и PDF.
+            </p>
+
+            <button class="button button--primary download-button" id="downloadBtn" type="button" disabled>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M10 3v9M6.5 8.5 10 12l3.5-3.5M4 15.5h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span id="downloadLabel">Скачать PDF</span>
+            </button>
+
+            <p class="status" id="pdfStatus" role="status" aria-live="polite"></p>
+            <p class="error-text" id="pdfError" role="alert" hidden></p>
+
+          </div>
+        </section>
+      </div>
+
+      <section class="guide" id="guide" aria-labelledby="guide-title">
+        <div class="guide__head">
+          <div>
+            <p class="eyebrow">Печать и сборка</p>
+            <h2 id="guide-title">Три шага до плаката</h2>
+          </div>
+          <p>Печатайте PDF в масштабе 100% и сверяйте размер по калибровочному листу.</p>
+        </div>
+
+        <div class="guide__callout">
+          <span class="guide__callout-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 7.5v5.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <p>
+            <strong>Главное:</strong> в диалоге печати выберите масштаб
+            «100%» или «Реальный размер». Не используйте «Вписать в страницу»
+            и «Печать по размеру страницы» — иначе сантиметры изменятся.
+          </p>
+        </div>
+
+        <div class="guide__grid">
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">01</span>
+            <h3>Скачайте и откройте PDF</h3>
+            <p>
+              Откройте файл в просмотрщике PDF. Выберите A4 и ту же
+              ориентацию, что в настройках. Поля — «Нет» или «По умолчанию»,
+              масштаб — 100%.
+            </p>
+          </article>
+
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">02</span>
+            <h3>Проверьте квадрат 50 мм</h3>
+            <p id="calibrationGuide">
+              Если включён калибровочный лист, начните с него. Стороны
+              квадрата должны быть ровно 50 мм. Если больше или меньше,
+              проверьте масштаб печати и поля.
+            </p>
+          </article>
+
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">03</span>
+            <h3>Соберите по номерам</h3>
+            <p>
+              Разложите листы по меткам «ряд / колонка». Совместите
+              нахлёст, склейте или закрепите скотчем. Метки обрезки стоят
+              вне изображения и помогают ровно обрезать поля.
+            </p>
+          </article>
+        </div>
+
+        <p class="guide__footnote">
+          Нахлёст — это повторяющаяся полоса изображения на соседних листах.
+          Она нужна, чтобы стык было проще совместить и склеить. Если
+          нахлёст не нужен, поставьте 0 мм.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <span>© 2026 miniServices. Инструменты без аккаунта и облака.</span>
+        <nav class="footer-tools" aria-label="Другие инструменты">
+          <a href="../foto-v-pdf/">Фото в PDF</a>
+          <a href="../szhat-foto/">Сжатие фото</a>
+          <a href="../sinhronizaciya-subtitrov/">Субтитры</a>
+          <a href="../index.html">Все инструменты</a>
+        </nav>
+        <span class="footer-note">
+          <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="m4 9.2 3.1 3.1L14 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          JPG и PNG обрабатываются локально
+        </span>
+      </div>
+    </footer>
+
+    <script type="module" src="./app.js"></script>
+    <script type="module" src="../shared/nav.js"></script>
+  </body>
+</html>

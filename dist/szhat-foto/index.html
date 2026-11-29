@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Сжать фото до нужного веса онлайн — miniServices</title>
+    <meta
+      name="description"
+      content="Сожмите до 20 фото JPG, PNG или WebP до заданного веса и ширины. Скачивание по одному или ZIP, прозрачность сохраняется, файлы не уходят на сервер."
+    >
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="miniServices">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:title" content="Сжать фото до нужного веса онлайн — miniServices">
+    <meta property="og:description" content="Сожмите до 20 фото JPG, PNG или WebP до заданного веса и ширины. Скачивание по одному или ZIP, прозрачность сохраняется, файлы не уходят на сервер.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Сжать фото до нужного веса онлайн — miniServices">
+    <meta name="twitter:description" content="Сожмите до 20 фото JPG, PNG или WebP до заданного веса и ширины. Скачивание по одному или ZIP, прозрачность сохраняется, файлы не уходят на сервер.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../pechat-na-a4/style.css">
+    <link rel="stylesheet" href="../tools.css">
+  </head>
+  <body class="tool-page">
+    <a class="skip-link" href="#main">К содержимому</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <div class="header-identity">
+          <a class="brand" href="../index.html" aria-label="miniServices — каталог инструментов">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2149c9" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11h6M11 14h6M11 17h4" stroke="#fffdf8" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="brand__name">mini<span>Services</span></span>
+          </a>
+          <a
+            class="lang-switch"
+            href="../en/batch-image-compressor/"
+            hreflang="en"
+            lang="en"
+            data-set-lang="en"
+          >English</a>
+        </div>
+
+        <nav class="site-nav" aria-label="Основная навигация">
+          <a href="../index.html">Каталог</a>
+          <a href="#guide">Как это работает</a>
+          <span class="nav-local">Локальная обработка</span>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container tool-main">
+      <section class="tool-hero" aria-labelledby="tool-title">
+        <div>
+          <h1 id="tool-title">Пакетное сжатие и конвертация фото</h1>
+          <p class="tool-hero__lead">Задайте предельный вес, ширину и формат результата. Скачайте файлы по одному или одним ZIP.</p>
+        </div>
+      </section>
+
+      <div
+        class="lang-suggestion"
+        id="langSuggestion"
+        role="region"
+        aria-label="Предложение переключить язык"
+        hidden
+      >
+        <span class="lang-suggestion__text" lang="en">Switch to English?</span>
+        <a
+          class="lang-suggestion__action"
+          href="../en/batch-image-compressor/"
+          hreflang="en"
+          lang="en"
+          data-set-lang="en"
+        >Switch to English</a>
+        <button
+          class="lang-suggestion__dismiss"
+          id="langSuggestionDismiss"
+          type="button"
+          aria-label="Закрыть предложение"
+          title="Закрыть"
+        >×</button>
+      </div>
+
+      <div class="tool-layout">
+        <section class="panel controls" id="controls" aria-labelledby="controls-title">
+          <div class="panel__head">
+            <h2 id="controls-title">Фотографии и настройки</h2>
+            <span class="panel__badge">На устройстве</span>
+          </div>
+
+          <div class="controls__section">
+            <div class="section-head">
+              <h3>Фотографии</h3>
+            </div>
+
+            <label class="dropzone" id="dropzone" for="fileInput">
+              <input
+                class="sr-only"
+                id="fileInput"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                multiple
+                aria-labelledby="dropTitle"
+                aria-describedby="fileHelp"
+              >
+              <span class="dropzone__icon" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none">
+                  <rect x="7" y="6" width="26" height="20" rx="2.2" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M11 22l5-6 4 4 4-5 6 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M20 29v7M15 34h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                  <path d="M15 38h10" stroke="#2149c9" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span class="dropzone__title" id="dropTitle">Выбрать JPG, PNG или WebP</span>
+              <span class="dropzone__sub" id="dropSub">или перетащите несколько файлов сюда</span>
+              <span class="dropzone__hint" id="fileHelp">
+                До 20 файлов · JPG, PNG или WebP · до 25 МБ и 40 Мп каждый
+              </span>
+            </label>
+
+            <div class="inline-actions">
+              <button class="button button--ghost button--small" id="exampleBtn" type="button">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 15.5 7.2 6l3.1 6.5L13 9l3 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="14.8" cy="5.2" r="1.2" fill="currentColor"/>
+                </svg>
+                Попробовать на примере
+              </button>
+              <button class="link-button" id="clearAll" type="button">Очистить</button>
+            </div>
+
+            <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
+            <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+            <a class="download-jump" href="#zipBtn">К скачиванию ZIP <span aria-hidden="true">↓</span></a>
+            <div class="queue" id="queue" aria-live="polite"></div>
+          </div>
+
+          <div class="controls__section">
+            <div class="section-head">
+              <h3>Параметры сжатия</h3>
+            </div>
+
+            <div class="field-row field-row--two">
+              <div class="field" id="fieldLimit">
+                <label for="limitMb">Предел на файл, МБ</label>
+                <input
+                  id="limitMb"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  spellcheck="false"
+                  value="1"
+                  aria-describedby="limitHelp limitError"
+                >
+                <p class="help" id="limitHelp">1 МБ = 1 000 000 байт</p>
+                <p class="field-error" id="limitError" hidden></p>
+              </div>
+
+              <div class="field" id="fieldWidth">
+                <label for="maxWidth">Максимальная ширина, px</label>
+                <input
+                  id="maxWidth"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Без ограничения"
+                  aria-describedby="widthHelp widthError"
+                >
+                <p class="help" id="widthHelp">64–12 000 px, необязательно</p>
+                <p class="field-error" id="widthError" hidden></p>
+              </div>
+            </div>
+
+            <fieldset class="field field--fieldset" id="fieldFormat">
+              <legend>Формат результата</legend>
+              <div class="segmented">
+                <label>
+                  <input type="radio" name="format" value="keep" checked>
+                  <span>Как в оригинале</span>
+                </label>
+                <label>
+                  <input type="radio" name="format" value="jpeg">
+                  <span>JPEG</span>
+                </label>
+                <label>
+                  <input type="radio" name="format" value="png">
+                  <span>PNG</span>
+                </label>
+                <label>
+                  <input type="radio" name="format" value="webp">
+                  <span>WebP</span>
+                </label>
+              </div>
+              <p class="help">
+                По умолчанию формат не меняется: JPEG остаётся JPEG, PNG и
+                WebP сохраняют прозрачность. Явные PNG и WebP тоже сохраняют
+                прозрачность, явный JPEG заменяет её белым. WebP доступен,
+                если браузер умеет его сохранять.
+              </p>
+            </fieldset>
+
+            <p class="notice">
+              При «Как в оригинале» файл, который уже укладывается в предел и
+              ширину, сохраняется побайтно. При явном выборе формата файл
+              перекодируется. Анимированный WebP или PNG при перекодировании
+              сохранит только первый кадр.
+            </p>
+          </div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="result-title">
+          <div class="panel__head">
+            <h2 id="result-title">Результат</h2>
+            <span class="page-badge" id="resultBadge">Локально</span>
+          </div>
+
+          <div class="result-panel__body">
+            <div class="stats stats--three" aria-label="Итоги сжатия">
+              <div class="stat">
+                <span>Готово файлов</span>
+                <strong id="countOut">—</strong>
+                <small id="countSub">из 0 файлов</small>
+              </div>
+              <div class="stat">
+                <span>Итоговый вес</span>
+                <strong id="totalOut">—</strong>
+                <small id="totalSub">сумма готовых</small>
+              </div>
+              <div class="stat">
+                <span>Экономия</span>
+                <strong id="savedOut">—</strong>
+                <small id="savedSub">экономия</small>
+              </div>
+            </div>
+
+            <p class="status" id="processStatus" role="status" aria-live="polite" style="margin-top:12px"></p>
+            <p class="error-text" id="processError" role="alert" hidden></p>
+
+            <div class="download-stack">
+              <button class="button button--primary download-button" id="zipBtn" type="button" disabled>
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M10 4v4M8 8h4M8 11h4M8 14h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+                <span id="zipLabel">Скачать ZIP (0)</span>
+              </button>
+            </div>
+
+            <div id="batchEmpty" class="result-empty" style="margin-top:14px">
+              <strong>Здесь появятся результаты</strong>
+              <p>
+                Выберите JPG, PNG или WebP либо откройте пример. Для каждого
+                файла будут видны исходный и итоговый вес, формат, статус и
+                кнопка скачивания.
+              </p>
+            </div>
+            <div class="batch-list" id="batchList" hidden style="margin-top:14px"></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="guide" id="guide" aria-labelledby="guide-title">
+        <div class="guide__head">
+          <div>
+            <p class="eyebrow">Как это работает</p>
+            <h2 id="guide-title">Каждый файл — отдельно</h2>
+          </div>
+          <p>Ошибка одного файла не скрывает результаты остальных.</p>
+        </div>
+
+        <div class="guide__callout">
+          <span class="guide__callout-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 7.5v5.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <p>
+            <strong>Важно:</strong> предел действует на каждый файл, а не на
+            весь набор. ZIP содержит только успешные результаты. Если файл не
+            помещается, увеличьте предел или ослабьте ограничение ширины.
+          </p>
+        </div>
+
+        <div class="guide__grid">
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">01</span>
+            <h3>Добавьте файлы</h3>
+            <p>
+              Поддерживаются JPG, PNG и WebP до 25 МБ и 40
+              мегапикселей. Анимированные WebP и PNG принимаются, но при
+              перекодировании останется только первый кадр. Испорченный или
+              неподдерживаемый файл появится в отдельном сообщении и не
+              остановит остальные.
+            </p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">02</span>
+            <h3>Задайте предел</h3>
+            <p>
+              Вес проверяется по готовым байтам. Ширина ограничивает длинную
+              сторону. PNG и WebP сохраняют прозрачность, пока вы явно не
+              выбрали JPEG. Если браузер не умеет сохранять WebP, выберите
+              JPEG или PNG.
+            </p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">03</span>
+            <h3>Скачайте</h3>
+            <p>
+              Каждый успешный файл доступен отдельно. Один ZIP содержит все
+              успешные файлы; одинаковые имена получают разные названия внутри
+              архива.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <span>© 2026 miniServices. Инструменты без аккаунта и облака.</span>
+        <nav class="footer-tools" aria-label="Другие инструменты">
+          <a href="../pechat-na-a4/">Печать на A4</a>
+          <a href="../foto-v-pdf/">Фото в PDF</a>
+          <a href="../sinhronizaciya-subtitrov/">Субтитры</a>
+          <a href="../index.html">Все инструменты</a>
+        </nav>
+        <span class="footer-note">
+          <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="m4 9.2 3.1 3.1L14 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          JPG, PNG и WebP обрабатываются локально
+        </span>
+      </div>
+    </footer>
+
+    <script type="module" src="./app.js"></script>
+    <script type="module" src="../shared/nav.js"></script>
+  </body>
+</html>

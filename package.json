@@ -1,0 +1,19 @@
+{
+  "name": "mini-services",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "python -m http.server 8000 --bind 127.0.0.1 -d dist",
+    "preview": "python -m http.server 8000 --bind 127.0.0.1 -d dist",
+    "vendor": "npm run vendor:video && npm run vendor:stt",
+    "vendor:video": "node scripts/vendor-video.js",
+    "vendor:stt": "node scripts/vendor-stt.js",
+    "release:stage": "node scripts/stage-release.js"
+  },
+  "devDependencies": {
+    "@ffmpeg/core": "0.12.10",
+    "@ffmpeg/ffmpeg": "0.12.15",
+    "@huggingface/transformers": "3.7.5"
+  }
+}

@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Subtitle sync: shift SRT or VTT — miniServices</title>
+    <meta
+      name="description"
+      content="Fix late subtitles: shift every SRT or VTT cue by seconds or align two cues, preview the timing before and after, and export SRT or VTT in your browser."
+    >
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="miniServices">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="Subtitle sync: shift SRT or VTT — miniServices">
+    <meta property="og:description" content="Fix late subtitles: shift every SRT or VTT cue by seconds or align two cues, preview the timing before and after, and export SRT or VTT in your browser.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Subtitle sync: shift SRT or VTT — miniServices">
+    <meta name="twitter:description" content="Fix late subtitles: shift every SRT or VTT cue by seconds or align two cues, preview the timing before and after, and export SRT or VTT in your browser.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../pechat-na-a4/style.css">
+    <link rel="stylesheet" href="../../tools.css">
+    <link rel="stylesheet" href="../../sinhronizaciya-subtitrov/style.css">
+  </head>
+  <body class="tool-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <div class="header-identity">
+          <a class="brand" href="../index.html" aria-label="miniServices — all tools">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2149c9" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11h6M11 14h6M11 17h4" stroke="#fffdf8" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="brand__name">mini<span>Services</span></span>
+          </a>
+          <a
+            class="lang-switch"
+            href="../../sinhronizaciya-subtitrov/"
+            hreflang="ru"
+            lang="ru"
+            data-set-lang="ru"
+          >Русский</a>
+        </div>
+
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="../index.html">All tools</a>
+          <a href="#guide">How to align</a>
+          <span class="nav-local">Processed locally</span>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container tool-main">
+      <section class="tool-hero" aria-labelledby="tool-title">
+        <div>
+          <h1 id="tool-title">Subtitle sync</h1>
+          <p class="tool-hero__lead">Shift SRT or VTT timings or correct gradual drift using two points.</p>
+        </div>
+      </section>
+
+      <div
+        class="lang-suggestion"
+        id="langSuggestion"
+        role="region"
+        aria-label="Language suggestion"
+        hidden
+      >
+        <span class="lang-suggestion__text" lang="ru">Переключить на русский?</span>
+        <a
+          class="lang-suggestion__action"
+          href="../../sinhronizaciya-subtitrov/"
+          hreflang="ru"
+          lang="ru"
+          aria-label="Переключить на русский"
+          data-set-lang="ru"
+        >Переключить</a>
+        <button
+          class="lang-suggestion__dismiss"
+          id="langSuggestionDismiss"
+          type="button"
+          aria-label="Dismiss language suggestion"
+          title="Dismiss"
+        >×</button>
+      </div>
+
+      <div class="tool-layout">
+        <section class="panel controls" id="controls" aria-labelledby="controls-title">
+          <div class="panel__head">
+            <h2 id="controls-title">File and settings</h2>
+            <span class="panel__badge">On device</span>
+          </div>
+
+          <div class="controls__section">
+            <div class="section-head">
+              <h3>Subtitle file</h3>
+            </div>
+
+            <label class="dropzone" id="dropzone" for="fileInput">
+              <input
+                class="sr-only"
+                id="fileInput"
+                type="file"
+                accept=".srt,.vtt,text/vtt,application/x-subrip"
+                aria-labelledby="dropTitle"
+                aria-describedby="fileHelp"
+              >
+              <span class="dropzone__icon" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none">
+                  <rect x="7" y="5" width="26" height="30" rx="2.2" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M12 12h16M12 17h16M12 22h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                  <rect x="12" y="27" width="16" height="5" rx="1" fill="#e9eeff" stroke="currentColor" stroke-width="1.2"/>
+                </svg>
+              </span>
+              <span class="dropzone__title" id="dropTitle">Choose an SRT or VTT file</span>
+              <span class="dropzone__sub" id="dropSub">or drag a file into this area</span>
+              <span class="dropzone__hint" id="fileHelp">
+                UTF-8 with or without a BOM · LF and CRLF · cues preserved
+              </span>
+            </label>
+
+            <div class="inline-actions">
+              <button class="button button--ghost button--small" id="exampleBtn" type="button">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M4 15.5 7.2 6l3.1 6.5L13 9l3 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="14.8" cy="5.2" r="1.2" fill="currentColor"/>
+                </svg>
+                Try the example
+              </button>
+              <button class="link-button" id="clearAll" type="button">Clear</button>
+            </div>
+
+            <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
+            <p class="error-text" id="fileError" role="alert" hidden></p>
+            <a class="download-jump" href="#downloadBtn">Go to subtitles download <span aria-hidden="true">↓</span></a>
+          </div>
+
+          <div class="controls__section">
+            <div class="section-head">
+              <h3>Alignment mode</h3>
+            </div>
+
+            <fieldset class="field field--fieldset" id="fieldMode">
+              <legend>What needs fixing</legend>
+              <div class="segmented">
+                <label>
+                  <input type="radio" name="mode" value="shift" id="modeShift" checked>
+                  <span>Shift all cues</span>
+                </label>
+                <label>
+                  <input type="radio" name="mode" value="twoPoint" id="modeTwoPoint">
+                  <span>Two points</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="mode-panel" id="shiftWrap">
+              <div class="field" id="fieldShift">
+                <label for="shiftSeconds">Shift by, seconds</label>
+                <input
+                  id="shiftSeconds"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  spellcheck="false"
+                  value="0"
+                  aria-describedby="shiftHelp shiftError"
+                >
+                <p class="help" id="shiftHelp">
+                  A positive value moves cues later, a negative value earlier.
+                  For example, -1.5 or 2.
+                </p>
+                <p class="field-error" id="shiftError" hidden></p>
+              </div>
+            </div>
+
+            <div class="mode-panel" id="twoPointWrap" hidden>
+              <p class="help" style="margin-top:0">
+                Choose two different cues in chronological order and enter their
+                correct start times. One linear formula is applied to every start
+                and end.
+              </p>
+              <div class="two-point">
+                <div class="anchor-card">
+                  <h4>First point</h4>
+                  <label for="anchorA">Cue</label>
+                  <select id="anchorA"></select>
+                  <label for="targetA">Correct start</label>
+                  <input
+                    id="targetA"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="00:00:00.000"
+                    aria-describedby="anchorError"
+                  >
+                </div>
+                <div class="anchor-card">
+                  <h4>Second point</h4>
+                  <label for="anchorB">Cue</label>
+                  <select id="anchorB"></select>
+                  <label for="targetB">Correct start</label>
+                  <input
+                    id="targetB"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="00:00:10.000"
+                    aria-describedby="anchorError"
+                  >
+                </div>
+              </div>
+              <p class="field-error" id="anchorError" hidden></p>
+            </div>
+
+            <fieldset class="field field--fieldset" id="fieldExport">
+              <legend>Export format</legend>
+              <div class="segmented">
+                <label>
+                  <input type="radio" name="exportFormat" value="srt" checked>
+                  <span>SRT</span>
+                </label>
+                <label>
+                  <input type="radio" name="exportFormat" value="vtt">
+                  <span>VTT</span>
+                </label>
+              </div>
+              <p class="notice" id="formatNote"></p>
+            </fieldset>
+          </div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="result-title">
+          <div class="panel__head">
+            <h2 id="result-title">Result</h2>
+            <span class="page-badge" id="resultBadge">Local</span>
+          </div>
+
+          <div class="result-panel__body">
+            <div class="stats" aria-label="Processing totals">
+              <div class="stat">
+                <span>Processed</span>
+                <strong id="processedOut">—</strong>
+                <small id="processedSub">cues processed</small>
+              </div>
+              <div class="stat">
+                <span>Excluded</span>
+                <strong id="excludedOut">—</strong>
+                <small id="excludedSub">cues excluded</small>
+              </div>
+            </div>
+
+            <p class="status" id="subtitleStatus" role="status" aria-live="polite" style="margin-top:12px"></p>
+
+            <div id="tableEmpty" class="result-empty" style="margin-top:14px">
+              <strong>The preview will appear here</strong>
+              <p>
+                Choose an SRT or VTT file or open the example to see the time
+                before and after.
+              </p>
+            </div>
+
+            <div class="download-stack">
+              <button class="button button--primary download-button" id="downloadBtn" type="button" disabled>
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M10 3v9M6.5 8.5 10 12l3.5-3.5M4 15.5h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span id="downloadLabel">Download subtitles</span>
+              </button>
+              <p class="status" id="downloadStatus" role="status" aria-live="polite"></p>
+              <p class="error-text" id="downloadError" role="alert" hidden></p>
+            </div>
+
+            <div class="subtitle-table-wrap" id="tableWrap" hidden>
+              <table class="subtitle-table" role="table">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th scope="col" role="columnheader">#</th>
+                    <th scope="col" role="columnheader">Before</th>
+                    <th scope="col" role="columnheader">After</th>
+                    <th scope="col" role="columnheader">Cue text</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBody" role="rowgroup"></tbody>
+              </table>
+            </div>
+            <p class="table-note" id="tableNote" hidden></p>
+          </div>
+        </section>
+      </div>
+
+      <p class="related-tool">
+        Need to create subtitles from a video first?
+        <a href="../video-to-srt/">Open video to SRT</a>
+      </p>
+
+      <section class="guide" id="guide" aria-labelledby="guide-title">
+        <div class="guide__head">
+          <div>
+            <p class="eyebrow">How to align</p>
+            <h2 id="guide-title">Shift or two points</h2>
+          </div>
+          <p>Start with a simple shift when every cue is late by the same amount.</p>
+        </div>
+
+        <div class="guide__callout">
+          <span class="guide__callout-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 7.5v5.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <p>
+            <strong>If the delay grows towards the end</strong>, use two points.
+            Pick an early and a late cue and enter their correct start times; all
+            other cues get the same linear correction.
+          </p>
+        </div>
+
+        <div class="guide__grid">
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">01</span>
+            <h3>Open a file</h3>
+            <p>
+              SRT and VTT in UTF-8, with or without a BOM, using LF or CRLF line
+              endings. Multiline text and Cyrillic are preserved.
+            </p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">02</span>
+            <h3>Check the timing</h3>
+            <p>
+              The table shows the original and new time. Cues that end at or
+              before zero after the shift are excluded; their count is shown
+              separately.
+            </p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">03</span>
+            <h3>Choose a format</h3>
+            <p>
+              VTT keeps the header, cue identifiers and position settings. SRT
+              export loses those settings and writes time with a comma.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <span>© 2026 miniServices. Tools without an account or cloud.</span>
+        <nav class="footer-tools" aria-label="Other tools">
+          <a href="../print-image-on-multiple-pages/">Print on A4</a>
+          <a href="../photos-to-pdf/">Photos to PDF</a>
+          <a href="../batch-image-compressor/">Compress photos</a>
+          <a href="../index.html">All tools</a>
+        </nav>
+        <span class="footer-note">
+          <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="m4 9.2 3.1 3.1L14 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          SRT and VTT are processed locally
+        </span>
+      </div>
+    </footer>
+
+    <script type="module" src="../../sinhronizaciya-subtitrov/app.js"></script>
+    <script type="module" src="../../shared/nav.js"></script>
+  </body>
+</html>
