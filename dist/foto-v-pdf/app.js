@@ -1,4 +1,6 @@
 import { initLanguage } from '../shared/lang.js';
+import { makeIcon, setIcon } from '../shared/icons.js';
+import { initMirrorAction } from '../shared/mobile-action.js';
 import {
   MAX_FILE_BYTES,
   MAX_FILES,
@@ -32,6 +34,9 @@ import {
   clearQueue,
   finishJob,
 } from '../shared/jobs.js';
+import { isActiveView } from '../shared/nav-guard.js';
+
+if (isActiveView(import.meta.url)) {
 
 const IS_EN = String(document.documentElement.lang || 'ru')
   .toLowerCase()
@@ -80,9 +85,23 @@ const el = {
   downloadLabel: $('downloadLabel'),
   pdfStatus: $('pdfStatus'),
   pdfError: $('pdfError'),
+  mobileDownloadBtn: $('mobileDownloadBtn'),
+  mobileDownloadLabel: $('mobileDownloadLabel'),
+  mobilePdfStatus: $('mobilePdfStatus'),
   paperInputs: document.querySelectorAll('input[name="paper"]'),
   weightModeInputs: document.querySelectorAll('input[name="weightMode"]'),
 };
+
+// Keep the body this page owns: nav.js may have swapped document.body while a
+// thumbnail decode was still finishing.
+const pageBody = el.dropzone.closest('body');
+
+initMirrorAction(el.downloadBtn, el.mobileDownloadBtn, {
+  label: el.downloadLabel,
+  mirrorLabel: el.mobileDownloadLabel,
+  status: el.pdfStatus,
+  mirrorStatus: el.mobilePdfStatus,
+});
 
 const state = {
   items: [],
@@ -519,6 +538,7 @@ function render() {
 
 function renderQueue() {
   el.queue.replaceChildren();
+  pageBody.dataset.hasFile = state.items.length ? 'true' : 'false';
   if (!state.items.length) return;
 
   state.items.forEach((item, index) => {
@@ -545,6 +565,7 @@ function renderQueue() {
     text.className = 'queue-item__text';
     const strong = document.createElement('strong');
     strong.textContent = item.name;
+    strong.title = item.name;
     const meta = document.createElement('span');
     meta.textContent =
       `${item.widthPx} × ${item.heightPx} px` +
@@ -557,26 +578,30 @@ function renderQueue() {
     actions.append(
       iconButton(
         'up',
-        '↑',
+        'icon-arrow-up',
         t(`Переместить выше: ${item.name}`, `Move up: ${item.name}`),
+        t('Выше', 'Move up'),
         index === 0,
       ),
       iconButton(
         'down',
-        '↓',
+        'icon-arrow-down',
         t(`Переместить ниже: ${item.name}`, `Move down: ${item.name}`),
+        t('Ниже', 'Move down'),
         index === state.items.length - 1,
       ),
       iconButton(
         'rotate',
-        '↻',
+        'icon-rotate',
         t(`Повернуть на 90°: ${item.name}`, `Rotate 90°: ${item.name}`),
+        t('Повернуть', 'Rotate 90°'),
         false,
       ),
       iconButton(
         'remove',
-        '✕',
+        'icon-trash',
         t(`Удалить файл: ${item.name}`, `Remove file: ${item.name}`),
+        t('Удалить', 'Remove'),
         false,
         true,
       ),
@@ -587,15 +612,15 @@ function renderQueue() {
   });
 }
 
-function iconButton(action, glyph, label, disabled, danger = false) {
+function iconButton(action, iconId, label, tip, disabled, danger = false) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = `icon-button${danger ? ' icon-button--danger' : ''}`;
   button.dataset.action = action;
-  button.textContent = glyph;
-  button.title = label;
+  button.dataset.tip = tip;
   button.setAttribute('aria-label', label);
   button.disabled = disabled;
+  button.append(makeIcon(iconId));
   return button;
 }
 
@@ -1187,16 +1212,22 @@ function updateDownloadState() {
   if (building) {
     el.downloadBtn.disabled = true;
     el.downloadLabel.textContent = t('Создаём PDF…', 'Building PDF…');
+    el.downloadBtn.dataset.tip = el.downloadLabel.textContent;
+    setIcon(el.downloadBtn, 'icon-play');
     return;
   }
   if (!valid) {
     el.downloadBtn.disabled = true;
     el.downloadLabel.textContent = t('Создать PDF', 'Create PDF');
+    el.downloadBtn.dataset.tip = el.downloadLabel.textContent;
+    setIcon(el.downloadBtn, 'icon-play');
     return;
   }
   if (state.result) {
     el.downloadBtn.disabled = false;
     el.downloadLabel.textContent = t('Скачать PDF', 'Download PDF');
+    el.downloadBtn.dataset.tip = el.downloadLabel.textContent;
+    setIcon(el.downloadBtn, 'icon-download');
     return;
   }
   const failed = !el.pdfError.hidden;
@@ -1204,6 +1235,8 @@ function updateDownloadState() {
   el.downloadLabel.textContent = failed
     ? t('Повторить сборку', 'Try building again')
     : t('Создать PDF', 'Create PDF');
+  el.downloadBtn.dataset.tip = el.downloadLabel.textContent;
+  setIcon(el.downloadBtn, failed ? 'icon-rotate' : 'icon-play');
 }
 
 function handleDownload() {
@@ -1281,4 +1314,6 @@ function showPdfError(message) {
 function clearPdfError() {
   el.pdfError.textContent = '';
   el.pdfError.hidden = true;
+}
+
 }

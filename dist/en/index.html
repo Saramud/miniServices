@@ -19,6 +19,7 @@
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../styles.css">
     <link rel="stylesheet" href="../tools.css">
+      <link rel="stylesheet" href="../refresh.css">
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -30,103 +31,88 @@
             <span class="brand__mark" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
                 <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
-                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2149c9" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M11 11h6M11 14h6M11 17h4" stroke="#fffdf8" stroke-width="1.3" stroke-linecap="round"/>
+                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2451cc" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11h6M11 14h6M11 17h4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>
               </svg>
             </span>
             <span class="brand__name">mini<span>Services</span></span>
           </a>
-          <a
-            class="lang-switch"
-            href="../"
-            hreflang="ru"
-            lang="ru"
-            data-set-lang="ru"
-          >Русский</a>
         </div>
 
-        <nav class="site-nav" aria-label="Main navigation">
-          <a href="#tools">Tools</a>
-          <span class="nav-local">Processed locally</span>
-        </nav>
+        <a
+          class="lang-switch"
+          href="../"
+          hreflang="ru"
+          lang="ru"
+          data-set-lang="ru"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-globe"></use></svg>
+          <span>RU</span>
+        </a>
       </div>
     </header>
 
     <main id="main">
       <section class="container catalog" id="tools" aria-labelledby="tools-title">
-        <h1 id="tools-title">File tools</h1>
-        <p class="catalog__lead">Free to use, with no account. Files are processed in your browser.</p>
-        <nav class="catalog-jumps" aria-label="Tool categories">
-          <a href="#photo-tools">Photos and printing</a>
-          <a href="#video-tools">Video and subtitles</a>
-        </nav>
+        <div class="catalog__intro">
+          <h1 id="tools-title">Tools for photos, PDFs and video</h1>
+          <p class="catalog__lead">Split a poster across pages, make a PDF, compress photos or prepare subtitles. Files stay on your device.</p>
+        </div>
         <div class="catalog-grid">
-          <section class="catalog-group" id="photo-tools" aria-labelledby="catalog-group-0" tabindex="-1">
-            <h2 id="catalog-group-0">Photos and printing</h2>
-            <a class="catalog-card" aria-labelledby="tool-card-0" aria-describedby="tool-summary-0" href="./print-image-on-multiple-pages/">
-              <div class="catalog-card__head">
-                <span class="catalog-card__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-poster"></use></svg>
-                </span>
-                <h3 id="tool-card-0">Print a poster</h3>
-              </div>
-              <p id="tool-summary-0">Split an image across A4 or US Letter sheets and download a PDF at the size you choose.</p>
-              <span class="catalog-card__arrow" aria-hidden="true">→</span>
-            </a>
-            <a class="catalog-card" aria-labelledby="tool-card-1" aria-describedby="tool-summary-1" href="./photos-to-pdf/">
-              <div class="catalog-card__head">
-                <span class="catalog-card__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg>
-                </span>
-                <h3 id="tool-card-1">Combine photos into a PDF</h3>
-              </div>
-              <p id="tool-summary-1">Combine up to 20 photos. Reorder the pages and set a file size limit if needed.</p>
-              <span class="catalog-card__arrow" aria-hidden="true">→</span>
-            </a>
-            <a class="catalog-card" aria-labelledby="tool-card-2" aria-describedby="tool-summary-2" href="./batch-image-compressor/">
-              <div class="catalog-card__head">
-                <span class="catalog-card__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-compress"></use></svg>
-                </span>
-                <h3 id="tool-card-2">Compress and convert photos</h3>
-              </div>
-              <p id="tool-summary-2">Batch compress JPG, PNG and WebP, convert between these formats and download the results in one ZIP.</p>
-              <span class="catalog-card__arrow" aria-hidden="true">→</span>
-            </a>
-          </section>
-          <section class="catalog-group" id="video-tools" aria-labelledby="catalog-group-1" tabindex="-1">
-            <h2 id="catalog-group-1">Video and subtitles</h2>
-            <a class="catalog-card" aria-labelledby="tool-card-4" aria-describedby="tool-summary-4" href="./video-converter/">
-              <div class="catalog-card__head">
-                <span class="catalog-card__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg>
-                </span>
-                <h3 id="tool-card-4">Convert video to MP4 or MP3</h3>
-              </div>
-              <p id="tool-summary-4">Turn a MOV, WebM, MKV, AVI or MP4 file up to 50 MiB into H.264 MP4 or extract the audio as MP3.</p>
-              <span class="catalog-card__arrow" aria-hidden="true">→</span>
-            </a>
-            <a class="catalog-card" aria-labelledby="tool-card-5" aria-describedby="tool-summary-5" href="./video-to-srt/">
-              <div class="catalog-card__head">
-                <span class="catalog-card__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-subtitles"></use></svg>
-                </span>
-                <h3 id="tool-card-5">Create subtitles from video</h3>
-              </div>
-              <p id="tool-summary-5">Create an SRT from Russian or English speech in a clip up to 60 seconds and 50 MiB.</p>
-              <span class="catalog-card__arrow" aria-hidden="true">→</span>
-            </a>
-            <a class="catalog-card" aria-labelledby="tool-card-3" aria-describedby="tool-summary-3" href="./subtitle-sync/">
-              <div class="catalog-card__head">
-                <span class="catalog-card__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-sync"></use></svg>
-                </span>
-                <h3 id="tool-card-3">Sync an existing subtitle file</h3>
-              </div>
-              <p id="tool-summary-3">Fix the timing of an existing SRT or VTT file.</p>
-              <span class="catalog-card__arrow" aria-hidden="true">→</span>
-            </a>
-          </section>
+          <a class="catalog-card" id="photo-tools" href="./print-image-on-multiple-pages/">
+            <span class="catalog-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-poster"></use></svg>
+            </span>
+            <span class="catalog-card__text">
+              <span class="catalog-card__label">Poster</span>
+              <span class="catalog-card__desc">Split an image across A4 or Letter sheets.</span>
+            </span>
+          </a>
+          <a class="catalog-card" href="./photos-to-pdf/">
+            <span class="catalog-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg>
+            </span>
+            <span class="catalog-card__text">
+              <span class="catalog-card__label">Photos to PDF</span>
+              <span class="catalog-card__desc">Combine up to 20 photos into one PDF.</span>
+            </span>
+          </a>
+          <a class="catalog-card" href="./batch-image-compressor/">
+            <span class="catalog-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-compress"></use></svg>
+            </span>
+            <span class="catalog-card__text">
+              <span class="catalog-card__label">Compress photos</span>
+              <span class="catalog-card__desc">Shrink JPG, PNG and WebP files. Download a ZIP.</span>
+            </span>
+          </a>
+          <a class="catalog-card" id="video-tools" href="./video-converter/">
+            <span class="catalog-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg>
+            </span>
+            <span class="catalog-card__text">
+              <span class="catalog-card__label">Video to MP4/MP3</span>
+              <span class="catalog-card__desc">Convert to MP4 or extract MP3 audio.</span>
+            </span>
+          </a>
+          <a class="catalog-card" href="./video-to-srt/">
+            <span class="catalog-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-subtitles"></use></svg>
+            </span>
+            <span class="catalog-card__text">
+              <span class="catalog-card__label">Video to SRT</span>
+              <span class="catalog-card__desc">Make SRT subtitles from Russian or English speech.</span>
+            </span>
+          </a>
+          <a class="catalog-card" href="./subtitle-sync/">
+            <span class="catalog-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-sync"></use></svg>
+            </span>
+            <span class="catalog-card__text">
+              <span class="catalog-card__label">Subtitle sync</span>
+              <span class="catalog-card__desc">Shift SRT or VTT timestamps or sync two points.</span>
+            </span>
+          </a>
         </div>
       </section>
     </main>
@@ -134,20 +120,6 @@
     <footer class="site-footer">
       <div class="container site-footer__inner">
         <span>© 2026 miniServices. Small tools for clear tasks.</span>
-        <nav class="footer-tools" aria-label="Tool catalogue">
-          <a href="./print-image-on-multiple-pages/">Print on A4</a>
-          <a href="./photos-to-pdf/">Photos to PDF</a>
-          <a href="./batch-image-compressor/">Compress and convert photos</a>
-          <a href="./subtitle-sync/">Subtitles</a>
-          <a href="./video-converter/">Video to MP4 or MP3</a>
-          <a href="./video-to-srt/">Video to SRT</a>
-        </nav>
-        <span class="footer-note">
-          <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
-            <path d="m4 9.2 3.1 3.1L14 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          Files never leave your device
-        </span>
       </div>
     </footer>
 

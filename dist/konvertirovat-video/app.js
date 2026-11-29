@@ -1,5 +1,6 @@
 import { initLanguage } from '../shared/lang.js';
 import { formatFileSize, triggerDownload } from '../shared/image-tools.js';
+import { setIcon } from '../shared/icons.js';
 import {
   startJob,
   updateJob,
@@ -21,6 +22,9 @@ import {
   outputFileName,
   validateVideoFile,
 } from './convert.js';
+import { isActiveView } from '../shared/nav-guard.js';
+
+if (isActiveView(import.meta.url)) {
 
 const IS_EN = String(document.documentElement.lang || 'ru')
   .toLowerCase()
@@ -51,6 +55,7 @@ const el = {
   convertBtn: $('convertBtn'),
   convertLabel: $('convertLabel'),
   cancelBtn: $('cancelBtn'),
+  cancelLabel: $('cancelLabel'),
   processStatus: $('processStatus'),
   processError: $('processError'),
   progressBox: $('progressBox'),
@@ -79,6 +84,10 @@ const el = {
   factAudioValue: $('factAudioValue'),
   factSource: $('factSource'),
 };
+
+// A cached tool page may finish selecting a file after nav.js has swapped the
+// visible body. Always update the body that contains this page's dropzone.
+const pageBody = el.dropzone.closest('body');
 
 const state = {
   file: null,
@@ -672,9 +681,11 @@ function renderFormat() {
     `Скачать ${formatName}`,
     `Download ${formatName}`,
   );
-  el.cancelBtn.textContent = isMp3
+  el.downloadBtn.dataset.tip = el.downloadLabel.textContent;
+  el.cancelLabel.textContent = isMp3
     ? t('Отменить извлечение', 'Cancel extraction')
     : t('Отменить конвертацию', 'Cancel conversion');
+  el.cancelBtn.dataset.tip = el.cancelLabel.textContent;
   el.outSizeLabel.textContent = t(
     `Размер ${formatName}`,
     `${formatName} size`,
@@ -714,6 +725,7 @@ function renderFormat() {
 
 function renderFileCard() {
   const file = state.file;
+  pageBody.dataset.hasFile = file ? 'true' : 'false';
   el.selectedFile.hidden = !file;
   el.dropTitle.textContent = file
     ? t('Выбрать другой видеофайл', 'Choose another video file')
@@ -728,6 +740,7 @@ function renderFileCard() {
   if (!file) return;
 
   el.selectedName.textContent = file.name || t('видео', 'video');
+  el.selectedName.title = file.name || t('видео', 'video');
   const parts = [
     (fileExtension(file.name) || 'video').toUpperCase(),
     formatFileSize(file.size, IS_EN ? 'en' : 'ru'),
@@ -754,6 +767,7 @@ function renderResult() {
 
   if (!result) {
     el.resultName.textContent = '';
+    el.resultName.removeAttribute('title');
     el.resultMeta.textContent = '';
     el.outSize.textContent = '—';
     el.outResolution.textContent = '—';
@@ -763,6 +777,7 @@ function renderResult() {
 
   const isMp3 = normalizeOutputFormat(result.format) === 'mp3';
   el.resultName.textContent = result.name;
+  el.resultName.title = result.name;
   el.resultMeta.textContent = isMp3
     ? t(
         `MP3 · libmp3lame · 192 кбит/с · первая аудиодорожка · ${formatFileSize(result.sizeBytes, 'ru')}`,
@@ -823,6 +838,8 @@ function updateButtons() {
       : isMp3
         ? t('Извлечь MP3', 'Extract MP3')
         : t('Конвертировать в MP4', 'Convert to MP4');
+  el.convertBtn.dataset.tip = el.convertLabel.textContent;
+  setIcon(el.convertBtn, state.failed ? 'icon-rotate' : 'icon-play');
 }
 
 function setProgress(value, text) {
@@ -959,4 +976,6 @@ function showProcessError(message) {
 function clearProcessError() {
   el.processError.textContent = '';
   el.processError.hidden = true;
+}
+
 }

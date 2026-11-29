@@ -6,6 +6,8 @@ import {
 } from './lib/layout.js';
 import { composePdf } from './lib/pdf-document.js';
 import { initJobBadge } from '../shared/jobs.js';
+import { setIcon } from '../shared/icons.js';
+import { initMirrorAction } from '../shared/mobile-action.js';
 import {
   defaultSettings,
   fineToMm,
@@ -18,6 +20,9 @@ import {
   widthToMm,
   widthUnitSymbol,
 } from './lib/units.js';
+import { isActiveView } from '../shared/nav-guard.js';
+
+if (isActiveView(import.meta.url)) {
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_IMAGE_PIXELS = 40_000_000;
@@ -150,10 +155,25 @@ const el = {
   downloadLabel: $('downloadLabel'),
   pdfStatus: $('pdfStatus'),
   pdfError: $('pdfError'),
+  mobileDownloadBtn: $('mobileDownloadBtn'),
+  mobileDownloadLabel: $('mobileDownloadLabel'),
+  mobilePdfStatus: $('mobilePdfStatus'),
 
   langSuggestion: $('langSuggestion'),
   langSuggestionDismiss: $('langSuggestionDismiss'),
 };
+
+// A client-side navigation swaps document.body. Keep the body this module owns
+// so a render finishing after the swap cannot write file state onto another
+// page.
+const pageBody = el.dropzone.closest('body');
+
+initMirrorAction(el.downloadBtn, el.mobileDownloadBtn, {
+  label: el.downloadLabel,
+  mirrorLabel: el.mobileDownloadLabel,
+  status: el.pdfStatus,
+  mirrorStatus: el.mobilePdfStatus,
+});
 
 const orientationInputs = Array.from(
   document.querySelectorAll('input[name="orientation"]'),
@@ -961,11 +981,14 @@ function clearFileError() {
 }
 
 function updateImageInfo() {
+  pageBody.dataset.hasFile = state.image ? 'true' : 'false';
+
   if (!state.image) {
     el.imageInfo.hidden = true;
     el.imageThumb.removeAttribute('src');
     el.imageName.textContent = '';
     el.imageMeta.textContent = '';
+    el.imageName.removeAttribute('title');
     return;
   }
 
@@ -982,6 +1005,7 @@ function updateImageInfo() {
     `Thumbnail: ${image.name}`,
   );
   el.imageName.textContent = image.name;
+  el.imageName.title = image.name;
   el.imageMeta.textContent = `${image.widthPx} × ${image.heightPx} px · ${size}`;
 }
 
@@ -1009,6 +1033,7 @@ function removeImage() {
   el.pdfError.hidden = true;
   el.fileInput.value = '';
   el.imageInfo.hidden = true;
+  pageBody.dataset.hasFile = 'false';
   el.heightOut.textContent = '—';
   el.imageThumb.removeAttribute('src');
   el.imageName.textContent = '';
@@ -1140,6 +1165,8 @@ function renderPreview(layout, image) {
   el.previewBadge.textContent = `${name} · 100%`;
 
   el.captionTitle.textContent =
+    image.kind === 'example' ? t('Пример', 'Example') : image.name;
+  el.captionTitle.title =
     image.kind === 'example' ? t('Пример', 'Example') : image.name;
   el.captionMeta.textContent =
     `${formatMeasurement(layout.image.widthMm)} × ` +
@@ -1364,6 +1391,7 @@ function updateDownloadState() {
   if (generating) {
     el.downloadBtn.disabled = true;
     el.downloadLabel.textContent = t('Готовим PDF…', 'Preparing PDF…');
+    el.downloadBtn.dataset.tip = el.downloadLabel.textContent;
     return;
   }
 
@@ -1371,6 +1399,8 @@ function updateDownloadState() {
   el.downloadLabel.textContent = state.pdfError
     ? t('Повторить', 'Try again')
     : t('Скачать PDF', 'Download PDF');
+  el.downloadBtn.dataset.tip = el.downloadLabel.textContent;
+  setIcon(el.downloadBtn, state.pdfError ? 'icon-rotate' : 'icon-download');
 }
 
 function invalidatePdf() {
@@ -1970,4 +2000,6 @@ function nextFrame() {
       window.setTimeout(resolve, 0);
     });
   });
+}
+
 }

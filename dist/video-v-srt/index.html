@@ -22,8 +22,9 @@
     <link rel="stylesheet" href="../konvertirovat-video/style.css">
     <link rel="stylesheet" href="../tools.css">
     <link rel="stylesheet" href="./style.css">
+      <link rel="stylesheet" href="../refresh.css">
   </head>
-  <body class="tool-page">
+  <body class="tool-page" data-has-file="false">
     <a class="skip-link" href="#main">К содержимому</a>
 
     <header class="site-header">
@@ -33,26 +34,33 @@
             <span class="brand__mark" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
                 <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
-                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2149c9" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M11 11h6M11 14h6M11 17h4" stroke="#fffdf8" stroke-width="1.3" stroke-linecap="round"/>
+                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2451cc" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11h6M11 14h6M11 17h4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>
               </svg>
             </span>
             <span class="brand__name">mini<span>Services</span></span>
           </a>
-          <a
-            class="lang-switch"
-            href="../en/video-to-srt/"
-            hreflang="en"
-            lang="en"
-            data-set-lang="en"
-          >English</a>
         </div>
 
         <nav class="site-nav" aria-label="Основная навигация">
-          <a href="../index.html">Каталог</a>
-          <a href="#guide">Как это работает</a>
-          <span class="nav-local">Локальная обработка</span>
+          <a class="key key--icon" href="../index.html" data-tip="Каталог" aria-label="Каталог инструментов">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
+          </a>
+          <a class="key key--icon" href="#guide" data-tip="Помощь" aria-label="Помощь по инструменту">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-help"></use></svg>
+          </a>
         </nav>
+
+        <a
+          class="lang-switch"
+          href="../en/video-to-srt/"
+          hreflang="en"
+          lang="en"
+          data-set-lang="en"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-globe"></use></svg>
+          <span>EN</span>
+        </a>
       </div>
     </header>
 
@@ -96,7 +104,6 @@
         <section class="panel controls" id="controls" aria-labelledby="controls-title">
           <div class="panel__head">
             <h2 id="controls-title">Видео и язык речи</h2>
-            <span class="panel__badge">На устройстве</span>
           </div>
 
           <div class="controls__section">
@@ -104,7 +111,8 @@
               <h3>Видеофайл</h3>
             </div>
 
-            <label class="dropzone" id="dropzone" for="fileInput">
+            <div class="file-pick">
+              <label class="dropzone" id="dropzone" for="fileInput">
               <input
                 class="sr-only"
                 id="fileInput"
@@ -114,22 +122,21 @@
                 aria-describedby="fileHelp"
               >
               <span class="dropzone__icon" aria-hidden="true">
-                <svg viewBox="0 0 40 40" fill="none">
-                  <rect x="5" y="8" width="30" height="20" rx="3" stroke="currentColor" stroke-width="1.6"/>
-                  <path d="m17 14 8 4-8 4z" fill="currentColor"/>
-                  <path d="M9 32h10M21 32h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                  <path d="M12 34.5h6M22 34.5h6" stroke="#2149c9" stroke-width="2.4" stroke-linecap="round"/>
-                </svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
               </span>
               <span class="dropzone__title" id="dropTitle">Выбрать видеофайл</span>
               <span class="dropzone__sub" id="dropSub">или перетащите один файл сюда</span>
-              <span class="dropzone__hint" id="fileHelp">
-                Один файл · MP4, MOV, WebM, MKV или AVI · до 50 МиБ · до 60 секунд
-              </span>
+
             </label>
+              <span class="dropzone__hint" id="fileHelp">
+                Один файл · MP4, MOV, WebM, MKV или AVI · до 50 МиБ · до 60 секунд · файлы не загружаются на сервер
+              </span>
+              </div>
 
             <div class="inline-actions">
-              <button class="link-button" id="clearAll" type="button" disabled>Очистить</button>
+              <button class="icon-button icon-button--danger" id="clearAll" type="button" disabled data-tip="Очистить" aria-label="Очистить">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-trash"></use></svg>
+              </button>
             </div>
 
             <div class="image-info" id="selectedFile" hidden>
@@ -164,21 +171,17 @@
             </fieldset>
             <p class="field-help">При первом запуске браузер загрузит около 100 МБ для распознавания речи.</p>
             <div class="convert-actions">
-              <button class="button button--primary download-button" id="downloadBtn" type="button" hidden disabled>
-                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <path d="M10 3v9M6 9l4 4 4-4M4 16h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                Скачать SRT
+              <button class="button button--primary download-button" id="downloadBtn" type="button" hidden disabled data-tip="Скачать SRT">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg>
+                <span>Скачать SRT</span>
               </button>
-              <button class="button button--primary" id="startBtn" type="button" disabled>
-                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <path d="M6 4.5h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.6"/>
-                  <path d="M8 8.2v3.6M12 8.2v3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                </svg>
+              <button class="button button--primary" id="startBtn" type="button" disabled data-tip="Распознать речь в SRT">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-play"></use></svg>
                 <span id="startLabel">Распознать речь в SRT</span>
               </button>
-              <button class="button button--ghost" id="cancelBtn" type="button" hidden>
-                Отменить распознавание
+              <button class="button button--ghost button--icon" id="cancelBtn" type="button" hidden data-tip="Отменить распознавание">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-square"></use></svg>
+                <span class="sr-only">Отменить распознавание</span>
               </button>
             </div>
 
@@ -288,7 +291,17 @@
         <a href="../sinhronizaciya-subtitrov/">Открыть синхронизацию субтитров</a>
       </p>
 
-      <section class="guide" id="guide" aria-labelledby="guide-title">
+      <details class="guide" id="guide">
+        <summary>
+          <span class="guide__summary-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-help"></use></svg>
+            Помощь: от видео до готового SRT
+          </span>
+          <span class="guide__summary-chevron" aria-hidden="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-down"></use></svg>
+          </span>
+        </summary>
+        <div class="guide__body">
         <div class="guide__head">
           <div>
             <p class="eyebrow">Как это работает</p>
@@ -358,26 +371,21 @@
           <a href="./vendor/whisper/NOTICE.txt">Уведомления и лицензии</a> ·
           <a href="./vendor/whisper/README.txt">Версии, файлы и воспроизведение</a>.
         </p>
-      </section>
+        </div>
+      </details>
     </main>
 
     <footer class="site-footer">
       <div class="container site-footer__inner">
         <span>© 2026 miniServices. Инструменты без аккаунта и облака.</span>
         <nav class="footer-tools" aria-label="Другие инструменты">
-          <a href="../pechat-na-a4/">Печать на A4</a>
-          <a href="../foto-v-pdf/">Фото в PDF</a>
-          <a href="../szhat-foto/">Сжатие фото</a>
-          <a href="../sinhronizaciya-subtitrov/">Субтитры</a>
-          <a href="../konvertirovat-video/">Видео в MP4</a>
-          <a href="../index.html">Все инструменты</a>
+          <a href="../pechat-na-a4/" data-tip="Постер" aria-label="Постер"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-poster"></use></svg></a>
+          <a href="../foto-v-pdf/" data-tip="Фото в PDF" aria-label="Фото в PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg></a>
+          <a href="../szhat-foto/" data-tip="Сжатие фото" aria-label="Сжатие фото"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-compress"></use></svg></a>
+          <a href="../sinhronizaciya-subtitrov/" data-tip="Сдвиг субтитров" aria-label="Сдвиг субтитров"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-sync"></use></svg></a>
+          <a href="../konvertirovat-video/" data-tip="Видео в MP4/MP3" aria-label="Видео в MP4/MP3"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg></a>
+          <a href="../index.html" data-tip="Все инструменты" aria-label="Все инструменты"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg></a>
         </nav>
-        <span class="footer-note">
-          <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
-            <path d="m4 9.2 3.1 3.1L14 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          Видео и речь обрабатываются локально
-        </span>
       </div>
     </footer>
 

@@ -1,4 +1,5 @@
 import { initLanguage } from '../shared/lang.js';
+import { setIcon } from '../shared/icons.js';
 import {
   startJob,
   updateJob,
@@ -39,6 +40,9 @@ import {
   canDecodeAudioNatively,
   decodeAudioNatively,
 } from './audio.js';
+import { isActiveView } from '../shared/nav-guard.js';
+
+if (isActiveView(import.meta.url)) {
 
 const IS_EN = String(document.documentElement.lang || 'ru')
   .toLowerCase()
@@ -105,6 +109,10 @@ const el = {
   resultMeta: $('resultMeta'),
   downloadBtn: $('downloadBtn'),
 };
+
+// Bind state to this page's body. document.body is whichever page is visible
+// after a client-side navigation, not necessarily the cached tool page.
+const pageBody = el.dropzone.closest('body');
 
 const state = {
   file: null,
@@ -959,6 +967,7 @@ function render() {
 
 function renderFileCard() {
   const file = state.file;
+  pageBody.dataset.hasFile = file ? 'true' : 'false';
   el.selectedFile.hidden = !file;
   el.dropTitle.textContent = file
     ? t('Выбрать другой видеофайл', 'Choose another video file')
@@ -970,6 +979,7 @@ function renderFileCard() {
   if (!file) return;
 
   el.selectedName.textContent = file.name || t('видео', 'video');
+  el.selectedName.title = file.name || t('видео', 'video');
   const parts = [
     (fileExtension(file.name) || 'video').toUpperCase(),
     formatFileSize(file.size, IS_EN ? 'en' : 'ru'),
@@ -1085,6 +1095,8 @@ function renderPreview() {
     : '—';
   el.resultFile.hidden = !result;
   el.resultName.textContent = result ? result.name : '';
+  if (result) el.resultName.title = result.name;
+  else el.resultName.removeAttribute('title');
   el.resultMeta.textContent = result
     ? t(
         `SRT · ${cues.length} реплик(и) · ${formatSrtTime(cues[0].start)} — ${formatSrtTime(cues.at(-1).end)}`,
@@ -1143,6 +1155,8 @@ function updateButtons() {
     : state.failed
       ? t('Повторить', 'Try again')
       : t('Распознать речь в SRT', 'Transcribe speech to SRT');
+  el.startBtn.dataset.tip = el.startLabel.textContent;
+  setIcon(el.startBtn, state.failed ? 'icon-rotate' : 'icon-play');
 }
 
 function setProgress(value, text) {
@@ -1310,4 +1324,6 @@ function showProcessError(message) {
 function clearProcessError() {
   el.processError.textContent = '';
   el.processError.hidden = true;
+}
+
 }

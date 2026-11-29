@@ -19,8 +19,9 @@
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../styles.css">
     <link rel="stylesheet" href="./style.css">
+      <link rel="stylesheet" href="../refresh.css">
   </head>
-  <body class="tool-page">
+  <body class="tool-page" data-has-file="false">
     <a class="skip-link" href="#main">К содержимому</a>
 
     <header class="site-header">
@@ -30,26 +31,33 @@
             <span class="brand__mark" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
                 <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
-                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2149c9" stroke="currentColor" stroke-width="1.5"/>
-                <path d="M11 11h6M11 14h6M11 17h4" stroke="#fffdf8" stroke-width="1.3" stroke-linecap="round"/>
+                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2451cc" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11h6M11 14h6M11 17h4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>
               </svg>
             </span>
             <span class="brand__name">mini<span>Services</span></span>
           </a>
-          <a
-            class="lang-switch"
-            href="../en/print-image-on-multiple-pages/"
-            hreflang="en"
-            lang="en"
-            data-set-lang="en"
-          >English</a>
         </div>
 
         <nav class="site-nav" aria-label="Основная навигация">
-          <a href="../index.html">Каталог</a>
-          <a href="#guide">Печать и сборка</a>
-          <span class="nav-local">Локальная обработка</span>
+          <a class="key key--icon" href="../index.html" data-tip="Каталог" aria-label="Каталог инструментов">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
+          </a>
+          <a class="key key--icon" href="#guide" data-tip="Помощь" aria-label="Помощь по инструменту">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-help"></use></svg>
+          </a>
         </nav>
+
+        <a
+          class="lang-switch"
+          href="../en/print-image-on-multiple-pages/"
+          hreflang="en"
+          lang="en"
+          data-set-lang="en"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-globe"></use></svg>
+          <span>EN</span>
+        </a>
       </div>
     </header>
 
@@ -89,7 +97,6 @@
         <section class="panel controls" id="controls" aria-labelledby="controls-title">
           <div class="panel__head">
             <h2 id="controls-title">Изображение и настройки</h2>
-            <span class="panel__badge">На устройстве</span>
           </div>
 
           <div class="controls__section">
@@ -97,7 +104,8 @@
               <h3>Изображение</h3>
             </div>
 
-            <label class="dropzone" id="dropzone" for="fileInput">
+            <div class="file-pick">
+              <label class="dropzone" id="dropzone" for="fileInput">
               <input
                 class="sr-only"
                 id="fileInput"
@@ -107,20 +115,16 @@
                 aria-describedby="fileHelp"
               >
               <span class="dropzone__icon" aria-hidden="true">
-                <svg viewBox="0 0 40 40" fill="none">
-                  <rect x="8" y="5" width="20" height="27" rx="2.2" stroke="currentColor" stroke-width="1.6"/>
-                  <rect x="14" y="10" width="18" height="24" rx="2.2" fill="#e9eeff" stroke="currentColor" stroke-width="1.6"/>
-                  <path d="M19 18h8M19 22h8M19 26h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-                  <circle cx="28.5" cy="31.5" r="6" fill="#2149c9"/>
-                  <path d="M28.5 28.5v6M25.5 31.5h6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
-                </svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
               </span>
               <span class="dropzone__title" id="dropTitle">Выбрать JPG или PNG</span>
               <span class="dropzone__sub" id="dropSub">или перетащите файл в эту область</span>
-              <span class="dropzone__hint" id="fileHelp">
-                JPG, JPEG или PNG · до 25 МБ · до 40 Мп · пропорции сохраняются
-              </span>
+
             </label>
+              <span class="dropzone__hint" id="fileHelp">
+                JPG, JPEG или PNG · до 25 МБ · до 40 Мп · пропорции сохраняются · файлы не загружаются на сервер
+              </span>
+              </div>
 
             <div class="image-info" id="imageInfo" hidden>
               <img class="image-info__thumb" id="imageThumb" alt="" width="52" height="52">
@@ -128,18 +132,23 @@
                 <strong id="imageName"></strong>
                 <span id="imageMeta"></span>
               </div>
-              <button class="link-button" id="removeImage" type="button">Убрать</button>
+              <button class="icon-button icon-button--danger" id="removeImage" type="button" data-tip="Убрать изображение" aria-label="Убрать изображение">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-trash"></use></svg>
+              </button>
             </div>
 
             <div class="inline-actions">
-              <button class="button button--ghost button--small" id="exampleBtn" type="button">
-                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <path d="M4 15.5 7.2 6l3.1 6.5L13 9l3 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                  <circle cx="14.8" cy="5.2" r="1.2" fill="currentColor"/>
-                </svg>
-                Попробовать на примере
+              <button class="button button--ghost button--small" id="exampleBtn" type="button" data-tip="Попробовать на примере" aria-label="Попробовать на примере">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-picture"></use></svg>
+              <span>Пример</span></button>
+            </div>
+
+            <div class="mobile-primary" id="mobilePrimary">
+              <button class="button button--primary download-button" id="mobileDownloadBtn" type="button" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg>
+                <span id="mobileDownloadLabel">Скачать PDF</span>
               </button>
-              <span class="inline-hint">Готовый плакат с цветными областями</span>
+              <p class="status mobile-primary__status" id="mobilePdfStatus" role="status" aria-live="polite"></p>
             </div>
 
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
@@ -387,10 +396,8 @@
               Загрузите изображение — покажем размер, количество листов и PDF.
             </p>
 
-            <button class="button button--primary download-button" id="downloadBtn" type="button" disabled>
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M10 3v9M6.5 8.5 10 12l3.5-3.5M4 15.5h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
+            <button class="button button--primary download-button" id="downloadBtn" type="button" disabled data-tip="Скачать PDF">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg>
               <span id="downloadLabel">Скачать PDF</span>
             </button>
 
@@ -401,7 +408,17 @@
         </section>
       </div>
 
-      <section class="guide" id="guide" aria-labelledby="guide-title">
+      <details class="guide" id="guide">
+        <summary>
+          <span class="guide__summary-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-help"></use></svg>
+            Помощь: три шага до плаката
+          </span>
+          <span class="guide__summary-chevron" aria-hidden="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-down"></use></svg>
+          </span>
+        </summary>
+        <div class="guide__body">
         <div class="guide__head">
           <div>
             <p class="eyebrow">Печать и сборка</p>
@@ -461,24 +478,19 @@
           Она нужна, чтобы стык было проще совместить и склеить. Если
           нахлёст не нужен, поставьте 0 мм.
         </p>
-      </section>
+        </div>
+      </details>
     </main>
 
     <footer class="site-footer">
       <div class="container site-footer__inner">
         <span>© 2026 miniServices. Инструменты без аккаунта и облака.</span>
         <nav class="footer-tools" aria-label="Другие инструменты">
-          <a href="../foto-v-pdf/">Фото в PDF</a>
-          <a href="../szhat-foto/">Сжатие фото</a>
-          <a href="../sinhronizaciya-subtitrov/">Субтитры</a>
-          <a href="../index.html">Все инструменты</a>
+          <a href="../foto-v-pdf/" data-tip="Фото в PDF" aria-label="Фото в PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg></a>
+          <a href="../szhat-foto/" data-tip="Сжатие фото" aria-label="Сжатие фото"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-compress"></use></svg></a>
+          <a href="../sinhronizaciya-subtitrov/" data-tip="Сдвиг субтитров" aria-label="Сдвиг субтитров"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-sync"></use></svg></a>
+          <a href="../index.html" data-tip="Все инструменты" aria-label="Все инструменты"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg></a>
         </nav>
-        <span class="footer-note">
-          <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
-            <path d="m4 9.2 3.1 3.1L14 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          JPG и PNG обрабатываются локально
-        </span>
       </div>
     </footer>
 

@@ -1,4 +1,5 @@
 import { initLanguage } from '../shared/lang.js';
+import { makeIcon } from '../shared/icons.js';
 import {
   MAX_FILE_BYTES,
   MAX_FILES,
@@ -18,6 +19,9 @@ import {
   triggerDownload,
 } from '../shared/image-tools.js';
 import { buildZip } from '../shared/zip.js';
+import { isActiveView } from '../shared/nav-guard.js';
+
+if (isActiveView(import.meta.url)) {
 
 const IS_EN = String(document.documentElement.lang || 'ru')
   .toLowerCase()
@@ -53,6 +57,10 @@ const el = {
   processError: $('processError'),
   formatInputs: document.querySelectorAll('input[name="format"]'),
 };
+
+// The active document can change during client-side navigation. This module
+// keeps pointing at its own cached body while it finishes a compression.
+const pageBody = el.dropzone.closest('body');
 
 const state = {
   items: [],
@@ -437,6 +445,7 @@ function render() {
 
 function renderQueue() {
   el.queue.replaceChildren();
+  pageBody.dataset.hasFile = state.items.length ? 'true' : 'false';
   if (!state.items.length) return;
 
   state.items.forEach((item, index) => {
@@ -454,6 +463,7 @@ function renderQueue() {
     text.className = 'queue-item__text';
     const strong = document.createElement('strong');
     strong.textContent = item.name;
+    strong.title = item.name;
     const meta = document.createElement('span');
     const sourceLabel =
       item.sourceType === 'image/webp'
@@ -474,9 +484,10 @@ function renderQueue() {
     remove.className = 'icon-button icon-button--danger';
     remove.dataset.action = 'remove';
     remove.dataset.id = String(item.id);
-    remove.textContent = '✕';
-    remove.title = t(`Удалить файл: ${item.name}`, `Remove file: ${item.name}`);
-    remove.setAttribute('aria-label', remove.title);
+    const removeLabel = t(`Удалить файл: ${item.name}`, `Remove file: ${item.name}`);
+    remove.dataset.tip = t('Удалить', 'Remove');
+    remove.setAttribute('aria-label', removeLabel);
+    remove.append(makeIcon('icon-trash'));
     actions.append(remove);
 
     row.append(thumb, text, actions);
@@ -566,14 +577,13 @@ function renderResults() {
     download.dataset.action = 'download';
     download.dataset.id = String(item.id);
     download.disabled = result?.status !== 'ok';
-    download.textContent = t('Скачать', 'Download');
-    download.setAttribute(
-      'aria-label',
-      t(
-        `Скачать: ${result?.finalName || item.name}`,
-        `Download: ${result?.finalName || item.name}`,
-      ),
+    const downloadLabel = t(
+      `Скачать: ${result?.finalName || item.name}`,
+      `Download: ${result?.finalName || item.name}`,
     );
+    download.dataset.tip = t('Скачать', 'Download');
+    download.setAttribute('aria-label', downloadLabel);
+    download.append(makeIcon('icon-download'));
     actions.append(download);
 
     row.append(thumb, main, actions);
@@ -609,6 +619,7 @@ function renderResults() {
     `Скачать ZIP (${successful.length})`,
     `Download ZIP (${successful.length})`,
   );
+  el.zipBtn.dataset.tip = el.zipLabel.textContent;
   el.resultBadge.textContent =
     state.busy === 'process'
       ? t('Обрабатываем', 'Processing')
@@ -938,6 +949,7 @@ function updateButtons() {
     `Скачать ZIP (${successful.length})`,
     `Download ZIP (${successful.length})`,
   );
+  el.zipBtn.dataset.tip = el.zipLabel.textContent;
 }
 
 function downloadZip() {
@@ -1030,4 +1042,6 @@ function showProcessError(message) {
 function clearProcessError() {
   el.processError.textContent = '';
   el.processError.hidden = true;
+}
+
 }

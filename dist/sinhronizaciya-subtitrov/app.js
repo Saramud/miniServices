@@ -9,6 +9,9 @@ import {
   serializeSubtitles,
   transformSubtitles,
 } from '../shared/subtitles.js';
+import { isActiveView } from '../shared/nav-guard.js';
+
+if (isActiveView(import.meta.url)) {
 
 const IS_EN = String(document.documentElement.lang || 'ru')
   .toLowerCase()
@@ -50,6 +53,10 @@ const el = {
   downloadStatus: $('downloadStatus'),
   downloadError: $('downloadError'),
 };
+
+// The page body can be detached while recomputing finishes. Bind the file
+// state to the body this module owns, not the currently displayed document.
+const pageBody = el.dropzone.closest('body');
 
 const state = {
   sourceName: '',
@@ -416,6 +423,7 @@ function transformErrorMessage(error) {
 function renderAll() {
   const transformed = state.transformed;
   const parsed = state.parsed;
+  pageBody.dataset.hasFile = parsed ? 'true' : 'false';
 
   if (!parsed) {
     el.processedOut.textContent = '—';
@@ -436,6 +444,7 @@ function renderAll() {
     );
     el.downloadBtn.disabled = true;
     el.downloadLabel.textContent = t('Скачать субтитры', 'Download subtitles');
+    el.downloadBtn.dataset.tip = el.downloadLabel.textContent;
     return;
   }
 
@@ -462,6 +471,7 @@ function renderAll() {
     );
     el.downloadBtn.disabled = true;
     el.downloadLabel.textContent = t('Скачать субтитры', 'Download subtitles');
+    el.downloadBtn.dataset.tip = el.downloadLabel.textContent;
     return;
   }
 
@@ -484,6 +494,7 @@ function renderAll() {
     `Скачать ${state.outputFormat.toUpperCase()}`,
     `Download ${state.outputFormat.toUpperCase()}`,
   );
+  el.downloadBtn.dataset.tip = el.downloadLabel.textContent;
   setDownloadStatus(
     t(
       `Готово: ${state.outputFormat.toUpperCase()}, ${transformed.processedCount} реплик.`,
@@ -728,4 +739,6 @@ function clearAll() {
   setFileStatus('');
   setDownloadStatus('');
   renderAll();
+}
+
 }

@@ -22,6 +22,7 @@ const views = new Map();
 
 let currentKey = pageKey(location.href);
 let navigationToken = 0;
+let scriptRunCounter = 0;
 
 function pageKey(href) {
   const url = new URL(href, location.href);
@@ -100,7 +101,25 @@ function applyView(view) {
   );
 }
 
-function runScripts(scripts, pageUrl) {
+function runScripts(scripts, pageUrl, targetKey, view) {
+  const runId = String(++scriptRunCounter);
+  view.pendingRun = runId;
+  window.__miniServicesNavRun = runId;
+  let pending = 0;
+  let loadedWhileActive = true;
+
+  const finish = () => {
+    if (pending > 0) return;
+    if (
+      view.pendingRun === runId &&
+      loadedWhileActive &&
+      currentKey === targetKey
+    ) {
+      // The view is bound and safe to restore from cache without rerunning.
+      view.scripts = null;
+    }
+  };
+
   for (const descriptor of scripts) {
     const script = document.createElement('script');
     if (descriptor.type) script.type = descriptor.type;
@@ -113,6 +132,19 @@ function runScripts(scripts, pageUrl) {
       // Distinct module instances per page URL: RU and EN tool pages share
       // the same app module, and each instance must bind its own DOM.
       src.searchParams.set('miniNav', pageKey(pageUrl));
+      // A delayed module response may arrive after the user has already
+      // navigated away. Its guard will no-op; if the view is restored, this
+      // changing run id forces a fresh module instance to initialize it.
+      src.searchParams.set('miniNavRun', runId);
+
+      pending += 1;
+      const done = (loaded) => {
+        if (!loaded || currentKey !== targetKey) loadedWhileActive = false;
+        pending -= 1;
+        finish();
+      };
+      script.addEventListener('load', () => done(true), { once: true });
+      script.addEventListener('error', () => done(false), { once: true });
       script.src = src.href;
     } else {
       script.textContent = descriptor.text;
@@ -120,6 +152,8 @@ function runScripts(scripts, pageUrl) {
 
     document.body.append(script);
   }
+
+  finish();
 }
 
 function focusHeading() {
@@ -130,11 +164,25 @@ function focusHeading() {
   heading.focus({ preventScroll: true });
 }
 
+/**
+ * The help action links to #guide, which is now a native <details>. A plain
+ * anchor scroll reaches the element but leaves it collapsed, so open it
+ * whenever the hash points at the guide (link click, Back/Forward and in-app
+ * history restores alike). Manual collapse still works: only a #guide hash
+ * opens it.
+ */
+function revealGuideFromHash() {
+  if (location.hash !== '#guide') return;
+  const guide = document.getElementById('guide');
+  if (guide instanceof HTMLDetailsElement) guide.open = true;
+}
+
 function restoreScroll(view, url) {
   const target = view.scrollY || 0;
   const hash = url.hash ? decodeURIComponent(url.hash.slice(1)) : '';
 
   if (hash) {
+    revealGuideFromHash();
     requestAnimationFrame(() => {
       document.getElementById(hash)?.scrollIntoView({ behavior: 'instant' });
     });
@@ -196,12 +244,11 @@ async function navigate(url, { push = true } = {}) {
   if (push) history.pushState({ miniNav: targetKey }, '', url.href);
 
   const scripts = view.scripts || [];
-  view.scripts = null;
 
   applyView(view);
-  runScripts(scripts, url.href);
-
   currentKey = targetKey;
+  runScripts(scripts, url.href, targetKey, view);
+
   restoreScroll(view, url);
   focusHeading();
 
@@ -265,6 +312,26 @@ function init() {
 
   document.addEventListener('click', onClick, false);
   window.addEventListener('popstate', onPopState);
+  window.addEventListener('hashchange', revealGuideFromHash);
+
+  // A direct load (or hard reload) with #guide must open the disclosure even
+  // though no navigation happened.
+  revealGuideFromHash();
+
+  // The header help key links to #guide. If the fragment is already #guide
+  // (e.g. after a manual collapse) no hashchange fires, so open it explicitly.
+  // Modifier clicks keep their normal browser behaviour.
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link =
+      event.target instanceof Element
+        ? event.target.closest('a[href="#guide"]')
+        : null;
+    if (!link) return;
+    const guide = document.getElementById('guide');
+    if (guide instanceof HTMLDetailsElement) guide.open = true;
+  });
 
   clearFinishedJob();
 }
