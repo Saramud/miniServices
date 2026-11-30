@@ -21,6 +21,12 @@ function latin1(bytes) {
   return Buffer.from(bytes).toString('latin1');
 }
 
+test('страница A3 сохраняет размеры 297 × 420 мм в PDF', () => {
+  assert.deepEqual(pageSizeMm('a3', 'portrait'), { widthMm: 297, heightMm: 420 });
+  const bytes = buildPhotoPdf({ photos: [{ jpeg: fakeJpeg(800, 1200) }], paper: 'a3' });
+  assert.match(latin1(bytes), /\/MediaBox \[0 0 841\.89 1190\.551\]/);
+});
+
 test('одна фотография — одна страница с ориентацией по пропорциям', () => {
   const bytes = buildPhotoPdf({
     photos: [

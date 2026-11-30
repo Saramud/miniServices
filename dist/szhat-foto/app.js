@@ -3,6 +3,7 @@ import { makeIcon } from '../shared/icons.js';
 import {
   MAX_FILE_BYTES,
   MAX_FILES,
+  MAX_IMAGE_PIXELS,
   ImageToolError,
   closeSource,
   decodeImageBlob,
@@ -18,8 +19,9 @@ import {
   supportsWebpEncoding,
   triggerDownload,
 } from '../shared/image-tools.js';
-import { buildZip } from '../shared/zip.js';
+import { buildBlobZip } from '../shared/zip.js';
 import { isActiveView } from '../shared/nav-guard.js';
+import { bindAdvancedSettings, bindFilePicker, revealSettingError } from '../shared/tool-ui.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -27,6 +29,7 @@ const IS_EN = String(document.documentElement.lang || 'ru')
   .toLowerCase()
   .startsWith('en');
 const t = (ru, en) => (IS_EN ? en : ru);
+const percentFormat = new Intl.NumberFormat(IS_EN ? 'en' : 'ru', { maximumFractionDigits: 1 });
 
 const $ = (id) => document.getElementById(id);
 
@@ -39,6 +42,12 @@ const el = {
   fileErrors: $('fileErrors'),
   queue: $('queue'),
   limitMb: $('limitMb'),
+  presets: document.querySelectorAll('[data-photo-preset]'),
+  advancedSummary: $('compressionSummary'),
+  notice: $('compressionNotice'),
+  compressBtn: $('compressBtn'),
+  cancelBtn: $('compressCancel'),
+  progress: $('compressionProgress'),
   maxWidth: $('maxWidth'),
   limitError: $('limitError'),
   widthError: $('widthError'),
@@ -48,10 +57,12 @@ const el = {
   totalOut: $('totalOut'),
   totalSub: $('totalSub'),
   savedOut: $('savedOut'),
+  sizeChangeLabel: $('sizeChangeLabel'),
   savedSub: $('savedSub'),
   countOut: $('countOut'),
   countSub: $('countSub'),
   zipBtn: $('zipBtn'),
+  downloadBtn: $('downloadPhotoBtn'),
   zipLabel: $('zipLabel'),
   processStatus: $('processStatus'),
   processError: $('processError'),
@@ -68,62 +79,66 @@ const state = {
   results: new Map(),
   busy: null,
   token: 0,
-  timer: 0,
   nextId: 1,
   generation: 0,
   reserved: 0,
+  activeItem: null,
+  zipRun: null,
 };
+
+const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
+  limits: t(
+    `JPG, PNG или WebP. До ${MAX_FILES} фото, каждое до ${MAX_FILE_BYTES / 1024 ** 2} МиБ и ${MAX_IMAGE_PIXELS / 1e6} Мп.`,
+    `JPG, PNG or WebP. Up to ${MAX_FILES} photos, each up to ${MAX_FILE_BYTES / 1024 ** 2} MiB and ${MAX_IMAGE_PIXELS / 1e6} MP.`,
+  ),
+});
 
 init();
 
 function init() {
   initLanguage();
-  el.fileInput.addEventListener('change', (event) => {
-    const files = Array.from(event.target.files || []);
-    event.target.value = '';
-    if (files.length) addFiles(files);
-  });
+  bindAdvancedSettings(pageBody);
   el.exampleBtn.addEventListener('click', loadExample);
-  el.clearAll.addEventListener('click', clearAll);
+  el.clearAll.addEventListener('click', () => {
+    clearAll();
+    el.fileInput.focus();
+  });
   el.zipBtn.addEventListener('click', downloadZip);
+  el.downloadBtn.addEventListener('click', () => {
+    const result = state.results.get(state.items[0]?.id);
+    if (result?.status === 'ok') triggerDownload(result.finalBlob, result.finalName);
+  });
+  el.compressBtn.addEventListener('click', () => {
+    if (state.busy || state.reserved || !state.items.length || !validate()) return;
+    state.results.clear();
+    state.zipRun = null;
+    processAll(++state.token);
+  });
+  el.cancelBtn.addEventListener('click', () => {
+    state.token += 1;
+    state.busy = null;
+    state.activeItem = null;
+    setProcessStatus(t('Сжатие остановлено.', 'Compression stopped.'));
+    if (!state.results.size) setFileStatus(t('Сжатие остановлено. Файлы остались в списке.', 'Compression stopped. The photos are still in the list.'));
+    renderResults();
+  });
   el.batchList.addEventListener('click', onRowAction);
   el.queue.addEventListener('click', onQueueAction);
 
-  el.limitMb.addEventListener('input', scheduleProcess);
-  el.maxWidth.addEventListener('input', scheduleProcess);
+  el.limitMb.addEventListener('input', markReady);
+  el.maxWidth.addEventListener('input', markReady);
+  for (const preset of el.presets) {
+    preset.addEventListener('click', () => {
+      el.limitMb.value = IS_EN ? preset.dataset.photoPreset : preset.dataset.photoPreset.replace('.', ',');
+      markReady();
+    });
+  }
   document.querySelectorAll('input[name="format"]').forEach((input) => {
-    input.addEventListener('change', scheduleProcess);
+    input.addEventListener('change', markReady);
   });
-
-  el.dropzone.addEventListener('dragenter', onDragEnter);
-  el.dropzone.addEventListener('dragover', onDragEnter);
-  el.dropzone.addEventListener('dragleave', onDragLeave);
-  el.dropzone.addEventListener('dragend', onDragLeave);
-  el.dropzone.addEventListener('drop', onDrop);
 
   render();
   clearProcessError();
-}
-
-function onDragEnter(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  el.dropzone.classList.add('is-dragging');
-}
-
-function onDragLeave(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  if (event.relatedTarget && el.dropzone.contains(event.relatedTarget)) return;
-  el.dropzone.classList.remove('is-dragging');
-}
-
-function onDrop(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  el.dropzone.classList.remove('is-dragging');
-  const files = Array.from(event.dataTransfer?.files || []);
-  if (files.length) addFiles(files);
 }
 
 function imageErrorText(error) {
@@ -173,9 +188,9 @@ async function addFiles(files) {
     return;
   }
 
-  const accepted = files.slice(0, room);
-  const skipped = files.length - accepted.length;
-  state.reserved += accepted.length;
+  const reservation = Math.min(room, files.length);
+  state.reserved += reservation;
+  updateButtons();
   state.errors = [];
   renderErrors();
   setFileStatus(t('Читаем файлы…', 'Reading files…'));
@@ -183,7 +198,8 @@ async function addFiles(files) {
   let completed = 0;
   const added = [];
   try {
-    for (const file of accepted) {
+    for (const file of files) {
+      if (added.length === reservation) break;
       if (generation !== state.generation) return;
       try {
         if (file.size > MAX_FILE_BYTES) {
@@ -232,8 +248,8 @@ async function addFiles(files) {
       if (generation !== state.generation) return;
       setFileStatus(
         t(
-          `Читаем файлы: ${completed} из ${accepted.length}…`,
-          `Reading files: ${completed} of ${accepted.length}…`,
+          `Читаем файлы: ${completed} из ${files.length}…`,
+          `Reading files: ${completed} of ${files.length}…`,
         ),
       );
     }
@@ -245,22 +261,21 @@ async function addFiles(files) {
     }
     state.items.push(...added);
 
-    if (skipped > 0) {
-      state.errors.push(
-        t(
-          `Добавлено только ${room} файлов: всего можно ${MAX_FILES}.`,
-          `Only ${room} files were added: the limit is ${MAX_FILES}.`,
-        ),
-      );
+    for (const file of files.slice(completed)) {
+      state.errors.push(t(
+        `${file.name}: достигнут предел ${MAX_FILES} файлов. Удалите часть списка и добавьте файл снова.`,
+        `${file.name}: the ${MAX_FILES}-file limit was reached. Remove some photos and add the file again.`,
+      ));
     }
 
     updateFileStatus();
     render();
     renderErrors();
-    scheduleProcess();
+    if (added.length) markReady();
   } finally {
     if (generation === state.generation) {
-      state.reserved = Math.max(0, state.reserved - accepted.length);
+      state.reserved = Math.max(0, state.reserved - reservation);
+      updateButtons();
     }
   }
 }
@@ -278,6 +293,7 @@ async function loadExample() {
     return;
   }
   state.reserved += 3;
+  updateButtons();
   state.errors = [];
   renderErrors();
   setFileStatus(t('Готовим встроенный пример…', 'Preparing the built-in example…'));
@@ -334,7 +350,7 @@ async function loadExample() {
     );
     render();
     renderErrors();
-    scheduleProcess();
+    markReady();
   } catch {
     if (generation !== state.generation) return;
     state.errors = [
@@ -348,6 +364,7 @@ async function loadExample() {
   } finally {
     if (generation === state.generation) {
       state.reserved = Math.max(0, state.reserved - 3);
+      updateButtons();
     }
   }
 }
@@ -445,7 +462,7 @@ function render() {
 
 function renderQueue() {
   el.queue.replaceChildren();
-  pageBody.dataset.hasFile = state.items.length ? 'true' : 'false';
+  showSelected(state.items.length > 0);
   if (!state.items.length) return;
 
   state.items.forEach((item, index) => {
@@ -499,6 +516,7 @@ function renderResults() {
   el.batchList.replaceChildren();
   const results = state.items.map((item) => state.results.get(item.id));
   const successful = results.filter((result) => result?.status === 'ok');
+  pageBody.dataset.compressionResults = String(Boolean(state.busy || state.results.size || !el.processError.hidden));
 
   if (!state.items.length) {
     el.batchEmpty.hidden = false;
@@ -533,30 +551,31 @@ function renderResults() {
       `Было: ${formatFileSize(item.sizeBytes, 'ru')}`,
       `Before: ${formatFileSize(item.sizeBytes, 'en')}`,
     );
-    const target = document.createElement('span');
-    target.textContent = result
-      ? t(
+    weights.append(source);
+    if (result?.status === 'ok') {
+      const target = document.createElement('span');
+      target.textContent = t(
           `Стало: ${formatFileSize(result.finalBytes, 'ru')}`,
           `After: ${formatFileSize(result.finalBytes, 'en')}`,
-        )
-      : t('Стало: —', 'After: —');
-    weights.append(source, target);
+      );
+      weights.append(target);
+    }
     main.append(weights);
 
     const status = document.createElement('div');
     status.className = 'batch-row__status';
     if (!result) {
       status.textContent =
-        state.busy === 'process'
+        state.activeItem === item.id
           ? t('Обрабатываем…', 'Processing…')
           : t('Ожидает обработки', 'Waiting to be processed');
     } else if (result.status === 'ok') {
       const base = result.unchanged
         ? t(
-            'Уже укладывается — сохранён побайтно.',
-            'Already fits — saved byte-for-byte.',
+            'Укладывается в заданный размер. Исходник не изменился.',
+            'Meets the size limit. The original is unchanged.',
           )
-        : t('Готово к скачиванию.', 'Ready to download.');
+        : t('Укладывается в заданный размер.', 'Meets the size limit.');
       status.textContent =
         result.unchanged || !item.animated
           ? base
@@ -576,7 +595,6 @@ function renderResults() {
     download.className = 'small-download';
     download.dataset.action = 'download';
     download.dataset.id = String(item.id);
-    download.disabled = result?.status !== 'ok';
     const downloadLabel = t(
       `Скачать: ${result?.finalName || item.name}`,
       `Download: ${result?.finalName || item.name}`,
@@ -584,7 +602,7 @@ function renderResults() {
     download.dataset.tip = t('Скачать', 'Download');
     download.setAttribute('aria-label', downloadLabel);
     download.append(makeIcon('icon-download'));
-    actions.append(download);
+    if (result?.status === 'ok' && state.items.length > 1) actions.append(download);
 
     row.append(thumb, main, actions);
     el.batchList.append(row);
@@ -598,7 +616,8 @@ function renderResults() {
     (sum, result) => sum + result.finalBytes,
     0,
   );
-  const saved = Math.max(0, totalIn - totalOut);
+  const delta = totalOut - totalIn;
+  const percent = totalIn ? Math.abs(delta / totalIn * 100) : 0;
 
   el.countOut.textContent = String(successful.length);
   el.countSub.textContent = t(
@@ -609,23 +628,23 @@ function renderResults() {
     ? formatFileSize(totalOut, IS_EN ? 'en' : 'ru')
     : '—';
   el.totalSub.textContent = t('сумма готовых', 'sum of ready files');
+  el.sizeChangeLabel.textContent = delta > 0 ? t('Увеличение', 'Increase') : t('Экономия', 'Savings');
   el.savedOut.textContent = successful.length
-    ? formatFileSize(saved, IS_EN ? 'en' : 'ru')
+    ? `${percentFormat.format(percent)}%`
     : '—';
-  el.savedSub.textContent = t('экономия', 'saved');
+  el.savedSub.textContent = successful.length ? formatFileSize(Math.abs(delta), IS_EN ? 'en' : 'ru') : '';
 
-  el.zipBtn.disabled = successful.length === 0 || state.busy === 'process';
-  el.zipLabel.textContent = t(
-    `Скачать ZIP (${successful.length})`,
-    `Download ZIP (${successful.length})`,
-  );
-  el.zipBtn.dataset.tip = el.zipLabel.textContent;
   el.resultBadge.textContent =
     state.busy === 'process'
       ? t('Обрабатываем', 'Processing')
-      : successful.length
+      : successful.length === state.items.length && successful.length
         ? t('Готово', 'Ready')
-        : t('Локально', 'Local');
+        : successful.length
+          ? t(`Готово ${successful.length} из ${state.items.length}`, `${successful.length} of ${state.items.length} ready`)
+          : state.results.size
+            ? t('Нужны другие настройки', 'Adjust settings')
+            : t('Локально', 'Local');
+  updateButtons();
 }
 
 function onRowAction(event) {
@@ -666,7 +685,7 @@ function onQueueAction(event) {
   const neighbor = state.items[index] || state.items[index - 1];
   render();
   updateFileStatus();
-  scheduleProcess();
+  markReady();
   if (!neighbor || !focusRemove(neighbor.id)) el.fileInput.focus();
 }
 
@@ -716,6 +735,7 @@ function validate(settings = readSettings()) {
     );
     el.widthError.hidden = false;
     el.maxWidth.setAttribute('aria-invalid', 'true');
+    revealSettingError(el.maxWidth);
     valid = false;
   }
 
@@ -744,29 +764,16 @@ function clearSettingsErrors() {
   el.maxWidth.removeAttribute('aria-invalid');
 }
 
-function scheduleProcess() {
-  window.clearTimeout(state.timer);
+function markReady() {
   state.token += 1;
   state.busy = null;
+  state.activeItem = null;
+  state.zipRun = null;
   state.results.clear();
   clearProcessError();
   setProcessStatus('');
   renderResults();
-
-  if (!state.items.length) {
-    updateButtons();
-    return;
-  }
-  if (!validate()) {
-    setProcessStatus(
-      t('Исправьте параметры обработки.', 'Fix the processing settings.'),
-    );
-    updateButtons();
-    return;
-  }
-
-  const token = state.token;
-  state.timer = window.setTimeout(() => processAll(token), 360);
+  if (state.items.length) validate();
 }
 
 async function processAll(token) {
@@ -774,20 +781,23 @@ async function processAll(token) {
   const settings = readSettings();
   const items = state.items.map((item) => ({ ...item }));
   state.busy = 'process';
+  el.progress.max = items.length;
+  el.progress.value = 0;
   clearProcessError();
   renderResults();
-  updateButtons();
 
   try {
     for (let index = 0; index < items.length; index += 1) {
       if (token !== state.token) return;
       const item = items[index];
+      state.activeItem = item.id;
       setProcessStatus(
         t(
           `Обрабатываем файл ${index + 1} из ${items.length}: ${item.name}`,
           `Processing file ${index + 1} of ${items.length}: ${item.name}`,
         ),
       );
+      renderResults();
       let result;
       try {
         result = await processItem(item, settings, token);
@@ -812,16 +822,15 @@ async function processAll(token) {
       }
       if (token !== state.token) return;
       state.results.set(item.id, result);
+      el.progress.value = index + 1;
       renderResults();
       if (index % 2 === 1) await nextFrame();
     }
-    setProcessStatus(
-      t(
+    const succeeded = Array.from(state.results.values()).some((result) => result.status === 'ok');
+    setProcessStatus(succeeded ? t(
         'Обработка завершена. Проверьте строки и скачайте нужные файлы.',
         'Processing finished. Check the rows and download the files you need.',
-      ),
-      'is-success',
-    );
+      ) : t('Исправьте настройки и попробуйте снова.', 'Adjust the settings and try again.'), succeeded ? 'is-success' : '');
   } catch (error) {
     if (token !== state.token) return;
     showProcessError(
@@ -832,8 +841,8 @@ async function processAll(token) {
   } finally {
     if (token === state.token) {
       state.busy = null;
+      state.activeItem = null;
       renderResults();
-      updateButtons();
     }
   }
 }
@@ -944,16 +953,55 @@ function updateButtons() {
   const successful = Array.from(state.results.values()).filter(
     (result) => result.status === 'ok',
   );
-  el.zipBtn.disabled = successful.length === 0 || state.busy === 'process';
-  el.zipLabel.textContent = t(
+  const processing = state.busy === 'process';
+  const active = document.activeElement;
+  const single = state.items.length === 1 && successful.length === 1;
+  el.downloadBtn.hidden = !single || processing;
+  el.zipBtn.hidden = successful.length === 0 || processing;
+  el.zipBtn.disabled = el.zipBtn.hidden || Boolean(state.zipRun);
+  el.zipBtn.classList.toggle('button--primary', !single);
+  el.zipBtn.classList.toggle('button--ghost', single);
+  el.compressBtn.hidden = processing;
+  el.compressBtn.disabled = !state.items.length || Boolean(state.busy || state.reserved) || !settingsValid();
+  el.compressBtn.classList.toggle('button--primary', successful.length === 0);
+  el.compressBtn.classList.toggle('button--ghost', successful.length > 0);
+  el.compressBtn.textContent = successful.length ? t('Сжать снова', 'Compress again') : t('Сжать фотографии', 'Compress photos');
+  el.cancelBtn.hidden = !processing;
+  el.progress.hidden = !processing;
+  if (active === el.compressBtn && processing) el.cancelBtn.focus();
+  if (active === el.cancelBtn && !processing) {
+    const nextAction = single ? el.downloadBtn : successful.length ? el.zipBtn : el.compressBtn;
+    nextAction.focus();
+  }
+  el.zipLabel.textContent = state.zipRun ? t('Готовим ZIP…', 'Preparing ZIP…') : t(
     `Скачать ZIP (${successful.length})`,
     `Download ZIP (${successful.length})`,
   );
   el.zipBtn.dataset.tip = el.zipLabel.textContent;
+
+  const settings = readSettings();
+  for (const preset of el.presets) {
+    preset.setAttribute('aria-pressed', String(Number(preset.dataset.photoPreset) === settings.limitMb));
+  }
+  el.advancedSummary.textContent = [
+    settings.maxWidth > 0 ? t(`Ширина до ${settings.maxWidth} пкс`, `Up to ${settings.maxWidth} px wide`) : '',
+    settings.format !== 'keep' ? (settings.format === 'webp' ? 'WebP' : settings.format.toUpperCase()) : '',
+  ].filter(Boolean).join(' · ');
+  const warnings = [];
+  if (state.items.some((item) => item.animated && (settings.format !== 'keep' ||
+    item.sizeBytes > Math.round(settings.limitMb * 1_000_000) ||
+    (settings.maxWidth !== null && item.widthPx > settings.maxWidth)))) {
+    warnings.push(t('У анимированных файлов, которые нужно сжать или преобразовать, останется первый кадр.', 'Animated files that need compression or conversion will keep only the first frame.'));
+  }
+  if (settings.format === 'jpeg' && state.items.some((item) => item.sourceType !== 'image/jpeg')) {
+    warnings.push(t('При сохранении в JPEG прозрачный фон станет белым.', 'Saving as JPEG turns transparent backgrounds white.'));
+  }
+  el.notice.textContent = warnings.join(' ');
+  el.notice.hidden = warnings.length === 0;
 }
 
-function downloadZip() {
-  const token = state.token;
+async function downloadZip() {
+  if (state.zipRun) return;
   const entries = state.items
     .map((item) => state.results.get(item.id))
     .filter((result) => result?.status === 'ok')
@@ -963,44 +1011,38 @@ function downloadZip() {
     }));
 
   if (!entries.length) return;
+  const run = {};
+  state.zipRun = run;
+  updateButtons();
 
-  // The ZIP writer needs the actual bytes; read them only when the user asks.
-  Promise.all(
-    entries.map(async (entry) => {
-      const bytes = new Uint8Array(await entry.blob.arrayBuffer());
-      if (token !== state.token) throw new Error('stale');
-      return { name: entry.name, bytes };
-    }),
-  )
-    .then((withBytes) => {
-      if (token !== state.token) return;
-      const bytes = buildZip(withBytes);
-      if (token !== state.token) return;
-      triggerDownload(
-        new Blob([bytes], { type: 'application/zip' }),
-        t('miniServices-szhatye-foto.zip', 'miniServices-compressed-photos.zip'),
-      );
-    })
-    .catch((error) => {
-      if (token !== state.token || error?.message === 'stale') return;
-      showProcessError(
-        t(
-          'Не удалось собрать ZIP. Скачайте файлы по одному.',
-          'The ZIP could not be built. Download the files one by one.',
-        ),
-      );
-    });
+  try {
+    const archive = await buildBlobZip(entries);
+    if (state.zipRun !== run) return;
+    triggerDownload(archive, t('miniServices-szhatye-foto.zip', 'miniServices-compressed-photos.zip'));
+  } catch {
+    if (state.zipRun !== run) return;
+    showProcessError(t(
+      'Не удалось собрать ZIP. Скачайте файлы по одному.',
+      'The ZIP could not be built. Download the files one by one.',
+    ));
+  } finally {
+    if (state.zipRun === run) {
+      state.zipRun = null;
+      updateButtons();
+    }
+  }
 }
 
 function clearAll() {
   state.generation += 1;
   state.reserved = 0;
   state.token += 1;
-  window.clearTimeout(state.timer);
   state.items = [];
   state.errors = [];
   state.results.clear();
   state.busy = null;
+  state.activeItem = null;
+  state.zipRun = null;
   el.fileInput.value = '';
   render();
   renderErrors();

@@ -6,16 +6,16 @@
     <title>Видео в MP4 и звук в MP3 онлайн — miniServices</title>
     <meta
       name="description"
-      content="MOV, WebM, MKV, AVI или MP4 в совместимый MP4 с H.264 и AAC либо звук в MP3. Один файл до 50 МиБ, без загрузки на сервер и без CDN."
+      content="MOV, WebM, MKV, AVI или MP4 в совместимый MP4 с H.264 и AAC либо звук в MP3. Один файл до 200 МиБ, без загрузки на сервер и без CDN."
     >
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="miniServices">
     <meta property="og:locale" content="ru_RU">
     <meta property="og:title" content="Видео в MP4 и звук в MP3 онлайн — miniServices">
-    <meta property="og:description" content="MOV, WebM, MKV, AVI или MP4 в совместимый MP4 с H.264 и AAC либо звук в MP3. Один файл до 50 МиБ, без загрузки на сервер и без CDN.">
+    <meta property="og:description" content="MOV, WebM, MKV, AVI или MP4 в совместимый MP4 с H.264 и AAC либо звук в MP3. Один файл до 200 МиБ, без загрузки на сервер и без CDN.">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Видео в MP4 и звук в MP3 онлайн — miniServices">
-    <meta name="twitter:description" content="MOV, WebM, MKV, AVI или MP4 в совместимый MP4 с H.264 и AAC либо звук в MP3. Один файл до 50 МиБ, без загрузки на сервер и без CDN.">
+    <meta name="twitter:description" content="MOV, WebM, MKV, AVI или MP4 в совместимый MP4 с H.264 и AAC либо звук в MP3. Один файл до 200 МиБ, без загрузки на сервер и без CDN.">
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../styles.css">
     <link rel="stylesheet" href="../pechat-na-a4/style.css">
@@ -66,11 +66,8 @@
     <main id="main" class="container tool-main">
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
-          <h1 id="tool-title">Конвертировать видео в MP4 или MP3</h1>
-          <p class="tool-hero__lead">
-            MOV, WebM, MKV, AVI или MP4 → MP4 с H.264 и AAC либо MP3 из первой
-            аудиодорожки. Один файл до 50 МиБ, обработка на вашем устройстве.
-          </p>
+          <h1 id="tool-title">Конвертировать видео</h1>
+          <p class="tool-hero__lead">Сохраните видео в MP4 или извлеките звук в MP3.</p>
         </div>
       </section>
 
@@ -122,49 +119,14 @@
               <span class="dropzone__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
               </span>
-              <span class="dropzone__title" id="dropTitle">Выбрать видеофайл</span>
+              <span class="dropzone__title" id="dropTitle" data-ready-label="Заменить видео">Выбрать видео</span>
               <span class="dropzone__sub" id="dropSub">или перетащите один файл сюда</span>
 
             </label>
-              <span class="dropzone__hint" id="fileHelp">
-                Один файл · MOV, WebM, MKV, AVI или MP4 · до 50 МиБ · файлы не загружаются на сервер
-              </span>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>MOV, WebM, MKV, AVI или MP4. Один файл до 200 МиБ.</span><span class="file-privacy">Файлы остаются на вашем устройстве.</span></span>
               </div>
 
-            <fieldset
-              class="field field--fieldset format-choice"
-              id="formatChoice"
-              aria-describedby="formatHelp"
-            >
-              <legend>Формат результата</legend>
-              <div class="segmented">
-                <label>
-                  <input
-                    id="formatMp4"
-                    type="radio"
-                    name="outputFormat"
-                    value="mp4"
-                    aria-describedby="formatHelp"
-                    checked
-                  >
-                  <span>MP4</span>
-                </label>
-                <label>
-                  <input
-                    id="formatMp3"
-                    type="radio"
-                    name="outputFormat"
-                    value="mp3"
-                    aria-describedby="formatHelp"
-                  >
-                  <span>MP3</span>
-                </label>
-              </div>
-              <p class="field-help" id="formatHelp">
-                MP4 перекодирует видео в H.264 и добавит AAC, если в файле есть
-                звук.
-              </p>
-            </fieldset>
+
 
             <div class="inline-actions">
               <button class="icon-button icon-button--danger" id="clearAll" type="button" disabled data-tip="Очистить" aria-label="Очистить">
@@ -189,8 +151,40 @@
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
 
-            <p class="field-help">При первом запуске браузер загрузит около 32 МБ для конвертации.</p>
-            <div class="convert-actions">
+            <fieldset
+              class="field field--fieldset format-choice"
+              id="formatChoice" data-file-ready
+              aria-describedby="formatHelp"
+            >
+              <legend>Формат результата</legend>
+              <div class="segmented">
+                <label>
+                  <input
+                    id="formatMp4"
+                    type="radio"
+                    name="outputFormat"
+                    value="mp4"
+                    aria-describedby="formatHelp"
+                    checked
+                  >
+                  <span>Видео (MP4)</span>
+                </label>
+                <label>
+                  <input
+                    id="formatMp3"
+                    type="radio"
+                    name="outputFormat"
+                    value="mp3"
+                    aria-describedby="formatHelp"
+                  >
+                  <span>Только звук (MP3)</span>
+                </label>
+              </div>
+              <p class="field-help" id="formatHelp"></p>
+            </fieldset>
+
+            <p class="field-help" data-file-ready>При первом запуске браузер загрузит около 32 МБ для конвертации.</p>
+            <div class="convert-actions" data-file-ready>
               <button class="button button--primary download-button" id="downloadBtn" type="button" hidden disabled data-tip="Скачать MP4">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg>
                 <span id="downloadLabel">Скачать MP4</span>
@@ -199,9 +193,9 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-play"></use></svg>
                 <span id="convertLabel">Конвертировать в MP4</span>
               </button>
-              <button class="button button--ghost button--icon" id="cancelBtn" type="button" hidden data-tip="Отменить конвертацию">
+              <button class="button button--ghost" id="cancelBtn" type="button" hidden data-tip="Отменить конвертацию">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-square"></use></svg>
-                <span class="sr-only" id="cancelLabel">Отменить конвертацию</span>
+                <span id="cancelLabel">Отменить конвертацию</span>
               </button>
             </div>
 
@@ -335,7 +329,7 @@
             <span class="guide-card__num" aria-hidden="true">01</span>
             <h3>Выберите один файл</h3>
             <p>
-              Поддерживаются MOV, WebM, MKV, AVI и MP4 до 50 МиБ. Размер
+              Поддерживаются MOV, WebM, MKV, AVI и MP4 до 200 МиБ. Размер
               проверяется до запуска. Неподдерживаемое расширение или слишком
               большой файл не заменяют уже выбранный.
             </p>
@@ -362,7 +356,7 @@
         </div>
 
         <p class="guide__footnote">
-          Ограничения первой версии: один файл, 50 МиБ, без обрезки и без
+          Ограничения первой версии: один файл, 200 МиБ, без обрезки и без
           выбора битрейта. MP3 всегда берёт первую аудиодорожку; если звука нет,
           появится понятная ошибка. Контейнер может открыться, но редкий кодек
           внутри него — нет. Конвертер использует

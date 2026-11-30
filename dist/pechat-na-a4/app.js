@@ -1,6 +1,7 @@
 import {
   CALIBRATION_HINT,
   PDF_LABEL,
+  PAPER_NAMES,
   computeLayout,
   validateSettings,
 } from './lib/layout.js';
@@ -8,6 +9,11 @@ import { composePdf } from './lib/pdf-document.js';
 import { initJobBadge } from '../shared/jobs.js';
 import { setIcon } from '../shared/icons.js';
 import { initMirrorAction } from '../shared/mobile-action.js';
+import {
+  MAX_FILE_BYTES,
+  MAX_IMAGE_PIXELS,
+  assertImageSignature as readImageSignature,
+} from '../shared/image-tools.js';
 import {
   defaultSettings,
   fineToMm,
@@ -21,11 +27,10 @@ import {
   widthUnitSymbol,
 } from './lib/units.js';
 import { isActiveView } from '../shared/nav-guard.js';
+import { bindAdvancedSettings, bindFilePicker, revealSettingError } from '../shared/tool-ui.js';
 
 if (isActiveView(import.meta.url)) {
 
-const MAX_FILE_BYTES = 25 * 1024 * 1024;
-const MAX_IMAGE_PIXELS = 40_000_000;
 const MAX_PRINT_SIDE = 6000;
 const MAX_PRINT_PIXELS = 24_000_000;
 const LABEL_PX_PER_MM = 10;
@@ -43,15 +48,13 @@ const t = (ru, en) => (IS_EN ? en : ru);
 
 const MESSAGES = Object.freeze({
   format: t(
-    'Это не JPG и не PNG. Поддерживаются только JPG, JPEG и PNG. ' +
-      'Пересохраните изображение в одном из этих форматов и выберите файл снова.',
-    'This is not a JPG or PNG. Only JPG, JPEG and PNG are supported. ' +
-      'Save the image in one of these formats and choose it again.',
+    'Выберите изображение в формате JPG, PNG или WebP.',
+    'Choose a JPG, PNG or WebP image.',
   ),
   decode: t(
-    'Файл похож на JPG или PNG, но не открылся: возможно, он повреждён. ' +
+    'Изображение не открылось. Возможно, файл повреждён. ' +
       'Пересохраните изображение или выберите другой файл.',
-    'The file looks like a JPG or PNG but did not open, so it may be damaged. ' +
+    'The image could not be opened. It may be damaged. ' +
       'Save the image again or choose another file.',
   ),
   prepare: t(
@@ -216,6 +219,14 @@ let nextImageId = 1;
 let exampleCache = null;
 let settingsFrame = 0;
 
+const showSelected = bindFilePicker(el.fileInput, el.dropzone, ([file]) => handleFile(file), {
+  blocked: () => state.busy === 'pdf',
+  limits: t(
+    `JPG, PNG или WebP. До ${MAX_FILE_BYTES / 1024 ** 2} МиБ и ${MAX_IMAGE_PIXELS / 1e6} Мп.`,
+    `JPG, PNG or WebP. Up to ${MAX_FILE_BYTES / 1024 ** 2} MiB and ${MAX_IMAGE_PIXELS / 1e6} MP.`,
+  ),
+});
+
 init();
 
 function init() {
@@ -239,11 +250,7 @@ function init() {
   updateUnitCopy();
   updatePaperCopy();
 
-  el.fileInput.addEventListener('change', (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (file) handleFile(file);
-  });
+  bindAdvancedSettings(pageBody);
 
   el.exampleBtn.addEventListener('click', handleExample);
   el.removeImage.addEventListener('click', removeImage);
@@ -268,12 +275,6 @@ function init() {
     }
     scheduleSettingsApply();
   });
-
-  el.dropzone.addEventListener('dragenter', onDragEnter);
-  el.dropzone.addEventListener('dragover', onDragEnter);
-  el.dropzone.addEventListener('dragleave', onDragLeave);
-  el.dropzone.addEventListener('dragend', onDragLeave);
-  el.dropzone.addEventListener('drop', onDrop);
 
   el.fileError.hidden = true;
   el.pdfError.hidden = true;
@@ -318,7 +319,7 @@ function defaultResult() {
 }
 
 function paperName(paper) {
-  return paper === 'letter' ? 'US Letter' : 'A4';
+  return PAPER_NAMES[paper] || PAPER_NAMES.a4;
 }
 
 function sheetWord(count) {
@@ -713,6 +714,7 @@ function renderSettingsErrors(errors) {
     config.input?.setAttribute('aria-invalid', 'true');
     config.message.textContent = messages.join(' ');
     config.message.hidden = false;
+    if (config.input) revealSettingError(config.input);
   }
 }
 
@@ -955,8 +957,8 @@ function handleFileFailure(error, file) {
     renderEmptyPreview('error', message);
     resetResult(
       t(
-        'Файл не открылся. Выберите другой JPG или PNG.',
-        'The file did not open. Choose another JPG or PNG.',
+        'Файл не открылся. Выберите другой JPG, PNG или WebP.',
+        'The file did not open. Choose another JPG, PNG or WebP.',
       ),
     );
   } else if (!el.previewCaption.hidden) {
@@ -981,7 +983,7 @@ function clearFileError() {
 }
 
 function updateImageInfo() {
-  pageBody.dataset.hasFile = state.image ? 'true' : 'false';
+  showSelected(Boolean(state.image));
 
   if (!state.image) {
     el.imageInfo.hidden = true;
@@ -1033,7 +1035,7 @@ function removeImage() {
   el.pdfError.hidden = true;
   el.fileInput.value = '';
   el.imageInfo.hidden = true;
-  pageBody.dataset.hasFile = 'false';
+  showSelected(false);
   el.heightOut.textContent = '—';
   el.imageThumb.removeAttribute('src');
   el.imageName.textContent = '';
@@ -1253,9 +1255,9 @@ function renderEmptyPreview(kind, message = '') {
       'Your layout will appear here',
     );
     text.textContent = t(
-      'Выберите JPG или PNG либо откройте пример — покажем физический ' +
+      'Выберите JPG, PNG или WebP либо откройте пример — покажем физический ' +
         'размер, листы и места стыков.',
-      'Choose a JPG or PNG or open the example to see the physical size, ' +
+      'Choose a JPG, PNG or WebP image or open the example to see the physical size, ' +
         'sheets and seams.',
     );
   }
@@ -1651,7 +1653,7 @@ function buildPdfFileName(layout, image) {
     image.kind === 'example'
       ? t('miniServices-primer', 'miniServices-example')
       : sanitizeFileBase(image.name);
-  const paper = layout.paper === 'letter' ? 'Letter' : 'A4';
+  const paper = layout.paper === 'letter' ? 'Letter' : PAPER_NAMES[layout.paper];
 
   if (IS_EN) {
     const width = formatNumber(mmToWidth(layout.image.widthMm, state.unit));
@@ -1689,31 +1691,10 @@ function triggerDownload(blob, filename) {
 }
 
 async function assertImageSignature(file) {
-  let bytes;
   try {
-    bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-  } catch {
-    throw new UserError(MESSAGES.decode);
-  }
-
-  const jpeg =
-    bytes.length >= 3 &&
-    bytes[0] === 0xff &&
-    bytes[1] === 0xd8 &&
-    bytes[2] === 0xff;
-  const png =
-    bytes.length >= 8 &&
-    bytes[0] === 0x89 &&
-    bytes[1] === 0x50 &&
-    bytes[2] === 0x4e &&
-    bytes[3] === 0x47 &&
-    bytes[4] === 0x0d &&
-    bytes[5] === 0x0a &&
-    bytes[6] === 0x1a &&
-    bytes[7] === 0x0a;
-
-  if (!jpeg && !png) {
-    throw new UserError(MESSAGES.format);
+    await readImageSignature(file, { allowWebp: true });
+  } catch (error) {
+    throw new UserError(error.code === 'format' ? MESSAGES.format : MESSAGES.decode);
   }
 }
 
@@ -1884,29 +1865,6 @@ function roundRect(context, x, y, width, height, radius) {
   context.arcTo(x, y + height, x, y, r);
   context.arcTo(x, y, x + width, y, r);
   context.closePath();
-}
-
-function onDragEnter(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  if (state.busy === 'pdf') return;
-  el.dropzone.classList.add('is-dragging');
-}
-
-function onDragLeave(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  if (event.relatedTarget && el.dropzone.contains(event.relatedTarget)) return;
-  el.dropzone.classList.remove('is-dragging');
-}
-
-function onDrop(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  el.dropzone.classList.remove('is-dragging');
-  if (state.busy === 'pdf') return;
-  const file = event.dataTransfer?.files?.[0];
-  if (file) handleFile(file);
 }
 
 function formatFileSize(bytes) {

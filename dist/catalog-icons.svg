@@ -1,55 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Catalog icons from Lucide. See lucide-LICENSE.txt. -->
   <symbol id="catalog-icon-poster" viewBox="0 0 24 24">
-    <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M7 8.5V3.5h10v5"/>
-      <path d="M9.5 5.6h5"/>
-      <rect x="3.5" y="8.5" width="17" height="8" rx="1.6"/>
-      <path d="M16.9 11.7h.01"/>
-      <path d="M7 16.5v4h10v-4"/>
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>
     </g>
   </symbol>
 
   <symbol id="catalog-icon-photo-pdf" viewBox="0 0 24 24">
-    <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M9.5 3.5h9.7a2 2 0 0 1 2 2v9.7"/>
-      <rect x="4" y="6" width="13" height="14" rx="2"/>
-      <circle cx="8.2" cy="10.5" r="1.2"/>
-      <path d="m6 17.6 3.1-3.7 2.3 2.7 1.8-1.9 2.2 2.9"/>
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"/><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><circle cx="13" cy="7" r="1" fill="currentColor"/><rect x="8" y="2" width="14" height="14" rx="2"/>
     </g>
   </symbol>
 
   <symbol id="catalog-icon-compress" viewBox="0 0 24 24">
-    <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M4 4l5 5M9 4.6V9H4.6"/>
-      <path d="M20 4l-5 5M15 4.6V9h4.4"/>
-      <path d="M4 20l5-5M9 19.4V15H4.6"/>
-      <path d="M20 20l-5-5M15 19.4V15h4.4"/>
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/>
     </g>
   </symbol>
 
   <symbol id="catalog-icon-video-convert" viewBox="0 0 24 24">
-    <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="2.5" y="6" width="12.5" height="12" rx="2"/>
-      <path d="M7 9.2l4 2.8-4 2.8z"/>
-      <path d="M16.8 9.3h4.6M19.2 7.1 21.4 9.3l-2.2 2.2"/>
-      <path d="M21.2 16.2h-4.6M18.8 14 16.6 16.2l2.2 2.2"/>
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>
     </g>
   </symbol>
 
   <symbol id="catalog-icon-subtitles" viewBox="0 0 24 24">
-    <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="2.5" y="3.5" width="19" height="14" rx="2"/>
-      <path d="M9.8 6.2l4 2.4-4 2.4z"/>
-      <path d="M6.5 13h5.5M14 13h3.5"/>
-      <path d="M8.5 15.6h7"/>
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="18" height="14" x="3" y="5" rx="2" ry="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/>
     </g>
   </symbol>
 
   <symbol id="catalog-icon-sync" viewBox="0 0 24 24">
-    <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="8" cy="12" r="5.5"/>
-      <path d="M8 8.8V12l2.4 1.5"/>
-      <path d="M15.5 9h5M15.5 12h5M15.5 15h3.5"/>
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
     </g>
   </symbol>
 
@@ -144,5 +127,10 @@
 
   <symbol id="icon-chevron-down" viewBox="0 0 24 24">
     <path d="m6 9.5 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="icon-chevron-right" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m9 18 6-6-6-6"/>
+    </g>
   </symbol>
 </svg>

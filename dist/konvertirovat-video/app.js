@@ -1,5 +1,6 @@
 import { initLanguage } from '../shared/lang.js';
 import { formatFileSize, triggerDownload } from '../shared/image-tools.js';
+import { mountVideoInput } from '../shared/ffmpeg-input.js';
 import { setIcon } from '../shared/icons.js';
 import {
   startJob,
@@ -14,6 +15,7 @@ import {
   finishJob,
 } from '../shared/jobs.js';
 import {
+  MAX_INPUT_BYTES,
   buildVideoArgs,
   classifyFfmpegFailure,
   fileExtension,
@@ -23,6 +25,7 @@ import {
   validateVideoFile,
 } from './convert.js';
 import { isActiveView } from '../shared/nav-guard.js';
+import { bindFilePicker } from '../shared/tool-ui.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -40,7 +43,6 @@ const WASM_URL = new URL('./vendor/core/ffmpeg-core.wasm', import.meta.url).href
 const el = {
   fileInput: $('fileInput'),
   dropzone: $('dropzone'),
-  dropTitle: $('dropTitle'),
   dropSub: $('dropSub'),
   clearAll: $('clearAll'),
   selectedFile: $('selectedFile'),
@@ -87,8 +89,6 @@ const el = {
 
 // A cached tool page may finish selecting a file after nav.js has swapped the
 // visible body. Always update the body that contains this page's dropzone.
-const pageBody = el.dropzone.closest('body');
-
 const state = {
   file: null,
   fileToken: 0,
@@ -111,40 +111,27 @@ const state = {
 // "interrupted" rather than as a real failure.
 let unloading = false;
 
+const showSelected = bindFilePicker(el.fileInput, el.dropzone, selectFiles, {
+  limits: t(
+    `MOV, WebM, MKV, AVI или MP4. Один файл до ${MAX_INPUT_BYTES / 1024 ** 2} МиБ.`,
+    `MOV, WebM, MKV, AVI or MP4. One file up to ${MAX_INPUT_BYTES / 1024 ** 2} MiB.`,
+  ),
+});
+
 init();
 
 function init() {
   initLanguage();
 
-  el.fileInput.addEventListener('change', (event) => {
-    const files = Array.from(event.target.files || []);
-    event.target.value = '';
-    if (files.length) {
-      if (files.length > 1) {
-        state.errors = [
-          t(
-            'Можно выбрать только один файл. Взят первый из списка.',
-            'Only one file can be converted. The first one was used.',
-          ),
-        ];
-      } else {
-        state.errors = [];
-      }
-      selectFile(files[0]);
-    }
-  });
-
-  el.dropzone.addEventListener('dragenter', onDragEnter);
-  el.dropzone.addEventListener('dragover', onDragEnter);
-  el.dropzone.addEventListener('dragleave', onDragLeave);
-  el.dropzone.addEventListener('dragend', onDragLeave);
-  el.dropzone.addEventListener('drop', onDrop);
 
   for (const input of el.formatInputs) {
     input.addEventListener('change', onFormatChange);
   }
 
-  el.clearAll.addEventListener('click', clearAll);
+  el.clearAll.addEventListener('click', () => {
+    clearAll();
+    el.fileInput.focus();
+  });
   el.convertBtn.addEventListener('click', convert);
   el.cancelBtn.addEventListener('click', () => cancelActive());
   el.downloadBtn.addEventListener('click', downloadResult);
@@ -190,25 +177,7 @@ async function restoreInterruptedJob() {
   );
 }
 
-function onDragEnter(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  el.dropzone.classList.add('is-dragging');
-}
-
-function onDragLeave(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  if (event.relatedTarget && el.dropzone.contains(event.relatedTarget)) return;
-  el.dropzone.classList.remove('is-dragging');
-}
-
-function onDrop(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  el.dropzone.classList.remove('is-dragging');
-  const files = Array.from(event.dataTransfer?.files || []);
-  if (!files.length) return;
+function selectFiles(files) {
   if (files.length > 1) {
     state.errors = [
       t(
@@ -288,8 +257,8 @@ function fileErrorMessage(code, file) {
   }
   if (code === 'size') {
     return t(
-      `Файл больше 50 МиБ (${formatFileSize(file.size, 'ru')}). Выберите файл меньше лимита.`,
-      `The file is larger than 50 MiB (${formatFileSize(file.size, 'en')}). Choose a smaller file.`,
+      `Файл больше ${MAX_INPUT_BYTES / 1024 ** 2} МиБ (${formatFileSize(file.size, 'ru')}). Выберите файл меньше лимита.`,
+      `The file is larger than ${MAX_INPUT_BYTES / 1024 ** 2} MiB (${formatFileSize(file.size, 'en')}). Choose a smaller file.`,
     );
   }
   return t(
@@ -329,7 +298,7 @@ function readVideoMetadata(blob) {
       const height = Number(video.videoHeight);
       const duration = Number(video.duration);
       finish(
-        width > 0 && height > 0
+        (width > 0 && height > 0) || (Number.isFinite(duration) && duration > 0)
           ? {
               width,
               height,
@@ -385,6 +354,7 @@ async function convert() {
   const inputName = `input-${token}.${fileExtension(file.name) || 'video'}`;
   const outputName = `output-${token}.${format}`;
   let ffmpeg = null;
+  let input = null;
 
   try {
     const module = await import(FFMPEG_MODULE_URL).catch(() => {
@@ -410,26 +380,22 @@ async function convert() {
     }
     if (token !== state.token) return;
 
-    setProgress(null, t('Читаем выбранный файл…', 'Reading the selected file…'));
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    if (token !== state.token) return;
-
-    await ffmpeg.writeFile(inputName, bytes);
+    setProgress(null, t('Открываем выбранный файл…', 'Opening the selected file…'));
+    input = await mountVideoInput(ffmpeg, file, inputName, `/input-${token}`).catch((error) => {
+      throw makeError('engine', error);
+    });
     if (token !== state.token) return;
 
     state.progressToken = token;
-    setProgress(
-      0,
-      isMp3
-        ? t('Извлекаем звук… 0%', 'Extracting audio… 0%')
-        : t('Конвертируем… 0%', 'Converting… 0%'),
-    );
+    setProgress(null, isMp3 ? t('Извлекаем звук…', 'Extracting audio…') : t('Конвертируем…', 'Converting…'));
     const exitCode = await ffmpeg.exec(
-      buildVideoArgs(inputName, outputName, format),
+      buildVideoArgs(input.path, outputName, format),
     );
     if (token !== state.token) return;
     if (exitCode !== 0) throw makeError('ffmpeg');
 
+    state.progressToken = null;
+    setProgress(null, t('Готовим файл к скачиванию…', 'Preparing the file for download…'));
     const data = await ffmpeg.readFile(outputName);
     if (token !== state.token) return;
     if (!(data instanceof Uint8Array) || data.byteLength === 0) {
@@ -439,7 +405,7 @@ async function convert() {
     const blob = new Blob([data], {
       type: isMp3 ? 'audio/mpeg' : 'video/mp4',
     });
-    const outputMeta = isMp3 ? null : await readVideoMetadata(blob);
+    const outputMeta = await readVideoMetadata(blob);
     if (token !== state.token) return;
 
     if (!blob.size) throw makeError('empty-output');
@@ -459,9 +425,7 @@ async function convert() {
       sizeBytes: blob.size,
       width: outputMeta?.width || null,
       height: outputMeta?.height || null,
-      duration: isMp3
-        ? (state.meta?.duration ?? null)
-        : (outputMeta?.duration ?? null),
+      duration: outputMeta?.duration ?? null,
     };
     state.failed = false;
     setProgress(100, t('Готово: 100%', 'Done: 100%'));
@@ -535,8 +499,8 @@ async function convert() {
     render();
   } finally {
     if (ffmpeg && state.ffmpeg === ffmpeg && ffmpeg.loaded) {
-      await safeDelete(ffmpeg, inputName);
       await safeDelete(ffmpeg, outputName);
+      await input?.close();
     }
     if (token === state.token) {
       state.busy = false;
@@ -563,17 +527,14 @@ function onFfmpegLog(data) {
 
 function onFfmpegProgress(data) {
   if (!state.busy || state.progressToken === null) return;
+  if (state.format === 'mp3' || !(state.meta?.duration > 0)) return;
   const value = Number(data?.progress);
-  if (!Number.isFinite(value)) return;
-  const bounded = Math.min(1, Math.max(0, value));
-  if (bounded < state.lastProgress) return;
-  state.lastProgress = Math.max(state.lastProgress, bounded);
+  if (!Number.isFinite(value) || value > 1 || value < state.lastProgress) return;
+  state.lastProgress = value;
   const percent = Math.round(state.lastProgress * 100);
   setProgress(
     percent,
-    state.format === 'mp3'
-      ? t(`Извлекаем звук… ${percent}%`, `Extracting audio… ${percent}%`)
-      : t(`Конвертируем… ${percent}%`, `Converting… ${percent}%`),
+    t(`Конвертируем… ${percent}%`, `Converting… ${percent}%`),
   );
 }
 
@@ -672,10 +633,7 @@ function renderFormat() {
         'MP3 сохранит только первую аудиодорожку. Видео в результат не попадёт.',
         'MP3 keeps only the first audio stream. No video is included in the result.',
       )
-    : t(
-        'MP4 перекодирует видео в H.264 и добавит AAC, если в файле есть звук.',
-        'MP4 re-encodes the video to H.264 and adds AAC when the file has audio.',
-      );
+    : '';
 
   el.downloadLabel.textContent = t(
     `Скачать ${formatName}`,
@@ -725,11 +683,8 @@ function renderFormat() {
 
 function renderFileCard() {
   const file = state.file;
-  pageBody.dataset.hasFile = file ? 'true' : 'false';
+  showSelected(Boolean(file));
   el.selectedFile.hidden = !file;
-  el.dropTitle.textContent = file
-    ? t('Выбрать другой видеофайл', 'Choose another video file')
-    : t('Выбрать видеофайл', 'Choose a video file');
   el.dropSub.textContent = file
     ? t('или перетащите новый файл сюда', 'or drop a new file here')
     : t(
@@ -775,18 +730,9 @@ function renderResult() {
     return;
   }
 
-  const isMp3 = normalizeOutputFormat(result.format) === 'mp3';
   el.resultName.textContent = result.name;
   el.resultName.title = result.name;
-  el.resultMeta.textContent = isMp3
-    ? t(
-        `MP3 · libmp3lame · 192 кбит/с · первая аудиодорожка · ${formatFileSize(result.sizeBytes, 'ru')}`,
-        `MP3 · libmp3lame · 192 kbps · first audio stream · ${formatFileSize(result.sizeBytes, 'en')}`,
-      )
-    : t(
-        `MP4 · H.264 · yuv420p · AAC при наличии звука · ${formatFileSize(result.sizeBytes, 'ru')}`,
-        `MP4 · H.264 · yuv420p · AAC when audio is present · ${formatFileSize(result.sizeBytes, 'en')}`,
-      );
+  el.resultMeta.textContent = `${result.format.toUpperCase()} · ${formatFileSize(result.sizeBytes, IS_EN ? 'en' : 'ru')}`;
   el.outSize.textContent = formatFileSize(
     result.sizeBytes,
     IS_EN ? 'en' : 'ru',
@@ -796,7 +742,7 @@ function renderResult() {
       ? `${result.width} × ${result.height}`
       : t('авто', 'auto');
   el.outDuration.textContent = formatDuration(
-    result.duration ?? state.meta?.duration,
+    result.duration,
   );
 }
 
@@ -836,7 +782,7 @@ function updateButtons() {
     : state.failed
       ? t('Повторить', 'Try again')
       : isMp3
-        ? t('Извлечь MP3', 'Extract MP3')
+        ? t('Извлечь звук', 'Extract audio')
         : t('Конвертировать в MP4', 'Convert to MP4');
   el.convertBtn.dataset.tip = el.convertLabel.textContent;
   setIcon(el.convertBtn, state.failed ? 'icon-rotate' : 'icon-play');
@@ -855,10 +801,8 @@ function setProgress(value, text) {
   el.progressBar.style.width = indeterminate ? '100%' : `${percent}%`;
   el.progressPercent.textContent = indeterminate ? '' : `${percent}%`;
   el.progressText.textContent = text || '';
-  el.progressTrack.setAttribute(
-    'aria-valuenow',
-    indeterminate ? '0' : String(percent),
-  );
+  if (indeterminate) el.progressTrack.removeAttribute('aria-valuenow');
+  else el.progressTrack.setAttribute('aria-valuenow', String(percent));
   el.progressTrack.setAttribute('aria-valuetext', text || '');
 }
 
@@ -874,7 +818,7 @@ function hideProgress() {
 function errorMessage(code) {
   if (code === 'engine') {
     return t(
-      'Не удалось загрузить локальный движок (JS, worker или WASM). Проверьте, что файлы сайта доступны, и обновите страницу. Файл никуда не отправлялся.',
+      'Не удалось загрузить компоненты конвертации. Проверьте интернет-соединение и повторите попытку.',
       'The local engine (JS, worker or WASM) could not be loaded. Check that the site files are reachable and reload the page. The file was never uploaded.',
     );
   }

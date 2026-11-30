@@ -6,16 +6,16 @@
     <title>Сжать фото до нужного веса онлайн — miniServices</title>
     <meta
       name="description"
-      content="Сожмите до 20 фото JPG, PNG или WebP до заданного веса и ширины. Скачивание по одному или ZIP, прозрачность сохраняется, файлы не уходят на сервер."
+      content="Сожмите до 50 фото JPG, PNG или WebP до заданного веса и ширины. Скачивание по одному или ZIP, прозрачность сохраняется, файлы не уходят на сервер."
     >
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="miniServices">
     <meta property="og:locale" content="ru_RU">
     <meta property="og:title" content="Сжать фото до нужного веса онлайн — miniServices">
-    <meta property="og:description" content="Сожмите до 20 фото JPG, PNG или WebP до заданного веса и ширины. Скачивание по одному или ZIP, прозрачность сохраняется, файлы не уходят на сервер.">
+    <meta property="og:description" content="Сожмите до 50 фото JPG, PNG или WebP до заданного веса и ширины. Скачивание по одному или ZIP, прозрачность сохраняется, файлы не уходят на сервер.">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Сжать фото до нужного веса онлайн — miniServices">
-    <meta name="twitter:description" content="Сожмите до 20 фото JPG, PNG или WebP до заданного веса и ширины. Скачивание по одному или ZIP, прозрачность сохраняется, файлы не уходят на сервер.">
+    <meta name="twitter:description" content="Сожмите до 50 фото JPG, PNG или WebP до заданного веса и ширины. Скачивание по одному или ZIP, прозрачность сохраняется, файлы не уходят на сервер.">
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../styles.css">
     <link rel="stylesheet" href="../pechat-na-a4/style.css">
@@ -65,8 +65,8 @@
     <main id="main" class="container tool-main">
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
-          <h1 id="tool-title">Пакетное сжатие и конвертация фото</h1>
-          <p class="tool-hero__lead">Задайте предельный вес, ширину и формат результата. Скачайте файлы по одному или одним ZIP.</p>
+          <h1 id="tool-title">Сжать фотографии</h1>
+          <p class="tool-hero__lead">Уменьшите размер файлов.</p>
         </div>
       </section>
 
@@ -119,19 +119,17 @@
               <span class="dropzone__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
               </span>
-              <span class="dropzone__title" id="dropTitle">Выбрать JPG, PNG или WebP</span>
+              <span class="dropzone__title" id="dropTitle" data-ready-label="Добавить фото">Выбрать фото</span>
               <span class="dropzone__sub" id="dropSub">или перетащите несколько файлов сюда</span>
 
             </label>
-              <span class="dropzone__hint" id="fileHelp">
-                До 20 файлов · JPG, PNG или WebP · до 25 МБ и 40 Мп каждый · файлы не загружаются на сервер
-              </span>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>JPG, PNG или WebP. До 50 фото, каждое до 25 МиБ и 40 Мп.</span><span class="file-privacy">Файлы остаются на вашем устройстве.</span></span>
               </div>
 
             <div class="inline-actions">
               <button class="button button--ghost button--small" id="exampleBtn" type="button" data-tip="Попробовать на примере" aria-label="Попробовать на примере">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-picture"></use></svg>
-              <span>Пример</span></button>
+              <span>Попробовать на примере</span></button>
               <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Очистить" aria-label="Очистить">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-trash"></use></svg>
               </button>
@@ -143,14 +141,15 @@
             <div class="queue" id="queue" aria-live="polite"></div>
           </div>
 
-          <div class="controls__section">
-            <div class="section-head">
-              <h3>Параметры сжатия</h3>
+          <div class="controls__section" data-file-ready>
+            <div class="section-head"><h3>Размер файла</h3></div>
+            <div class="tool-presets" role="group" aria-label="Быстрый выбор размера">
+              <button class="button button--ghost" type="button" data-photo-preset="0.5" aria-pressed="false">500 КБ</button>
+              <button class="button button--ghost" type="button" data-photo-preset="1" aria-pressed="true">1 МБ</button>
+              <button class="button button--ghost" type="button" data-photo-preset="2" aria-pressed="false">2 МБ</button>
             </div>
-
-            <div class="field-row field-row--two">
-              <div class="field" id="fieldLimit">
-                <label for="limitMb">Предел на файл, МБ</label>
+            <div class="field" id="fieldLimit">
+                <label for="limitMb">Размер каждого файла, не больше (МБ)</label>
                 <input
                   id="limitMb"
                   type="text"
@@ -162,58 +161,53 @@
                 >
                 <p class="help" id="limitHelp">1 МБ = 1 000 000 байт</p>
                 <p class="field-error" id="limitError" hidden></p>
-              </div>
-
-              <div class="field" id="fieldWidth">
-                <label for="maxWidth">Максимальная ширина, px</label>
-                <input
-                  id="maxWidth"
-                  type="text"
-                  inputmode="numeric"
-                  autocomplete="off"
-                  spellcheck="false"
-                  placeholder="Без ограничения"
-                  aria-describedby="widthHelp widthError"
-                >
-                <p class="help" id="widthHelp">64–12 000 px, необязательно</p>
-                <p class="field-error" id="widthError" hidden></p>
-              </div>
             </div>
-
-            <fieldset class="field field--fieldset" id="fieldFormat">
-              <legend>Формат результата</legend>
-              <div class="segmented">
-                <label>
-                  <input type="radio" name="format" value="keep" checked>
-                  <span>Как в оригинале</span>
-                </label>
-                <label>
-                  <input type="radio" name="format" value="jpeg">
-                  <span>JPEG</span>
-                </label>
-                <label>
-                  <input type="radio" name="format" value="png">
-                  <span>PNG</span>
-                </label>
-                <label>
-                  <input type="radio" name="format" value="webp">
-                  <span>WebP</span>
-                </label>
+            <details class="advanced" id="compressionAdvanced">
+              <summary><span>Дополнительные настройки</span><span class="advanced__value" id="compressionSummary"></span></summary>
+              <div class="advanced__body">
+                <div class="field" id="fieldWidth">
+                  <label for="maxWidth">Максимальная ширина, пиксели</label>
+                  <input
+                    id="maxWidth"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="Без ограничения"
+                    aria-describedby="widthHelp widthError"
+                  >
+                  <p class="help" id="widthHelp">64–12 000 px, необязательно</p>
+                  <p class="field-error" id="widthError" hidden></p>
+                </div>
+                <fieldset class="field field--fieldset" id="fieldFormat">
+                  <legend>Сохранить как</legend>
+                  <div class="segmented">
+                    <label>
+                      <input type="radio" name="format" value="keep" checked>
+                      <span>Сохранить исходный формат</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="format" value="jpeg">
+                      <span>JPEG</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="format" value="png">
+                      <span>PNG</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="format" value="webp">
+                      <span>WebP</span>
+                    </label>
+                  </div>
+                </fieldset>
               </div>
-              <p class="help">
-                По умолчанию формат не меняется: JPEG остаётся JPEG, PNG и
-                WebP сохраняют прозрачность. Явные PNG и WebP тоже сохраняют
-                прозрачность, явный JPEG заменяет её белым. WebP доступен,
-                если браузер умеет его сохранять.
-              </p>
-            </fieldset>
-
-            <p class="notice">
-              При «Как в оригинале» файл, который уже укладывается в предел и
-              ширину, сохраняется побайтно. При явном выборе формата файл
-              перекодируется. Анимированный WebP или PNG при перекодировании
-              сохранит только первый кадр.
-            </p>
+            </details>
+            <p class="notice" role="status" id="compressionNotice" hidden></p>
+            <div class="tool-actions">
+              <button class="button button--primary" id="compressBtn" type="button" disabled>Сжать фотографии</button>
+              <button class="button button--ghost" id="compressCancel" type="button" hidden>Отменить</button>
+            </div>
+            <progress class="tool-progress" id="compressionProgress" aria-label="Сжатие фотографий" hidden></progress>
           </div>
         </section>
 
@@ -236,7 +230,7 @@
                 <small id="totalSub">сумма готовых</small>
               </div>
               <div class="stat">
-                <span>Экономия</span>
+                <span id="sizeChangeLabel">Экономия</span>
                 <strong id="savedOut">—</strong>
                 <small id="savedSub">экономия</small>
               </div>
@@ -246,6 +240,9 @@
             <p class="error-text" id="processError" role="alert" hidden></p>
 
             <div class="download-stack">
+              <button class="button button--primary download-button" id="downloadPhotoBtn" type="button" hidden>
+                Скачать фото
+              </button>
               <button class="button button--primary download-button" id="zipBtn" type="button" disabled data-tip="Скачать ZIP (0)">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg>
                 <span id="zipLabel">Скачать ZIP (0)</span>

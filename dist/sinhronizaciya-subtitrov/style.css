@@ -126,7 +126,17 @@
     word-break: break-word;
   }
 
-  .table-note {
-    overflow-wrap: anywhere;
-  }
 }
+
+.subtitle-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--muted-strong);
+  font-size: 13px;
+}
+
+.subtitle-pagination > span { margin-inline-end: auto; }
+.subtitle-pagination > .button { min-height: 36px; padding: 5px 9px; }

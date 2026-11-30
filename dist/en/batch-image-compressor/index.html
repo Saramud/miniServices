@@ -6,16 +6,16 @@
     <title>Compress photos to a target size — miniServices</title>
     <meta
       name="description"
-      content="Compress up to 20 JPG, PNG or WebP photos to a chosen size and width. Download each file or one ZIP; transparency is preserved and nothing is uploaded."
+      content="Compress up to 50 JPG, PNG or WebP photos to a chosen size and width. Download each file or one ZIP; transparency is preserved and nothing is uploaded."
     >
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="miniServices">
     <meta property="og:locale" content="en_US">
     <meta property="og:title" content="Compress photos to a target size — miniServices">
-    <meta property="og:description" content="Compress up to 20 JPG, PNG or WebP photos to a chosen size and width. Download each file or one ZIP; transparency is preserved and nothing is uploaded.">
+    <meta property="og:description" content="Compress up to 50 JPG, PNG or WebP photos to a chosen size and width. Download each file or one ZIP; transparency is preserved and nothing is uploaded.">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Compress photos to a target size — miniServices">
-    <meta name="twitter:description" content="Compress up to 20 JPG, PNG or WebP photos to a chosen size and width. Download each file or one ZIP; transparency is preserved and nothing is uploaded.">
+    <meta name="twitter:description" content="Compress up to 50 JPG, PNG or WebP photos to a chosen size and width. Download each file or one ZIP; transparency is preserved and nothing is uploaded.">
     <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../../pechat-na-a4/style.css">
@@ -65,8 +65,8 @@
     <main id="main" class="container tool-main">
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
-          <h1 id="tool-title">Batch image compressor and converter</h1>
-          <p class="tool-hero__lead">Set a size limit, width and output format. Download files individually or in one ZIP.</p>
+          <h1 id="tool-title">Compress photos</h1>
+          <p class="tool-hero__lead">Reduce the size of your photos.</p>
         </div>
       </section>
 
@@ -120,19 +120,17 @@
               <span class="dropzone__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
               </span>
-              <span class="dropzone__title" id="dropTitle">Choose JPG, PNG or WebP files</span>
+              <span class="dropzone__title" id="dropTitle" data-ready-label="Add photos">Choose photos</span>
               <span class="dropzone__sub" id="dropSub">or drop several files into this area</span>
 
             </label>
-              <span class="dropzone__hint" id="fileHelp">
-                Up to 20 files · JPG, PNG or WebP · up to 25 MB and 40 MP each · files are never uploaded
-              </span>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>JPG, PNG or WebP. Up to 50 photos, each up to 25 MiB and 40 MP.</span><span class="file-privacy">Files stay on your device.</span></span>
               </div>
 
             <div class="inline-actions">
               <button class="button button--ghost button--small" id="exampleBtn" type="button" data-tip="Try the example" aria-label="Try the example">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-picture"></use></svg>
-              <span>Example</span></button>
+              <span>Try an example</span></button>
               <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Clear" aria-label="Clear">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg>
               </button>
@@ -144,14 +142,15 @@
             <div class="queue" id="queue" aria-live="polite"></div>
           </div>
 
-          <div class="controls__section">
-            <div class="section-head">
-              <h3>Compression settings</h3>
+          <div class="controls__section" data-file-ready>
+            <div class="section-head"><h3>File size</h3></div>
+            <div class="tool-presets" role="group" aria-label="File size presets">
+              <button class="button button--ghost" type="button" data-photo-preset="0.5" aria-pressed="false">500 KB</button>
+              <button class="button button--ghost" type="button" data-photo-preset="1" aria-pressed="true">1 MB</button>
+              <button class="button button--ghost" type="button" data-photo-preset="2" aria-pressed="false">2 MB</button>
             </div>
-
-            <div class="field-row field-row--two">
-              <div class="field" id="fieldLimit">
-                <label for="limitMb">Limit per file, MB</label>
+            <div class="field" id="fieldLimit">
+                <label for="limitMb">Maximum size per file (MB)</label>
                 <input
                   id="limitMb"
                   type="text"
@@ -163,58 +162,53 @@
                 >
                 <p class="help" id="limitHelp">1 MB = 1,000,000 bytes</p>
                 <p class="field-error" id="limitError" hidden></p>
-              </div>
-
-              <div class="field" id="fieldWidth">
-                <label for="maxWidth">Maximum width, px</label>
-                <input
-                  id="maxWidth"
-                  type="text"
-                  inputmode="numeric"
-                  autocomplete="off"
-                  spellcheck="false"
-                  placeholder="No limit"
-                  aria-describedby="widthHelp widthError"
-                >
-                <p class="help" id="widthHelp">64–12,000 px, optional</p>
-                <p class="field-error" id="widthError" hidden></p>
-              </div>
             </div>
-
-            <fieldset class="field field--fieldset" id="fieldFormat">
-              <legend>Output format</legend>
-              <div class="segmented">
-                <label>
-                  <input type="radio" name="format" value="keep" checked>
-                  <span>Keep original</span>
-                </label>
-                <label>
-                  <input type="radio" name="format" value="jpeg">
-                  <span>JPEG</span>
-                </label>
-                <label>
-                  <input type="radio" name="format" value="png">
-                  <span>PNG</span>
-                </label>
-                <label>
-                  <input type="radio" name="format" value="webp">
-                  <span>WebP</span>
-                </label>
+            <details class="advanced" id="compressionAdvanced">
+              <summary><span>Advanced settings</span><span class="advanced__value" id="compressionSummary"></span></summary>
+              <div class="advanced__body">
+                <div class="field" id="fieldWidth">
+                  <label for="maxWidth">Maximum width, pixels</label>
+                  <input
+                    id="maxWidth"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="No limit"
+                    aria-describedby="widthHelp widthError"
+                  >
+                  <p class="help" id="widthHelp">64–12,000 px, optional</p>
+                  <p class="field-error" id="widthError" hidden></p>
+                </div>
+                <fieldset class="field field--fieldset" id="fieldFormat">
+                  <legend>Save as</legend>
+                  <div class="segmented">
+                    <label>
+                      <input type="radio" name="format" value="keep" checked>
+                      <span>Keep original format</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="format" value="jpeg">
+                      <span>JPEG</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="format" value="png">
+                      <span>PNG</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="format" value="webp">
+                      <span>WebP</span>
+                    </label>
+                  </div>
+                </fieldset>
               </div>
-              <p class="help">
-                By default the format stays unchanged: JPEG stays JPEG, PNG and
-                WebP keep transparency. Explicit PNG and WebP also keep
-                transparency, while explicit JPEG replaces it with white. WebP
-                is available when the browser can save it.
-              </p>
-            </fieldset>
-
-            <p class="notice">
-              With “Keep original”, a file that already fits the size and width
-              limits is saved byte-for-byte. An explicit format choice re-encodes
-              the file. Animated WebP or PNG keeps only the first frame when it is
-              re-encoded.
-            </p>
+            </details>
+            <p class="notice" role="status" id="compressionNotice" hidden></p>
+            <div class="tool-actions">
+              <button class="button button--primary" id="compressBtn" type="button" disabled>Compress photos</button>
+              <button class="button button--ghost" id="compressCancel" type="button" hidden>Cancel</button>
+            </div>
+            <progress class="tool-progress" id="compressionProgress" aria-label="Photo compression progress" hidden></progress>
           </div>
         </section>
 
@@ -237,7 +231,7 @@
                 <small id="totalSub">sum of ready files</small>
               </div>
               <div class="stat">
-                <span>Saved</span>
+                <span id="sizeChangeLabel">Savings</span>
                 <strong id="savedOut">—</strong>
                 <small id="savedSub">saved</small>
               </div>
@@ -247,6 +241,9 @@
             <p class="error-text" id="processError" role="alert" hidden></p>
 
             <div class="download-stack">
+              <button class="button button--primary download-button" id="downloadPhotoBtn" type="button" hidden>
+                Download photo
+              </button>
               <button class="button button--primary download-button" id="zipBtn" type="button" disabled data-tip="Download ZIP (0)">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg>
                 <span id="zipLabel">Download ZIP (0)</span>

@@ -18,8 +18,8 @@ import {
 
 const VENDOR = path.join('dist', 'konvertirovat-video', 'vendor');
 
-test('video limits: one file, supported containers, 50 MiB', () => {
-  assert.equal(MAX_INPUT_BYTES, 50 * 1024 * 1024);
+test('video limits: one file, supported containers, 200 MiB', () => {
+  assert.equal(MAX_INPUT_BYTES, 200 * 1024 * 1024);
   for (const name of ['clip.mp4', 'clip.MOV', 'a.webm', 'a.mkv', 'a.avi']) {
     assert.equal(isSupportedVideoName(name), true, name);
     assert.equal(validateVideoFile({ name, size: 1024 }), null, name);

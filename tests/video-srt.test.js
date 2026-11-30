@@ -34,6 +34,7 @@ import {
   outputFileName,
   parseFfmpegDuration,
   parseMono16kWav,
+  readCueEdit,
   validateAudioDuration,
   validateVideoFile,
   wrapCueText,
@@ -78,10 +79,10 @@ function makeWav(samples, overrides = {}) {
   return new Uint8Array(bytes);
 }
 
-test('video-to-SRT limits: one file, supported containers, 50 MiB, 60 s', () => {
-  assert.equal(MAX_INPUT_BYTES, 50 * 1024 * 1024);
-  assert.equal(MAX_DURATION_SECONDS, 60);
-  assert.equal(EXTRACT_LIMIT_SECONDS, 61);
+test('video-to-SRT limits per file: supported containers, 200 MiB, 10 minutes', () => {
+  assert.equal(MAX_INPUT_BYTES, 200 * 1024 * 1024);
+  assert.equal(MAX_DURATION_SECONDS, 600);
+  assert.equal(EXTRACT_LIMIT_SECONDS, 601);
   assert.equal(SAMPLE_RATE, 16000);
   assert.deepEqual(STAGE_KEYS, ['check', 'audio', 'model', 'speech', 'srt']);
 
@@ -111,7 +112,7 @@ test('speech language is explicit and maps to Whisper names', () => {
   assert.equal(formatDuration(59.6), '1:00');
 });
 
-test('FFmpeg extraction is mono 16 kHz PCM WAV with a one-minute guard', () => {
+test('FFmpeg extraction is mono 16 kHz PCM WAV with a ten-minute guard', () => {
   const args = buildExtractArgs('input-1.mov', 'audio-1.wav');
   const valueOf = (flag) => {
     const index = args.indexOf(flag);
@@ -124,7 +125,7 @@ test('FFmpeg extraction is mono 16 kHz PCM WAV with a one-minute guard', () => {
   assert.equal(valueOf('-ac'), '1');
   assert.equal(valueOf('-ar'), '16000');
   assert.equal(valueOf('-c:a'), 'pcm_s16le');
-  assert.equal(valueOf('-t'), '61');
+  assert.equal(valueOf('-t'), '601');
   assert.equal(valueOf('-f'), 'wav');
   assert.ok(args.includes('-vn'));
   assert.ok(args.includes('-sn'));
@@ -159,20 +160,29 @@ test('WAV parser accepts exactly the requested format and normalizes samples', (
   assert.throws(() => parseMono16kWav(makeWav([])), /no-audio/);
 });
 
-test('duration guard rejects clips above 60 seconds with a small rounding tolerance', () => {
+test('duration guard rejects clips above ten minutes with a small rounding tolerance', () => {
   assert.equal(validateAudioDuration(0), 'no-audio');
   assert.equal(validateAudioDuration(Number.NaN), 'no-audio');
   assert.equal(validateAudioDuration(1), null);
-  assert.equal(validateAudioDuration(60), null);
+  assert.equal(validateAudioDuration(600), null);
   assert.equal(
-    validateAudioDuration(60 + DURATION_TOLERANCE_SECONDS),
+    validateAudioDuration(600 + DURATION_TOLERANCE_SECONDS),
     null,
   );
   assert.equal(
-    validateAudioDuration(60 + DURATION_TOLERANCE_SECONDS + 0.001),
+    validateAudioDuration(600 + DURATION_TOLERANCE_SECONDS + 0.001),
     'too-long',
   );
-  assert.equal(validateAudioDuration(61), 'too-long');
+  assert.equal(validateAudioDuration(601), 'too-long');
+});
+
+test('subtitle edits require text and ordered timestamps inside the clip', () => {
+  const draft = { start: '00:01:02,500', end: '00:01:03,100', text: ' Новый текст ' };
+  assert.deepEqual(readCueEdit(draft, 63.1), { start: 62.5, end: 63.1, text: 'Новый текст' });
+  assert.equal(readCueEdit(draft, 63), null);
+  assert.equal(readCueEdit({ ...draft, start: draft.end }, 64), null);
+  assert.equal(readCueEdit({ ...draft, end: 'unfinished' }, 64), null);
+  assert.equal(readCueEdit({ ...draft, text: ' ' }, 64), null);
 });
 
 test('container duration is read from the FFmpeg input banner', () => {
@@ -197,9 +207,9 @@ test('container duration is read from the FFmpeg input banner', () => {
   assert.equal(parseFfmpegDuration(undefined), null);
 
   assert.equal(exceedsDurationLimit(8.02), false);
-  assert.equal(exceedsDurationLimit(60.05), false);
-  assert.equal(exceedsDurationLimit(60.051), true);
-  assert.equal(exceedsDurationLimit(134.09), true);
+  assert.equal(exceedsDurationLimit(600.05), false);
+  assert.equal(exceedsDurationLimit(600.051), true);
+  assert.equal(exceedsDurationLimit(134.09), false);
   assert.equal(exceedsDurationLimit(null), false);
   assert.equal(exceedsDurationLimit(Number.NaN), false);
 });
@@ -653,8 +663,13 @@ test('RU and EN pages are reciprocal and reuse the shared implementation', () =>
   assert.match(en, /src="\.\.\/\.\.\/video-v-srt\/app\.js"/);
   assert.equal((ru.match(/<h1\b/g) || []).length, 1);
   assert.equal((en.match(/<h1\b/g) || []).length, 1);
-  assert.match(ru, /50 МиБ/);
-  assert.match(ru, /60 секунд/);
-  assert.match(en, /50 MiB/);
-  assert.match(en, /60 seconds/);
+  assert.match(ru, /200 МиБ/);
+  assert.match(ru, /10 минут/);
+  assert.match(en, /200 MiB/);
+  assert.match(en, /10 minutes/);
+  for (const page of [ru, en]) {
+    assert.match(page, /id="fileInput"\s+type="file"\s+multiple/);
+    assert.match(page, /id="fileQueue"/);
+    assert.match(page, /id="zipBtn"/);
+  }
 });

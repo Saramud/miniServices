@@ -1,4 +1,62 @@
-/* Video to SRT: language choice, stages and the timestamped cue preview. */
+/* Video to SRT: file queue, stages and cue editor. */
+
+.video-queue {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.video-queue > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  gap: 4px;
+}
+
+.queue-file,
+.queue-remove {
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.queue-file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 9px;
+  text-align: left;
+  font-size: 13px;
+}
+
+.queue-file[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #eef2ff;
+}
+
+.queue-file strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.queue-file span {
+  flex: none;
+  color: var(--muted-strong);
+  font-size: 12px;
+}
+
+.queue-file [data-state='done'] { color: var(--success); }
+.queue-file [data-state='failed'] { color: #b42828; }
+.queue-remove { font-size: 20px; }
+.queue-file:disabled,
+.queue-remove:disabled { cursor: default; }
+.queue-download { font-size: 12px; color: var(--accent-strong); }
 
 .language-choice {
   display: grid;
@@ -177,7 +235,7 @@ fieldset:disabled .language-option {
 
 .cue-list {
   display: flex;
-  max-height: 440px;
+  max-height: min(58vh, 560px);
   flex-direction: column;
   gap: 8px;
   margin: 14px 0 0;
@@ -199,6 +257,9 @@ fieldset:disabled .language-option {
 }
 
 .cue__time {
+  display: grid;
+  align-content: start;
+  gap: 4px 8px;
   color: var(--muted-strong);
   font-size: 12px;
   font-weight: 750;
@@ -207,13 +268,34 @@ fieldset:disabled .language-option {
   white-space: nowrap;
 }
 
+.cue__time label {
+  display: grid;
+  grid-template-columns: 45px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+
+.cue__time input,
 .cue__text {
   margin: 0;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--white);
   color: var(--ink);
+  font: inherit;
+}
+
+.cue__text {
+  align-self: stretch;
+  resize: vertical;
   font-size: 15px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+
+.cue--invalid { border-color: #b42828; }
 
 #resultFile {
   margin-bottom: 2px;
@@ -241,7 +323,10 @@ fieldset:disabled .language-option {
 
   .cue__time {
     white-space: normal;
+    grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
   }
+
+  .cue__time label { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 460px) {

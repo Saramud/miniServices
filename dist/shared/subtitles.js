@@ -44,6 +44,31 @@ export function parseTimestamp(token, line = 0) {
   return hours * 3_600_000 + minutes * 60_000 + seconds * 1_000 + millis;
 }
 
+export function decodeSubtitleFile(bytes) {
+  const input = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const [first, second] = input;
+  if (first === 0xff && second === 0xfe) {
+    return new TextDecoder('utf-16le', { fatal: true }).decode(input);
+  }
+  if (first === 0xfe && second === 0xff) {
+    return new TextDecoder('utf-16be', { fatal: true }).decode(input);
+  }
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(input);
+  } catch (error) {
+    const hasUtf8Bom = first === 0xef && second === 0xbb && input[2] === 0xbf;
+    if (hasUtf8Bom) throw error;
+    return new TextDecoder('windows-1251', { fatal: true }).decode(input);
+  }
+}
+
+export function signedSubtitleShift(input, direction) {
+  const value = String(input).trim().replace(',', '.');
+  if (!/^(?:\d+\.?\d*|\.\d+)$/.test(value)) return Number.NaN;
+  const seconds = Number(value);
+  return direction === 'earlier' && seconds !== 0 ? -seconds : seconds;
+}
+
 export function formatTimecode(milliseconds, style = 'srt') {
   const value = Math.max(0, Math.round(Number(milliseconds) || 0));
   const hours = Math.floor(value / 3_600_000);

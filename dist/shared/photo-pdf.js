@@ -6,20 +6,12 @@
  */
 
 import { PdfBuilder } from '../pechat-na-a4/lib/pdf.js';
+import { PAPER_SIZES } from '../pechat-na-a4/lib/layout.js';
 
 export const PT_PER_MM = 72 / 25.4;
 export const PHOTO_MARGIN_MM = 10;
 
-export const PAPER_MM = Object.freeze({
-  a4: Object.freeze({
-    portrait: Object.freeze({ widthMm: 210, heightMm: 297 }),
-    landscape: Object.freeze({ widthMm: 297, heightMm: 210 }),
-  }),
-  letter: Object.freeze({
-    portrait: Object.freeze({ widthMm: 215.9, heightMm: 279.4 }),
-    landscape: Object.freeze({ widthMm: 279.4, heightMm: 215.9 }),
-  }),
-});
+export const PAPER_MM = PAPER_SIZES;
 
 export function mmToPt(mm) {
   return mm * PT_PER_MM;
@@ -77,7 +69,7 @@ function imagePageContent(rect, pageHeightMm) {
 /**
  * @param {object} input
  * @param {{jpeg: {bytes: Uint8Array, widthPx: number, heightPx: number}}[]} input.photos
- * @param {'a4'|'letter'} [input.paper]
+ * @param {'a4'|'a3'|'letter'} [input.paper]
  * @param {number} [input.marginMm]
  * @param {string} [input.title]
  */

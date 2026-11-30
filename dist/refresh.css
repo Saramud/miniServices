@@ -516,8 +516,10 @@ input:disabled {
 }
 
 .segmented input:checked + span {
-  color: #ffffff;
-  background: var(--accent);
+  color: var(--accent-strong);
+  background: #e6edfb;
+  outline: 1px solid #a6b9e7;
+  outline-offset: -1px;
   box-shadow: none;
 }
 
@@ -541,12 +543,28 @@ input:disabled {
   font-size: 13.5px;
 }
 
-.advanced summary::before,
 .media-details summary::after {
   border-color: var(--line-strong);
   border-radius: 6px;
   color: var(--muted-strong);
   background: #ffffff;
+}
+
+.advanced summary::before {
+  width: 8px;
+  height: 8px;
+  margin-inline: 4px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  border-radius: 0;
+  background: transparent;
+  content: "";
+  transform: rotate(-45deg);
+}
+
+.advanced[open] summary::before {
+  content: "";
+  transform: rotate(45deg);
 }
 
 .check input,
@@ -825,7 +843,7 @@ body:not([data-has-file="true"]) .tool-layout,
 body:not([data-has-file="true"]) .workspace {
   display: block;
   max-width: 860px;
-  margin-inline: auto;
+  margin-inline: 0;
 }
 
 body:not([data-has-file="true"]) .result-panel,
@@ -836,8 +854,102 @@ body:not([data-has-file="true"]) .poster-download-link {
   display: none;
 }
 
-/* The settings stay inside the same first card, but the page does not show a
-   large blank result column or placeholder statistics before a file exists. */
+body:not([data-has-file="true"]) [data-file-ready],
+body:not([data-has-file="true"]) .controls > .panel__head,
+body:not([data-has-file="true"]) .controls__section:has(.file-pick) > .section-head {
+  display: none;
+}
+
+#fieldWeight .segmented { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.selected-subtitle {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+
+.selected-subtitle span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted-strong);
+  font-size: 13px;
+}
+
+.tool-main .dropzone__title {
+  padding: 9px 16px;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--accent);
+}
+
+.tool-main .dropzone__hint {
+  line-height: 1.5;
+}
+
+.file-privacy {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted-strong);
+}
+
+body[data-has-file="true"] .tool-main .dropzone__title {
+  padding: 0;
+  color: var(--accent-strong);
+  background: transparent;
+}
+
+.tool-presets,
+.tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.tool-presets .button,
+.tool-actions .button { min-height: 44px; }
+
+.tool-presets .button[aria-pressed="true"] {
+  border-color: #a6b9e7;
+  background: #e6edfb;
+  color: var(--accent-strong);
+}
+
+body[data-compression-results="false"] .tool-layout {
+  display: block;
+  max-width: 860px;
+}
+
+body[data-compression-results="false"] .result-panel { display: none; }
+
+.tool-progress {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  accent-color: var(--accent);
+}
+
+@media (max-width: 680px) {
+  .tool-main .dropzone__sub { display: none; }
+  body[data-has-file="true"] .controls .queue {
+    max-block-size: 18rem;
+    overflow: auto;
+  }
+}
+
+.catalog-card__chevron {
+  position: absolute;
+  inset-block-start: 18px;
+  inset-inline-end: 16px;
+  width: 20px;
+  height: 20px;
+  color: var(--muted-strong);
+}
+
+.catalog-card:focus-visible .catalog-card__chevron,
+.catalog-card:hover .catalog-card__chevron { color: var(--accent-strong); }
 
 /* -------------------------------------------------------------- results */
 .result-panel__body {
@@ -936,6 +1048,8 @@ body:not([data-has-file="true"]) .poster-download-link {
 }
 
 @media (max-width: 899px) {
+  .tool-main:has(.mobile-primary) .result-panel #downloadBtn { display: none; }
+
   body[data-has-file="true"] .mobile-primary {
     display: flex;
     flex-direction: column;
@@ -1379,6 +1493,7 @@ body:not([data-has-file="true"]) .poster-download-link {
 }
 
 .catalog-card {
+  position: relative;
   display: flex;
   min-width: 0;
   min-height: 150px;

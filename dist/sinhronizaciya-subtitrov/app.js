@@ -3,13 +3,16 @@ import { plural, triggerDownload } from '../shared/image-tools.js';
 import {
   SubtitleError,
   cuePreview,
+  decodeSubtitleFile,
   formatTimecode,
   parseSubtitles,
   parseTimestamp,
   serializeSubtitles,
+  signedSubtitleShift,
   transformSubtitles,
 } from '../shared/subtitles.js';
 import { isActiveView } from '../shared/nav-guard.js';
+import { bindAdvancedSettings, bindFilePicker } from '../shared/tool-ui.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -17,6 +20,7 @@ const IS_EN = String(document.documentElement.lang || 'ru')
   .toLowerCase()
   .startsWith('en');
 const t = (ru, en) => (IS_EN ? en : ru);
+const PREVIEW_LENGTH = 8;
 
 const $ = (id) => document.getElementById(id);
 
@@ -25,9 +29,12 @@ const el = {
   dropzone: $('dropzone'),
   exampleBtn: $('exampleBtn'),
   fileStatus: $('fileStatus'),
+  selectedName: $('selectedSubtitleName'),
+  selectedMeta: $('selectedSubtitleMeta'),
+  resultBadge: $('resultBadge'),
   fileError: $('fileError'),
-  modeShift: $('modeShift'),
-  modeTwoPoint: $('modeTwoPoint'),
+  timingAdvanced: $('timingAdvanced'),
+  shiftDirections: document.querySelectorAll('input[name="shiftDirection"]'),
   shiftWrap: $('shiftWrap'),
   shiftSeconds: $('shiftSeconds'),
   shiftError: $('shiftError'),
@@ -39,6 +46,7 @@ const el = {
   anchorError: $('anchorError'),
   exportFormat: document.querySelectorAll('input[name="exportFormat"]'),
   formatNote: $('formatNote'),
+  formatSummary: $('syncFormatSummary'),
   subtitleStatus: $('subtitleStatus'),
   processedOut: $('processedOut'),
   processedSub: $('processedSub'),
@@ -47,6 +55,9 @@ const el = {
   tableWrap: $('tableWrap'),
   tableBody: $('tableBody'),
   tableNote: $('tableNote'),
+  tableRange: $('tableRange'),
+  tablePrevious: $('tablePrevious'),
+  tableNext: $('tableNext'),
   tableEmpty: $('tableEmpty'),
   downloadBtn: $('downloadBtn'),
   downloadLabel: $('downloadLabel'),
@@ -67,24 +78,27 @@ const state = {
   outputFormat: '',
   fileName: '',
   readToken: 0,
+  previewOffset: 0,
 };
+
+const showSelected = bindFilePicker(el.fileInput, el.dropzone, ([file]) => readFile(file));
 
 init();
 
 function init() {
   initLanguage();
-  el.fileInput.addEventListener('change', (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (file) readFile(file);
-  });
+  bindAdvancedSettings(pageBody);
   el.exampleBtn.addEventListener('click', loadExample);
-  $('clearAll')?.addEventListener('click', clearAll);
-  el.downloadBtn.addEventListener('click', download);
-
-  document.querySelectorAll('input[name="mode"]').forEach((input) => {
-    input.addEventListener('change', updateMode);
+  $('clearAll').addEventListener('click', () => {
+    clearAll();
+    el.fileInput.focus();
   });
+  el.downloadBtn.addEventListener('click', download);
+  el.tablePrevious.addEventListener('click', () => stepPreview(-PREVIEW_LENGTH));
+  el.tableNext.addEventListener('click', () => stepPreview(PREVIEW_LENGTH));
+
+  el.timingAdvanced.addEventListener('toggle', updateMode);
+  el.shiftDirections.forEach((input) => input.addEventListener('change', recompute));
   el.shiftSeconds.addEventListener('input', recompute);
   document.querySelectorAll('input[name="exportFormat"]').forEach((input) => {
     input.addEventListener('change', recompute);
@@ -94,36 +108,11 @@ function init() {
   el.targetA.addEventListener('input', recompute);
   el.targetB.addEventListener('input', recompute);
 
-  el.dropzone.addEventListener('dragenter', onDragEnter);
-  el.dropzone.addEventListener('dragover', onDragEnter);
-  el.dropzone.addEventListener('dragleave', onDragLeave);
-  el.dropzone.addEventListener('dragend', onDragLeave);
-  el.dropzone.addEventListener('drop', onDrop);
 
   updateMode();
   renderAll();
 }
 
-function onDragEnter(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  el.dropzone.classList.add('is-dragging');
-}
-
-function onDragLeave(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  if (event.relatedTarget && el.dropzone.contains(event.relatedTarget)) return;
-  el.dropzone.classList.remove('is-dragging');
-}
-
-function onDrop(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  el.dropzone.classList.remove('is-dragging');
-  const file = event.dataTransfer?.files?.[0];
-  if (file) readFile(file);
-}
 
 async function readFile(file) {
   const token = ++state.readToken;
@@ -133,15 +122,15 @@ async function readFile(file) {
   setDownloadStatus('');
 
   try {
-    const text = await file.text();
+    const text = decodeSubtitleFile(await file.arrayBuffer());
     if (token !== state.readToken) return;
     loadText(text, file.name);
   } catch {
     if (token !== state.readToken) return;
     failParse(
       t(
-        'Не удалось прочитать файл. Убедитесь, что это SRT или VTT в UTF-8, и выберите его снова.',
-        'The file could not be read. Make sure it is a UTF-8 SRT or VTT file and choose it again.',
+        'Не удалось прочитать файл. Сохраните SRT или VTT в UTF-8 и выберите его снова.',
+        'The file could not be read. Save your SRT or VTT as UTF-8 and choose it again.',
       ),
     );
   }
@@ -163,6 +152,7 @@ function loadText(text, name) {
     }
 
     state.sourceName = name || '';
+    state.previewOffset = 0;
     state.sourceFormat = parsed.format;
     state.parsed = parsed;
     state.transformed = null;
@@ -222,7 +212,7 @@ function populateAnchors(cues) {
 }
 
 function updateMode() {
-  const twoPoint = el.modeTwoPoint.checked;
+  const twoPoint = el.timingAdvanced.open;
   el.shiftWrap.hidden = twoPoint;
   el.twoPointWrap.hidden = !twoPoint;
   recompute();
@@ -247,7 +237,7 @@ function recompute() {
 
   let transformed;
   try {
-    if (el.modeTwoPoint.checked) {
+    if (el.timingAdvanced.open) {
       const anchors = [
         {
           index: Number(el.anchorA.value),
@@ -263,12 +253,13 @@ function recompute() {
         anchors,
       });
     } else {
-      const seconds = parseNumber(el.shiftSeconds.value);
+      const direction = Array.from(el.shiftDirections).find((input) => input.checked)?.value;
+      const seconds = signedSubtitleShift(el.shiftSeconds.value, direction);
       if (!Number.isFinite(seconds)) {
         showShiftError(
           t(
-            'Введите число секунд, например −1,5 или 2. Допустимы оба разделителя.',
-            'Enter a number of seconds, for example -1.5 or 2. Both decimal separators are accepted.',
+            'Введите число без знака, например 1,5. Направление выберите выше.',
+            'Enter the number without a sign, for example 1.5. Choose the direction above.',
           ),
         );
         el.shiftSeconds.setAttribute('aria-invalid', 'true');
@@ -282,7 +273,7 @@ function recompute() {
     }
   } catch (error) {
     const message = transformErrorMessage(error);
-    if (el.modeTwoPoint.checked) {
+    if (el.timingAdvanced.open) {
       showAnchorError(message);
       el.anchorA.setAttribute('aria-invalid', 'true');
       el.anchorB.setAttribute('aria-invalid', 'true');
@@ -319,13 +310,6 @@ function parseTarget(value, input) {
   } finally {
     input.removeAttribute('aria-invalid');
   }
-}
-
-function parseNumber(value) {
-  const normalized = String(value).trim().replace(',', '.');
-  if (!normalized) return Number.NaN;
-  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(normalized)) return Number.NaN;
-  return Number(normalized);
 }
 
 function parseErrorMessage(error) {
@@ -423,7 +407,13 @@ function transformErrorMessage(error) {
 function renderAll() {
   const transformed = state.transformed;
   const parsed = state.parsed;
-  pageBody.dataset.hasFile = parsed ? 'true' : 'false';
+  showSelected(Boolean(parsed));
+  el.selectedName.textContent = parsed ? state.sourceName : '';
+  el.selectedMeta.textContent = parsed ? t(
+    `${state.sourceFormat.toUpperCase()} · ${parsed.cues.length} ${plural(parsed.cues.length, 'реплика', 'реплики', 'реплик')}`,
+    `${state.sourceFormat.toUpperCase()} · ${parsed.cues.length} ${plural(parsed.cues.length, 'cue', 'cues', 'cues')}`,
+  ) : '';
+  el.resultBadge.textContent = transformed ? t('Готово', 'Ready') : t('Проверьте настройки', 'Check settings');
 
   if (!parsed) {
     el.processedOut.textContent = '—';
@@ -509,19 +499,26 @@ function renderAll() {
   );
 }
 
+function stepPreview(distance) {
+  if (!state.parsed || !state.transformed) return;
+  state.previewOffset += distance;
+  renderTable(state.parsed.cues, state.transformed.cues);
+}
+
 function renderTable(sourceCues, targetCues) {
-  const limit = Math.min(sourceCues.length, 8);
+  const offset = state.previewOffset;
+  const limit = Math.min(sourceCues.length, offset + PREVIEW_LENGTH);
   const targetById = new Map();
 
-  // Transformed cues keep their source order, so the first 8 are enough.
+  // Transformed cues keep their source order, including gaps for exclusions.
   for (const cue of targetCues) {
     if (cue.sourceIndex >= limit) break;
-    targetById.set(cue.sourceIndex, cue);
+    if (cue.sourceIndex >= offset) targetById.set(cue.sourceIndex, cue);
   }
 
   const fragment = document.createDocumentFragment();
 
-  for (let index = 0; index < limit; index += 1) {
+  for (let index = offset; index < limit; index += 1) {
     const source = sourceCues[index];
     const target = targetById.get(index);
     const row = document.createElement('tr');
@@ -563,16 +560,13 @@ function renderTable(sourceCues, targetCues) {
 
   el.tableBody.replaceChildren(fragment);
 
-  if (sourceCues.length > limit) {
-    el.tableNote.hidden = false;
-    el.tableNote.textContent = t(
-      `Показаны первые ${limit} из ${sourceCues.length} реплик. В скачанный файл попадут все.`,
-      `Showing the first ${limit} of ${sourceCues.length} cues. All of them are included in the download.`,
-    );
-  } else {
-    el.tableNote.hidden = true;
-    el.tableNote.textContent = '';
-  }
+  el.tableNote.hidden = sourceCues.length <= PREVIEW_LENGTH;
+  el.tablePrevious.disabled = offset === 0;
+  el.tableNext.disabled = limit === sourceCues.length;
+  el.tableRange.textContent = t(
+    `Реплики ${offset + 1}–${limit} из ${sourceCues.length}`,
+    `Cues ${offset + 1}–${limit} of ${sourceCues.length}`,
+  );
 }
 
 function checkedExportFormat() {
@@ -583,6 +577,7 @@ function checkedExportFormat() {
 }
 
 function updateFormatNote(targetFormat) {
+  el.formatSummary.textContent = targetFormat.toUpperCase();
   if (state.sourceFormat === 'vtt' && targetFormat === 'srt') {
     el.formatNote.textContent = t(
       'При экспорте в SRT идентификаторы реплик и настройки позиции VTT будут потеряны — останутся только время и текст.',
@@ -591,19 +586,8 @@ function updateFormatNote(targetFormat) {
     el.formatNote.hidden = false;
     return;
   }
-  if (targetFormat === 'vtt') {
-    el.formatNote.textContent = t(
-      'Экспорт VTT сохранит заголовок, идентификаторы реплик и настройки позиции.',
-      'VTT export keeps the header, cue identifiers and position settings.',
-    );
-    el.formatNote.hidden = false;
-    return;
-  }
-  el.formatNote.textContent = t(
-    'SRT содержит последовательные номера, время и текст реплик без VTT-настроек.',
-    'SRT contains sequential numbers, timing and cue text without VTT settings.',
-  );
-  el.formatNote.hidden = false;
+  el.formatNote.textContent = '';
+  el.formatNote.hidden = true;
 }
 
 function buildFileName(format) {
@@ -630,8 +614,8 @@ function download() {
   );
   setDownloadStatus(
     t(
-      `Файл ${state.fileName} скачан.`,
-      `${state.fileName} has been downloaded.`,
+      `Запрошено скачивание ${state.fileName}.`,
+      `Download requested for ${state.fileName}.`,
     ),
     'is-success',
   );
@@ -658,12 +642,6 @@ async function loadExample() {
 }
 
 function failParse(message) {
-  state.parsed = null;
-  state.transformed = null;
-  state.output = '';
-  state.outputFormat = '';
-  state.sourceName = '';
-  state.sourceFormat = '';
   el.fileError.textContent = message;
   el.fileError.hidden = false;
   setFileStatus('');

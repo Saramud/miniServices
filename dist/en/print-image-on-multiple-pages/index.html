@@ -6,16 +6,16 @@
     <title>Print a large image on multiple pages — miniServices</title>
     <meta
       name="description"
-      content="Split a large JPG or PNG across A4 or US Letter sheets at real size: width in inches or cm, margins, overlap, and a PDF with crop marks and assembly map."
+      content="Split a large JPG, PNG or WebP across A4, A3 or US Letter sheets at real size: width in inches or cm, margins, overlap, and a PDF with crop marks and assembly map."
     >
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="miniServices">
     <meta property="og:locale" content="en_US">
     <meta property="og:title" content="Print a large image on multiple pages — miniServices">
-    <meta property="og:description" content="Split a large JPG or PNG across A4 or US Letter sheets at real size: width in inches or cm, margins, overlap, and a PDF with crop marks and assembly map.">
+    <meta property="og:description" content="Split a large JPG, PNG or WebP across A4, A3 or US Letter sheets at real size: width in inches or cm, margins, overlap, and a PDF with crop marks and assembly map.">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Print a large image on multiple pages — miniServices">
-    <meta name="twitter:description" content="Split a large JPG or PNG across A4 or US Letter sheets at real size: width in inches or cm, margins, overlap, and a PDF with crop marks and assembly map.">
+    <meta name="twitter:description" content="Split a large JPG, PNG or WebP across A4, A3 or US Letter sheets at real size: width in inches or cm, margins, overlap, and a PDF with crop marks and assembly map.">
     <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../../pechat-na-a4/style.css">
@@ -64,8 +64,8 @@
     <main id="main" class="container tool-main">
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
-          <h1 id="tool-title">Print a large image on multiple pages</h1>
-          <p class="tool-hero__lead">Set the finished poster width and download a PDF to print across A4 or US Letter sheets.</p>
+          <h1 id="tool-title">Print a large poster</h1>
+          <p class="tool-hero__lead">Split an image across sheets and download a printable PDF.</p>
         </div>
       </section>
 
@@ -111,20 +111,18 @@
                 class="sr-only"
                 id="fileInput"
                 type="file"
-                accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                 aria-labelledby="dropTitle"
                 aria-describedby="fileHelp"
               >
               <span class="dropzone__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
               </span>
-              <span class="dropzone__title" id="dropTitle">Choose a JPG or PNG</span>
+              <span class="dropzone__title" id="dropTitle" data-ready-label="Replace image">Choose an image</span>
               <span class="dropzone__sub" id="dropSub">or drag a file into this area</span>
 
             </label>
-              <span class="dropzone__hint" id="fileHelp">
-                JPG, JPEG or PNG · up to 25 MB · up to 40 MP · proportions preserved · files are never uploaded
-              </span>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>JPG, PNG or WebP. Up to 25 MiB and 40 MP.</span><span class="file-privacy">Files stay on your device.</span></span>
               </div>
 
             <div class="image-info" id="imageInfo" hidden>
@@ -141,56 +139,17 @@
             <div class="inline-actions">
               <button class="button button--ghost button--small" id="exampleBtn" type="button" data-tip="Try the example" aria-label="Try the example">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-picture"></use></svg>
-              <span>Example</span></button>
+              <span>Try an example</span></button>
             </div>
 
-            <div class="mobile-primary" id="mobilePrimary">
-              <button class="button button--primary download-button" id="mobileDownloadBtn" type="button" disabled>
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg>
-                <span id="mobileDownloadLabel">Download PDF</span>
-              </button>
-              <p class="status mobile-primary__status" id="mobilePdfStatus" role="status" aria-live="polite"></p>
-            </div>
 
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <p class="error-text" id="fileError" role="alert" hidden></p>
           </div>
 
-          <div class="controls__section">
+          <div class="controls__section" data-file-ready>
             <div class="section-head">
               <h3>Size and sheets</h3>
-            </div>
-
-            <div class="field-row field-row--settings">
-              <fieldset class="field field--fieldset" id="fieldPaper">
-                <legend>Paper</legend>
-                <div class="segmented">
-                  <label>
-                    <input type="radio" name="paper" value="a4" checked>
-                    <span>A4</span>
-                  </label>
-                  <label>
-                    <input type="radio" name="paper" value="letter">
-                    <span>US Letter</span>
-                  </label>
-                </div>
-                <p class="field-error" id="paperError" hidden></p>
-              </fieldset>
-
-              <fieldset class="field field--fieldset" id="fieldUnit">
-                <legend>Units</legend>
-                <div class="segmented">
-                  <label>
-                    <input type="radio" name="unit" value="cm" checked>
-                    <span>Centimetres</span>
-                  </label>
-                  <label>
-                    <input type="radio" name="unit" value="in">
-                    <span>Inches</span>
-                  </label>
-                </div>
-                <p class="field-error" id="unitError" hidden></p>
-              </fieldset>
             </div>
 
             <div class="field" id="fieldWidth">
@@ -216,6 +175,26 @@
               </p>
               <p class="field-error" id="widthError" hidden></p>
             </div>
+
+            <fieldset class="field field--fieldset" id="fieldPaper">
+              <legend>Paper</legend>
+              <div class="segmented">
+                <label>
+                  <input type="radio" name="paper" value="a4" checked>
+                  <span>A4</span>
+                </label>
+                <label>
+                  <input type="radio" name="paper" value="a3">
+                  <span>A3</span>
+                </label>
+                <label>
+                  <input type="radio" name="paper" value="letter">
+                  <span>US Letter</span>
+                </label>
+              </div>
+              <p class="field-error" id="paperError" hidden></p>
+            </fieldset>
+
 
             <fieldset class="field field--fieldset" id="fieldOrientation" aria-describedby="orientationError">
               <legend id="orientationLegend">Orientation: A4</legend>
@@ -248,6 +227,20 @@
                 <span class="advanced__value" id="advancedSummary"></span>
               </summary>
               <div class="advanced__body">
+                <fieldset class="field field--fieldset" id="fieldUnit">
+                  <legend>Units</legend>
+                  <div class="segmented">
+                    <label>
+                      <input type="radio" name="unit" value="cm" checked>
+                      <span>Centimetres</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="unit" value="in">
+                      <span>Inches</span>
+                    </label>
+                  </div>
+                  <p class="field-error" id="unitError" hidden></p>
+                </fieldset>
                 <div class="field-row">
                   <div class="field" id="fieldMargin">
                     <label for="marginMm" id="marginLabel">Page margins (mm)</label>
@@ -296,6 +289,13 @@
                 </p>
               </div>
             </details>
+            <div class="mobile-primary" id="mobilePrimary">
+              <button class="button button--primary download-button" id="mobileDownloadBtn" type="button" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg>
+                <span id="mobileDownloadLabel">Download PDF</span>
+              </button>
+              <p class="status mobile-primary__status" id="mobilePdfStatus" role="status" aria-live="polite"></p>
+            </div>
           </div>
           <div class="poster-download-link">
             <a href="#poster-download">Jump to PDF download <span aria-hidden="true">↓</span></a>
@@ -320,7 +320,7 @@
                 <div class="preview-empty__art" aria-hidden="true"></div>
                 <h3>Your layout will appear here</h3>
                 <p>
-                  Choose a JPG or PNG or open the example to see the physical
+                  Choose a JPG, PNG or WebP or open the example to see the physical
                   size, sheets and seams.
                 </p>
               </div>
@@ -447,7 +447,7 @@
             <span class="guide-card__num" aria-hidden="true">01</span>
             <h3>Download and open the PDF</h3>
             <p>
-              Open the file in a PDF viewer. Choose A4 or US Letter and the same
+              Open the file in a PDF viewer. Choose A4, A3 or US Letter and the same
               orientation as in the settings. Margins: “None” or “Default”,
               scale: 100%.
             </p>

@@ -13,7 +13,10 @@ import {
   finishJob,
 } from '../shared/jobs.js';
 import { formatFileSize, triggerDownload } from '../shared/image-tools.js';
+import { buildZip } from '../shared/zip.js';
+import { mountVideoInput } from '../shared/ffmpeg-input.js';
 import {
+  MAX_DURATION_SECONDS,
   MAX_INPUT_BYTES,
   STAGE_KEYS,
   buildExtractArgs,
@@ -31,16 +34,14 @@ import {
   outputFileName,
   parseFfmpegDuration,
   parseMono16kWav,
+  readCueEdit,
   audioDurationSeconds,
   validateAudioDuration,
   validateVideoFile,
 } from './stt.js';
-import {
-  NativeAudioError,
-  canDecodeAudioNatively,
-  decodeAudioNatively,
-} from './audio.js';
+import { canDecodeAudioNatively, decodeAudioNatively } from './audio.js';
 import { isActiveView } from '../shared/nav-guard.js';
+import { bindFilePicker } from '../shared/tool-ui.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -65,19 +66,22 @@ const WASM_URL = new URL(
   import.meta.url,
 ).href;
 const WORKER_URL = new URL('./worker.js', import.meta.url);
+const MAX_QUEUE_FILES = 10;
+const NATIVE_MAX_SECONDS = 60;
+const NATIVE_MAX_BYTES = 50 * 1024 * 1024;
+const encoder = new TextEncoder();
 
 const STAGE_LABELS = {
-  check: [t('Проверяем файл', 'Checking the file'), t('Лимиты и длительность', 'Limits and duration')],
-  audio: [t('Извлекаем звук', 'Extracting audio'), t('Моно, 16 кГц', 'Mono, 16 kHz')],
-  model: [t('Загружаем модель', 'Loading the model'), t('Whisper tiny, локально', 'Whisper tiny, local')],
-  speech: [t('Распознаём речь', 'Recognizing speech'), t('Метки времени от модели', 'Timestamps from the model')],
-  srt: [t('Собираем SRT', 'Building the SRT'), t('Проверенный файл', 'Verified file')],
+  check: [t('Проверяем видео', 'Checking the video'), t('Размер и длительность', 'Size and duration')],
+  audio: [t('Готовим звук', 'Preparing audio'), ''],
+  model: [t('Загружаем компоненты', 'Downloading components'), t('При первом запуске', 'On the first run')],
+  speech: [t('Распознаём речь', 'Recognizing speech'), ''],
+  srt: [t('Собираем субтитры', 'Preparing subtitles'), ''],
 };
 
 const el = {
   fileInput: $('fileInput'),
   dropzone: $('dropzone'),
-  dropTitle: $('dropTitle'),
   dropSub: $('dropSub'),
   clearAll: $('clearAll'),
   selectedFile: $('selectedFile'),
@@ -108,14 +112,17 @@ const el = {
   resultName: $('resultName'),
   resultMeta: $('resultMeta'),
   downloadBtn: $('downloadBtn'),
+  queue: $('fileQueue'),
+  queueCount: $('queueCount'),
+  zipBtn: $('zipBtn'),
+  cueError: $('cueError'),
 };
-
-// Bind state to this page's body. document.body is whichever page is visible
-// after a client-side navigation, not necessarily the cached tool page.
-const pageBody = el.dropzone.closest('body');
 
 const state = {
   file: null,
+  queue: [],
+  current: null,
+  queueRun: null,
   fileToken: 0,
   meta: null,
   language: IS_EN ? 'en' : 'ru',
@@ -133,12 +140,18 @@ const state = {
   progressToken: null,
   lastProgress: 0,
   inputDuration: null,
-  startedAt: 0,
-  inferenceTimer: 0,
   jobId: '',
 };
 
 let unloading = false;
+
+const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
+  blocked: () => Boolean(state.queueRun),
+  limits: t(
+    `MP4, MOV, WebM, MKV или AVI. До ${MAX_QUEUE_FILES} видео, каждое до ${MAX_INPUT_BYTES / 1024 ** 2} МиБ и ${MAX_DURATION_SECONDS / 60} минут.`,
+    `MP4, MOV, WebM, MKV or AVI. Up to ${MAX_QUEUE_FILES} videos, each up to ${MAX_INPUT_BYTES / 1024 ** 2} MiB and ${MAX_DURATION_SECONDS / 60} minutes.`,
+  ),
+});
 
 init();
 
@@ -147,58 +160,33 @@ function init() {
   resetStages();
   setLanguage(state.language);
 
-  el.fileInput.addEventListener('change', (event) => {
-    const files = Array.from(event.target.files || []);
-    event.target.value = '';
-    if (!files.length) return;
-    if (files.length > 1) {
-      state.errors = [
-        t(
-          'Можно выбрать только один файл. Взят первый из списка.',
-          'Only one file can be transcribed. The first one was used.',
-        ),
-      ];
-    } else {
-      state.errors = [];
-    }
-    selectFile(files[0]);
-  });
-
-  el.dropzone.addEventListener('dragenter', onDragEnter);
-  el.dropzone.addEventListener('dragover', onDragEnter);
-  el.dropzone.addEventListener('dragleave', onDragLeave);
-  el.dropzone.addEventListener('dragend', onDragLeave);
-  el.dropzone.addEventListener('drop', onDrop);
 
   for (const radio of document.querySelectorAll('input[name="speechLanguage"]')) {
     radio.addEventListener('change', () => {
       if (radio.checked) {
         setLanguage(radio.value);
-        if (state.result) {
-          state.result = null;
-          state.failed = false;
-          clearProcessError();
-          setSelectedFileStatus();
-          setProcessStatus(
-            t(
-              'Язык речи изменён. Запустите распознавание снова, чтобы получить новый SRT.',
-              'Speech language changed. Run recognition again to get a matching SRT.',
-            ),
-          );
-          render();
-        }
+        renderQueue();
+        renderResultInfo();
       }
     });
   }
 
-  el.clearAll.addEventListener('click', clearAll);
-  el.startBtn.addEventListener('click', start);
-  el.cancelBtn.addEventListener('click', () => cancelActive());
+  el.clearAll.addEventListener('click', () => {
+    clearAll();
+    el.fileInput.focus();
+  });
+  el.startBtn.addEventListener('click', runQueue);
+  el.cancelBtn.addEventListener('click', () => {
+    stopQueue();
+    if (!cancelActive()) render();
+  });
   el.downloadBtn.addEventListener('click', downloadResult);
+  el.zipBtn.addEventListener('click', downloadZip);
 
   window.addEventListener('pagehide', () => {
     unloading = true;
     if (state.busy) interruptJob(state.jobId);
+    stopQueue();
     cancelActive({ silent: true, keepJob: true });
     releaseWorker();
     releaseFfmpeg();
@@ -213,14 +201,14 @@ async function restoreInterruptedJob() {
   if (!job || job.tool !== 'video-srt' || job.status === 'running') return;
   if (state.file) return;
   const saved = await loadInput('video-srt');
-  if (!saved || !saved.blob) return;
+  if (!saved?.blob || state.queue.length) return;
   const file =
     saved.blob instanceof File
       ? saved.blob
       : new File([saved.blob], saved.name || 'video', {
           type: saved.type || 'video/mp4',
         });
-  selectFile(file);
+  addFiles([file]);
   setProcessStatus(
     t(
       'Файл восстановлен. Нажмите «Распознать речь» ещё раз.',
@@ -238,74 +226,101 @@ function setLanguage(value) {
   if (radio) radio.checked = true;
 }
 
-function onDragEnter(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  el.dropzone.classList.add('is-dragging');
-}
-
-function onDragLeave(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  if (event.relatedTarget && el.dropzone.contains(event.relatedTarget)) return;
-  el.dropzone.classList.remove('is-dragging');
-}
-
-function onDrop(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  el.dropzone.classList.remove('is-dragging');
-  const files = Array.from(event.dataTransfer?.files || []);
-  if (!files.length) return;
-  if (files.length > 1) {
-    state.errors = [
-      t(
-        'Можно выбрать только один файл. Взят первый из списка.',
-        'Only one file can be transcribed. The first one was used.',
-      ),
-    ];
-  } else {
-    state.errors = [];
+function addFiles(files) {
+  if (state.queueRun || !files.length) return;
+  const errors = [];
+  let skipped = 0;
+  for (const file of files) {
+    const error = validateVideoFile(file);
+    if (error) {
+      errors.push(`${file.name} — ${fileErrorMessage(error, file)}`);
+    } else if (state.queue.length < MAX_QUEUE_FILES) {
+      state.queue.push({ file, status: 'pending', meta: null, result: null, error: '' });
+    } else {
+      skipped += 1;
+    }
   }
-  selectFile(files[0]);
+  if (skipped) {
+    errors.push(t('В очереди помещается до 10 видео.', 'The queue holds up to 10 videos.'));
+  }
+  if (!state.current && state.queue.length) selectEntry(state.queue[0]);
+  state.errors = errors;
+  renderErrors();
+  renderQueue();
+  updateButtons();
 }
 
-function selectFile(file) {
-  const error = validateVideoFile(file);
-  if (error) {
-    state.errors = [fileErrorMessage(error, file)];
-    renderErrors();
-    setProcessStatus('');
-    return;
-  }
-
-  if (state.busy) cancelActive({ silent: true });
+function selectEntry(entry) {
+  const file = entry.file;
   state.fileToken += 1;
   const token = state.fileToken;
 
+  state.current = entry;
   state.file = file;
-  state.meta = null;
-  state.failed = false;
-  state.result = null;
+  state.meta = entry.meta;
+  state.failed = entry.status === 'failed';
+  state.result = entry.result;
   state.logTail = [];
   state.errors = [];
   clearProcessError();
   setProcessStatus('');
   hideProgress();
   resetStages();
-  setSelectedFileStatus();
+  if (entry.result) {
+    setFileStatus(t('Субтитры готовы к правке и скачиванию.', 'Subtitles are ready to edit and download.'), 'is-success');
+  } else {
+    setSelectedFileStatus();
+  }
+  if (entry.error) showProcessError(entry.error);
   render();
   renderErrors();
 
+  if (entry.meta) return;
   readVideoMetadata(file).then((meta) => {
+    entry.meta = meta;
     if (token !== state.fileToken || state.file !== file) return;
     state.meta = meta;
-    if (isKnownTooLong()) {
-      state.errors = [fileErrorMessage('too-long', file)];
-      renderErrors();
+    if (isKnownTooLong() && !state.busy) {
+      showProcessError(fileErrorMessage('too-long', file));
     }
-    render();
+    renderFileCard();
   });
+}
+
+async function runQueue() {
+  if (state.queueRun || !state.current) return;
+  const pending = state.queue.filter((entry) => entry.status === 'pending');
+  const entries = pending.length ? pending : [state.current];
+  state.queueRun = entries;
+  for (const entry of entries) {
+    if (state.queueRun !== entries) return;
+    if (state.current !== entry) selectEntry(entry);
+    entry.status = 'running';
+    entry.progress = null;
+    entry.error = '';
+    await start();
+    if (state.queueRun !== entries) return;
+    entry.status = state.result ? 'done' : 'failed';
+    entry.result = state.result;
+    entry.error = state.failed ? el.processError.textContent : '';
+  }
+  state.queueRun = null;
+  if (entries.length > 1) {
+    const completed = entries.filter((entry) => entry.status === 'done');
+    if (!state.result && completed.length) selectEntry(completed.at(-1));
+    setProcessStatus(t(
+      `Готово ${completed.length} из ${entries.length} видео.`,
+      `${completed.length} of ${entries.length} videos ready.`,
+    ), completed.length ? 'is-success' : '');
+  }
+  render();
+}
+
+function stopQueue() {
+  state.queueRun = null;
+  if (state.current?.status === 'running') {
+    state.current.status = state.current.result ? 'done' : 'pending';
+  }
 }
 
 function isKnownTooLong() {
@@ -355,6 +370,7 @@ async function start() {
   if (!state.file || state.busy) return;
   if (isKnownTooLong()) {
     state.failed = true;
+    state.result = null;
     showProcessError(fileErrorMessage('too-long', state.file));
     return;
   }
@@ -370,7 +386,6 @@ async function start() {
   state.stageDetails = {};
   state.progressToken = null;
   state.lastProgress = 0;
-  state.startedAt = Date.now();
   state.jobId = startJob({
     tool: 'video-srt',
     route: location.pathname,
@@ -395,7 +410,6 @@ async function start() {
   const file = state.file;
   const inputName = `input-${token}.${fileExtension(file.name) || 'video'}`;
   const outputName = `audio-${token}.wav`;
-  let ffmpeg = null;
   let worker = null;
 
   try {
@@ -409,11 +423,10 @@ async function start() {
 
     const decoded = await prepareAudio(file, token, inputName, outputName);
     if (token !== state.token) return;
-    ffmpeg = decoded.ffmpeg || null;
+    state.progressToken = null;
     const duration = decoded.duration;
     const samples = normalizeAudioLevel(decoded.samples);
 
-    setProgress(100, t('Звук готов: 100%', 'Audio ready: 100%'));
     setStage('audio', 'done');
     setStageDetail(
       'audio',
@@ -434,15 +447,9 @@ async function start() {
     setStage('model', 'active');
     setStageDetail(
       'model',
-      t('Whisper tiny · только с этого сайта', 'Whisper tiny · same origin'),
+      t('При первом запуске это может занять больше времени.', 'This can take longer on the first run.'),
     );
-    setProgress(
-      0,
-      t(
-        'Первый запуск загружает локальную модель (~50 МБ)…',
-        'The first run loads the local model (~50 MB)…',
-      ),
-    );
+    setProgress(null, t('Подготавливаем распознавание…', 'Preparing speech recognition…'));
     updateJob(state.jobId, null);
 
     worker = ensureWorker();
@@ -470,22 +477,23 @@ async function start() {
     );
 
     setStage('srt', 'active');
+    setProgress(null, t('Готовим субтитры…', 'Preparing subtitles…'));
     const srt = formatSrt(speech.cues);
     if (!srt) throw makeError('no-speech');
-    const blob = new Blob([srt], {
-      type: 'application/x-subrip;charset=utf-8',
-    });
     const name = outputFileName(file.name, state.language);
     if (token !== state.token) return;
 
     state.result = {
-      token,
-      blob,
+      bytes: encoder.encode(srt),
       name,
       cues: speech.cues,
       duration: speech.duration,
       language: state.language,
-      elapsedMs: speech.elapsedMs,
+      edits: speech.cues.map((cue) => ({
+        start: formatSrtTime(cue.start),
+        end: formatSrtTime(cue.end),
+        text: cue.text,
+      })),
     };
     state.failed = false;
     setStage('srt', 'done');
@@ -522,14 +530,9 @@ async function start() {
     failWith(code, error);
     cleanupAfterFailure();
   } finally {
-    if (ffmpeg && state.ffmpeg === ffmpeg && ffmpeg.loaded) {
-      await safeDelete(ffmpeg, inputName);
-      await safeDelete(ffmpeg, outputName);
-    }
     if (token === state.token) {
       state.busy = false;
       state.progressToken = null;
-      stopInferenceTimer();
       render();
       updateButtons();
     }
@@ -540,7 +543,6 @@ function failWith(code, error) {
   state.failed = true;
   state.result = null;
   hideProgress();
-  stopInferenceTimer();
   setFileStatus(
     t(
       'Распознавание не завершено. Можно повторить запуск.',
@@ -576,7 +578,8 @@ async function prepareAudio(file, token, inputName, outputName) {
     ['mp4', 'mov', 'webm'].includes(extension) &&
     Number.isFinite(knownDuration) &&
     knownDuration > 0 &&
-    !exceedsDurationLimit(knownDuration);
+    knownDuration <= NATIVE_MAX_SECONDS &&
+    file.size <= NATIVE_MAX_BYTES;
 
   if (nativeCandidate) {
     setStageDetail(
@@ -584,19 +587,17 @@ async function prepareAudio(file, token, inputName, outputName) {
       t('Декодируем звук в браузере…', 'Decoding audio in the browser…'),
     );
     try {
-      const native = await decodeAudioNatively(file);
+      const native = await decodeAudioNatively(file, {
+        maxDurationSeconds: NATIVE_MAX_SECONDS,
+      });
       if (token !== state.token) throw makeError('cancelled');
       return {
         samples: native.samples,
         duration: native.duration,
         source: 'native',
-        ffmpeg: null,
       };
-    } catch (error) {
+    } catch {
       if (token !== state.token) throw makeError('cancelled');
-      if (error instanceof NativeAudioError && error.code === 'too-long') {
-        throw makeError('too-long');
-      }
       // Any other native failure falls back to FFmpeg below.
     }
   }
@@ -624,40 +625,36 @@ async function prepareAudio(file, token, inputName, outputName) {
   }
   if (token !== state.token) throw makeError('cancelled');
 
-  setStageDetail('audio', t('Читаем видеофайл…', 'Reading the video file…'));
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  if (token !== state.token) throw makeError('cancelled');
+  let input = null;
+  try {
+    setStageDetail('audio', t('Открываем видеофайл…', 'Opening the video file…'));
+    input = await mountVideoInput(ffmpeg, file, inputName, `/video-${token}`).catch((error) => {
+      throw makeError('engine', error);
+    });
+    if (token !== state.token) throw makeError('cancelled');
 
-  await ffmpeg.writeFile(inputName, bytes);
-  if (token !== state.token) throw makeError('cancelled');
+    state.progressToken = token;
+    setProgress(null, t('Извлекаем звук…', 'Extracting audio…'));
+    const exitCode = await ffmpeg.exec(buildExtractArgs(input.path, outputName));
+    if (token !== state.token) throw makeError('cancelled');
+    if (exitCode !== 0) throw makeError(classifyExtractionFailure(state.logTail));
 
-  state.progressToken = token;
-  setProgress(0, t('Извлекаем звук… 0%', 'Extracting audio… 0%'));
-  const exitCode = await ffmpeg.exec(buildExtractArgs(inputName, outputName));
-  if (token !== state.token) throw makeError('cancelled');
-  if (exitCode !== 0) {
-    throw makeError(classifyExtractionFailure(state.logTail));
+    // The container may be longer than its audio track.
+    if (exceedsDurationLimit(state.inputDuration)) throw makeError('too-long');
+
+    const wav = await ffmpeg.readFile(outputName);
+    if (token !== state.token) throw makeError('cancelled');
+    const samples = parseMono16kWav(wav);
+    const duration = audioDurationSeconds(samples.length);
+    const durationError = validateAudioDuration(duration);
+    if (durationError) throw makeError(durationError);
+    return { samples, duration, source: 'ffmpeg' };
+  } finally {
+    if (state.ffmpeg === ffmpeg && ffmpeg.loaded) {
+      await safeDelete(ffmpeg, outputName);
+      await input?.close();
+    }
   }
-
-  // FFmpeg's input banner reports the container duration. This rejects a
-  // long video whose audio track is shorter than the video, even when the
-  // browser cannot preview the container.
-  if (exceedsDurationLimit(state.inputDuration)) {
-    throw makeError('too-long');
-  }
-
-  const wav = await ffmpeg.readFile(outputName);
-  if (token !== state.token) throw makeError('cancelled');
-  const samples = parseMono16kWav(wav);
-  const duration = audioDurationSeconds(samples.length);
-  const durationError = validateAudioDuration(duration);
-  if (durationError) throw makeError(durationError);
-
-  await safeDelete(ffmpeg, inputName);
-  await safeDelete(ffmpeg, outputName);
-  if (token !== state.token) throw makeError('cancelled');
-
-  return { samples, duration, source: 'ffmpeg', ffmpeg };
 }
 
 /**
@@ -675,7 +672,6 @@ const WORKER_IDLE_TIMEOUT_MS = 60000;
 
 function transcribeChunks(worker, samples, chunks, totalDuration, token) {
   const cues = [];
-  let elapsedMs = 0;
 
   return chunks
     .reduce(
@@ -691,14 +687,13 @@ function transcribeChunks(worker, samples, chunks, totalDuration, token) {
             total: chunks.length,
           });
           cues.push(...(Array.isArray(result.cues) ? result.cues : []));
-          elapsedMs += Math.max(0, Number(result.elapsedMs) || 0);
         }),
       Promise.resolve(),
     )
     .then(() => {
       const merged = mergeCues(cues, totalDuration);
       if (!merged.length) throw makeError('no-speech');
-      return { cues: merged, duration: totalDuration, elapsedMs };
+      return { cues: merged, duration: totalDuration };
     });
 }
 
@@ -743,26 +738,7 @@ function transcribeChunk(
       if (message.type === 'status') {
         if (message.stage === 'model') {
           setStage('model', 'active');
-          const file = shortModelName(message.file);
-          const percent = Math.round(Number(message.progress) || 0);
-          if (file) {
-            setStageDetail(
-              'model',
-              `${file}${percent ? ` · ${percent}%` : ''}`,
-            );
-            setProgress(
-              percent,
-              t(
-                `Загружаем модель: ${file} ${percent}%`,
-                `Loading model: ${file} ${percent}%`,
-              ),
-            );
-          } else {
-            setProgress(
-              null,
-              t('Загружаем модель…', 'Loading the model…'),
-            );
-          }
+          setProgress(null, t('Подготавливаем распознавание…', 'Preparing speech recognition…'));
         } else if (message.stage === 'speech') {
           setStage('model', 'done');
           setStage('speech', 'active');
@@ -770,8 +746,8 @@ function transcribeChunk(
           const label =
             total > 1
               ? t(
-                  `Фрагмент ${index + 1} из ${total} · ${elapsed} с`,
-                  `Window ${index + 1} of ${total} · ${elapsed} s`,
+                  `Распознанных частей: ${index} из ${total} · ${elapsed} с`,
+                  `Parts recognized: ${index} of ${total} · ${elapsed} s`,
                 )
               : t(
                   `Распознаём речь… ${elapsed} с`,
@@ -781,7 +757,6 @@ function transcribeChunk(
           const percent =
             total > 1 ? Math.round((index / total) * 100) : null;
           setProgress(percent, label);
-          updateJob(state.jobId, 0.35 + (index / total) * 0.55);
         }
         return;
       }
@@ -824,12 +799,6 @@ function transcribeChunk(
   });
 }
 
-function shortModelName(file) {
-  const name = String(file || '');
-  if (!name) return '';
-  return name.split('/').pop();
-}
-
 function onFfmpegLog(data) {
   const message =
     typeof data === 'string' ? data : String(data?.message || data || '');
@@ -843,17 +812,12 @@ function onFfmpegLog(data) {
 }
 
 function onFfmpegProgress(data) {
-  if (!state.busy || state.progressToken === null) return;
+  if (!state.busy || state.progressToken === null || !(state.inputDuration > 0)) return;
   const value = Number(data?.progress);
-  if (!Number.isFinite(value)) return;
-  const bounded = Math.min(1, Math.max(0, value));
-  if (bounded < state.lastProgress) return;
-  state.lastProgress = Math.max(state.lastProgress, bounded);
+  if (!Number.isFinite(value) || value > 1 || value < state.lastProgress) return;
+  state.lastProgress = value;
   const percent = Math.round(state.lastProgress * 100);
   setStageDetail('audio', t(`Извлечение звука · ${percent}%`, `Audio extraction · ${percent}%`));
-  // Audio extraction is roughly the first third of the job; recognition has no
-  // measurable percentage, so the badge stays indeterminate afterwards.
-  updateJob(state.jobId, state.lastProgress * 0.35);
   setProgress(
     percent,
     t(`Извлекаем звук… ${percent}%`, `Extracting audio… ${percent}%`),
@@ -873,7 +837,6 @@ function cancelActive({ silent = false, keepJob = false } = {}) {
   state.token += 1;
   state.busy = false;
   state.progressToken = null;
-  stopInferenceTimer();
   const pending = state.pendingWorker;
   state.pendingWorker = null;
   if (pending) {
@@ -886,7 +849,7 @@ function cancelActive({ silent = false, keepJob = false } = {}) {
   releaseFfmpeg();
   releaseWorker();
   hideProgress();
-  state.result = null;
+  state.result = state.current?.result || null;
   if (!silent) {
     resetStages();
     setSelectedFileStatus();
@@ -930,16 +893,26 @@ function releaseWorker() {
 
 function downloadResult() {
   const result = state.result;
-  if (!result || result.token !== state.token) return;
-  triggerDownload(result.blob, result.name);
+  if (!result?.bytes || state.queueRun) return;
+  const blob = new Blob([result.bytes], { type: 'application/x-subrip;charset=utf-8' });
+  triggerDownload(blob, result.name);
+}
+
+function downloadZip() {
+  const results = state.queue.filter((entry) => entry.status === 'done' && entry.result?.bytes).map((entry) => entry.result);
+  if (results.length < 2) return;
+  triggerDownload(new Blob([buildZip(results)], { type: 'application/zip' }), 'subtitles.zip');
 }
 
 function clearAll() {
+  stopQueue();
   cancelActive({ silent: true });
   releaseFfmpeg();
   releaseWorker();
   state.fileToken += 1;
   state.file = null;
+  state.current = null;
+  state.queue = [];
   state.meta = null;
   state.failed = false;
   state.result = null;
@@ -960,21 +933,91 @@ function clearAll() {
 
 function render() {
   renderFileCard();
+  renderQueue();
   renderStages();
   renderPreview();
   updateButtons();
 }
 
+function renderQueue() {
+  el.queue.hidden = state.queue.length < 2;
+  el.queueCount.textContent = state.queue.length > 0
+    ? t(`Видео в списке: ${state.queue.length} из ${MAX_QUEUE_FILES}`, `Videos in the list: ${state.queue.length} of ${MAX_QUEUE_FILES}`)
+    : '';
+  el.queue.replaceChildren();
+  const statuses = {
+    pending: t('В очереди', 'Queued'),
+    running: t('Распознаём', 'Transcribing'),
+    done: t('Готово', 'Ready'),
+    failed: t('Ошибка', 'Failed'),
+  };
+  for (const entry of state.queue) {
+    const row = document.createElement('li');
+    const select = document.createElement('button');
+    select.type = 'button';
+    select.className = 'queue-file';
+    select.disabled = Boolean(state.queueRun);
+    select.setAttribute('aria-pressed', String(state.current === entry));
+    const name = document.createElement('strong');
+    name.textContent = entry.file.name;
+    const status = document.createElement('span');
+    status.dataset.state = entry.status;
+    if (entry.status === 'running' && entry.progress !== null) {
+      status.textContent = `${statuses.running} · ${entry.progress}%`;
+    } else if (entry.status === 'done' && entry.result.language !== state.language) {
+      status.textContent = t('Предыдущий', 'Previous');
+    } else {
+      status.textContent = statuses[entry.status];
+    }
+    select.append(name, status);
+    select.addEventListener('click', () => {
+      if (entry !== state.current) {
+        selectEntry(entry);
+        el.queue.children[state.queue.indexOf(entry)]?.firstElementChild?.focus();
+      }
+    });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'queue-remove';
+    remove.disabled = Boolean(state.queueRun);
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', t(`Убрать ${entry.file.name}`, `Remove ${entry.file.name}`));
+    remove.addEventListener('click', () => {
+      const index = state.queue.indexOf(entry);
+      if (state.queue.length === 1) {
+        clearAll();
+        el.fileInput.focus();
+        return;
+      }
+      state.queue.splice(index, 1);
+      const neighbor = state.queue[Math.min(index, state.queue.length - 1)];
+      if (entry === state.current) selectEntry(neighbor);
+      else render();
+      el.queue.children[state.queue.indexOf(neighbor)]?.firstElementChild?.focus();
+    });
+    const action = state.queueRun && entry.status === 'done' && entry.result?.bytes ? document.createElement('button') : remove;
+    if (action !== remove) {
+      action.type = 'button';
+      action.className = 'queue-remove queue-download';
+      action.textContent = 'SRT';
+      action.setAttribute('aria-label', t(`Скачать SRT: ${entry.file.name}`, `Download SRT: ${entry.file.name}`));
+      action.addEventListener('click', () => {
+        const { bytes, name } = entry.result;
+        triggerDownload(new Blob([bytes], { type: 'application/x-subrip;charset=utf-8' }), name);
+      });
+    }
+    row.append(select, action);
+    el.queue.append(row);
+  }
+}
+
 function renderFileCard() {
   const file = state.file;
-  pageBody.dataset.hasFile = file ? 'true' : 'false';
+  showSelected(Boolean(file));
   el.selectedFile.hidden = !file;
-  el.dropTitle.textContent = file
-    ? t('Выбрать другой видеофайл', 'Choose another video file')
-    : t('Выбрать видеофайл', 'Choose a video file');
   el.dropSub.textContent = file
-    ? t('или перетащите новый файл сюда', 'or drop a new file here')
-    : t('или перетащите один файл сюда', 'or drop one file into this area');
+    ? t(`В очереди ${state.queue.length} из ${MAX_QUEUE_FILES}`, `${state.queue.length} of ${MAX_QUEUE_FILES} in queue`)
+    : t('или перетащите файлы сюда', 'or drop files here');
 
   if (!file) return;
 
@@ -990,7 +1033,7 @@ function renderFileCard() {
     parts.push(t('длительность проверим в FFmpeg', 'duration checked by FFmpeg'));
   }
   if (isKnownTooLong()) {
-    parts.push(t('длиннее 60 секунд', 'longer than 60 seconds'));
+    parts.push(t('длиннее 10 минут', 'longer than 10 minutes'));
   }
   el.selectedMeta.textContent = parts.join(' · ');
 }
@@ -1076,48 +1119,98 @@ function resetStages() {
 
 function renderPreview() {
   const result = state.result;
-  const cues = result?.cues || [];
   el.previewEmpty.hidden = Boolean(result);
   el.cueList.hidden = !result;
-  el.resultBadge.textContent = state.busy
-    ? t('Работаем', 'Working')
-    : result
-      ? t('Готово', 'Ready')
-      : t('Локально', 'Local');
+  renderResultInfo();
+  el.cueList.replaceChildren();
+  if (!result) return;
+  const rows = document.createDocumentFragment();
+  result.edits.forEach((draft, index) => {
+    const item = document.createElement('li');
+    item.className = 'cue';
+    const times = document.createElement('div');
+    times.className = 'cue__time';
+    const update = () => {
+      validateCueRow(item, draft, result.duration);
+      const cues = result.edits.map((edit) => readCueEdit(edit, result.duration));
+      if (cues.every(Boolean)) {
+        result.cues = cues.sort((first, second) => first.start - second.start);
+        result.bytes = encoder.encode(formatSrt(result.cues));
+      } else {
+        result.bytes = null;
+      }
+      renderResultInfo();
+      updateButtons();
+    };
+    const label = t(`Реплика ${index + 1}`, `Cue ${index + 1}`);
+    for (const [key, title] of [['start', t('Начало', 'Start')], ['end', t('Конец', 'End')]]) {
+      const field = document.createElement('label');
+      field.textContent = title;
+      const input = document.createElement('input');
+      input.value = draft[key];
+      input.setAttribute('aria-label', `${label} · ${title}`);
+      input.addEventListener('input', () => {
+        draft[key] = input.value;
+        update();
+      });
+      field.append(input);
+      times.append(field);
+    }
+    const input = document.createElement('textarea');
+    input.className = 'cue__text';
+    input.rows = 2;
+    input.value = draft.text;
+    input.setAttribute('aria-label', t(`${label} · текст`, `${label} · text`));
+    input.addEventListener('input', () => {
+      draft.text = input.value;
+      update();
+    });
+    item.append(times, input);
+    validateCueRow(item, draft, result.duration);
+    rows.append(item);
+  });
+  el.cueList.append(rows);
+}
 
+function validateCueRow(item, draft, duration) {
+  const valid = Boolean(readCueEdit(draft, duration));
+  item.classList.toggle('cue--invalid', !valid);
+  for (const field of item.querySelectorAll('input, textarea')) {
+    if (!valid) {
+      field.setAttribute('aria-invalid', 'true');
+      field.setAttribute('aria-describedby', 'cueError');
+    } else {
+      field.removeAttribute('aria-invalid');
+      field.removeAttribute('aria-describedby');
+    }
+  }
+}
+
+function renderResultInfo() {
+  const result = state.result;
+  el.resultBadge.textContent = state.busy ? t('Работаем', 'Working') : result
+    ? result.language === state.language ? t('Готово', 'Ready') : t('Предыдущий результат', 'Previous result')
+    : t('Локально', 'Local');
+  const cues = result?.cues || [];
+  el.cueError.hidden = !result || Boolean(result.bytes);
   el.outCues.textContent = result ? String(cues.length) : '—';
   el.outDuration.textContent = result ? formatDuration(result.duration) : '—';
   el.outLanguage.textContent = result
     ? languageName(result.language, IS_EN ? 'en' : 'ru')
     : '—';
-  el.outSize.textContent = result
-    ? formatFileSize(result.blob.size, IS_EN ? 'en' : 'ru')
+  el.outSize.textContent = result?.bytes
+    ? formatFileSize(result.bytes.byteLength, IS_EN ? 'en' : 'ru')
     : '—';
   el.resultFile.hidden = !result;
   el.resultName.textContent = result ? result.name : '';
   if (result) el.resultName.title = result.name;
   else el.resultName.removeAttribute('title');
-  el.resultMeta.textContent = result
+  el.resultMeta.textContent = result?.bytes
     ? t(
         `SRT · ${cues.length} реплик(и) · ${formatSrtTime(cues[0].start)} — ${formatSrtTime(cues.at(-1).end)}`,
         `SRT · ${cues.length} cue(s) · ${formatSrtTime(cues[0].start)} — ${formatSrtTime(cues.at(-1).end)}`,
       )
     : '';
-
-  el.cueList.replaceChildren();
-  if (!result) return;
-  for (const cue of cues) {
-    const item = document.createElement('li');
-    item.className = 'cue';
-    const time = document.createElement('span');
-    time.className = 'cue__time';
-    time.textContent = `${formatSrtTime(cue.start)} → ${formatSrtTime(cue.end)}`;
-    const text = document.createElement('p');
-    text.className = 'cue__text';
-    text.textContent = cue.text;
-    item.append(time, text);
-    el.cueList.append(item);
-  }
 }
 
 function updateButtons() {
@@ -1125,36 +1218,46 @@ function updateButtons() {
   const startWasFocused = active === el.startBtn;
   const cancelWasFocused = active === el.cancelBtn;
   const result = Boolean(state.result);
-  const tooLong = isKnownTooLong();
+  const running = Boolean(state.queueRun);
+  const pendingCount = state.queue.filter((entry) => entry.status === 'pending').length;
+  const readyCount = state.queue.filter((entry) => entry.status === 'done' && entry.result?.bytes).length;
 
   el.downloadBtn.hidden = !result;
-  el.downloadBtn.disabled = !result;
-  el.startBtn.hidden = state.busy;
-  el.cancelBtn.hidden = !state.busy;
-  el.startBtn.disabled = !state.file || state.busy || tooLong;
+  el.downloadBtn.disabled = running || !state.result?.bytes;
+  el.zipBtn.hidden = readyCount < 2;
+  el.zipBtn.disabled = el.zipBtn.hidden;
+  el.zipBtn.textContent = t(`Скачать готовые SRT в ZIP (${readyCount})`, `Download ready SRTs as ZIP (${readyCount})`);
+  el.startBtn.hidden = running;
+  el.cancelBtn.hidden = !running;
+  el.startBtn.disabled = !state.file || running;
   el.clearAll.disabled = !state.file && !state.busy && !state.result;
-  el.languageFieldset.disabled = state.busy;
+  el.languageFieldset.disabled = running;
+  el.fileInput.disabled = running;
 
   // Download is the primary action once a result exists; retry becomes a
   // secondary action in the same stack.
-  el.startBtn.classList.toggle('button--primary', !result);
-  el.startBtn.classList.toggle('button--ghost', result);
+  el.startBtn.classList.toggle('button--primary', !result || pendingCount > 0);
+  el.startBtn.classList.toggle('button--ghost', result && pendingCount === 0);
 
-  if (startWasFocused && state.busy) {
+  if (startWasFocused && running) {
     el.cancelBtn.focus();
-  } else if (cancelWasFocused && !state.busy) {
+  } else if (cancelWasFocused && !running) {
     // Only move focus when cancel owned it at the swap. A background finish
     // must not steal focus from wherever the user is working.
-    if (result) el.downloadBtn.focus();
+    if (!el.downloadBtn.disabled) el.downloadBtn.focus();
     else el.startBtn.focus();
   }
 
-  if (state.busy) return;
-  el.startLabel.textContent = state.result
+  if (running) return;
+  el.startLabel.textContent = pendingCount > 0 && state.queue.length > 1
+    ? t(`Создать субтитры (${pendingCount})`, `Create subtitles (${pendingCount})`)
+    : pendingCount === 1
+      ? t('Создать субтитры', 'Create subtitles')
+      : state.result
     ? t('Распознать снова', 'Transcribe again')
     : state.failed
       ? t('Повторить', 'Try again')
-      : t('Распознать речь в SRT', 'Transcribe speech to SRT');
+      : t('Создать субтитры', 'Create subtitles');
   el.startBtn.dataset.tip = el.startLabel.textContent;
   setIcon(el.startBtn, state.failed ? 'icon-rotate' : 'icon-play');
 }
@@ -1169,11 +1272,17 @@ function setProgress(value, text) {
   el.progressBar.style.width = indeterminate ? '100%' : `${percent}%`;
   el.progressPercent.textContent = indeterminate ? '' : `${percent}%`;
   el.progressText.textContent = text || '';
-  el.progressTrack.setAttribute(
-    'aria-valuenow',
-    indeterminate ? '0' : String(percent),
-  );
+  if (indeterminate) el.progressTrack.removeAttribute('aria-valuenow');
+  else el.progressTrack.setAttribute('aria-valuenow', String(percent));
   el.progressTrack.setAttribute('aria-valuetext', text || '');
+  if (state.current?.status === 'running') {
+    state.current.progress = indeterminate ? null : percent;
+    const currentStatus = el.queue.querySelector('[data-state="running"]');
+    if (currentStatus) {
+      const label = t('Распознаём', 'Transcribing');
+      currentStatus.textContent = indeterminate ? label : `${label} · ${percent}%`;
+    }
+  }
 }
 
 function hideProgress() {
@@ -1183,13 +1292,6 @@ function hideProgress() {
   el.progressPercent.textContent = '';
   el.progressText.textContent = '';
   el.progressTrack.setAttribute('aria-valuenow', '0');
-}
-
-function stopInferenceTimer() {
-  if (state.inferenceTimer) {
-    window.clearInterval(state.inferenceTimer);
-    state.inferenceTimer = 0;
-  }
 }
 
 function makeError(code, cause) {
@@ -1207,15 +1309,17 @@ function fileErrorMessage(code, file) {
     );
   }
   if (code === 'size') {
+    const limit = MAX_INPUT_BYTES / (1024 * 1024);
     return t(
-      `Файл больше 50 МиБ (${formatFileSize(file.size, 'ru')}). Выберите файл меньше лимита.`,
-      `The file is larger than 50 MiB (${formatFileSize(file.size, 'en')}). Choose a smaller file.`,
+      `Файл больше ${limit} МиБ (${formatFileSize(file.size, 'ru')}). Выберите файл меньше лимита.`,
+      `The file is larger than ${limit} MiB (${formatFileSize(file.size, 'en')}). Choose a smaller file.`,
     );
   }
   if (code === 'too-long') {
+    const limit = MAX_DURATION_SECONDS / 60;
     return t(
-      'Видео длиннее 60 секунд. Для этого инструмента нужен ролик до одной минуты.',
-      'The video is longer than 60 seconds. This tool accepts clips up to one minute.',
+      `Видео длиннее ${limit} минут. Выберите более короткий ролик.`,
+      `The video is longer than ${limit} minutes. Choose a shorter clip.`,
     );
   }
   return t(
@@ -1237,14 +1341,14 @@ function errorMessage(code, error) {
   }
   if (code === 'engine') {
     return t(
-      'Не удалось загрузить локальный FFmpeg.wasm. Проверьте, что файлы сайта доступны, и обновите страницу. Видео никуда не отправлялось.',
-      'The local FFmpeg.wasm could not be loaded. Check that the site files are reachable and reload the page. The video was never uploaded.',
+      'Не удалось загрузить компоненты для подготовки звука. Проверьте интернет-соединение и повторите попытку.',
+      'Audio preparation components could not load. Check your internet connection and try again.',
     );
   }
   if (code === 'model') {
     return t(
-      'Не удалось загрузить локальную модель Whisper. Проверьте папку vendor/whisper в dist и обновите страницу. Файл не отправлялся в сеть.',
-      'The local Whisper model could not be loaded. Check the vendor/whisper folder in dist and reload the page. The file was never uploaded.',
+      'Не удалось загрузить компоненты распознавания речи. Проверьте интернет-соединение и повторите попытку.',
+      'Speech recognition components could not load. Check your internet connection and try again.',
     );
   }
   if (code === 'memory') {

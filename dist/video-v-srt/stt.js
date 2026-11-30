@@ -6,11 +6,11 @@
  * writer, so a downloaded file is exactly what the preview showed.
  */
 
-/** One input file, checked against the File's byte size. */
-export const MAX_INPUT_BYTES = 50 * 1024 * 1024;
+import { parseTimestamp, SubtitleError } from '../shared/subtitles.js';
 
-/** The tool is intentionally limited to one minute of speech. */
-export const MAX_DURATION_SECONDS = 60;
+/** Limits per clip. Files in a queue are decoded one at a time. */
+export const MAX_INPUT_BYTES = 200 * 1024 * 1024;
+export const MAX_DURATION_SECONDS = 10 * 60;
 
 /** WAV sample rate required by Whisper. */
 export const SAMPLE_RATE = 16000;
@@ -735,6 +735,19 @@ export function formatSrt(cues) {
 
   // A trailing blank line keeps the last cue separated like every other one.
   return number ? `${lines.join('\n')}\n` : '';
+}
+
+export function readCueEdit(draft, duration) {
+  try {
+    const start = parseTimestamp(draft.start);
+    const end = parseTimestamp(draft.end);
+    const text = String(draft.text).trim();
+    if (!text || start >= end || end > Math.round(duration * 1000)) return null;
+    return { start: start / 1000, end: end / 1000, text };
+  } catch (error) {
+    if (error instanceof SubtitleError) return null;
+    throw error;
+  }
 }
 
 /**

@@ -23,6 +23,35 @@ test('all fourteen clean routes exist as static HTML', () => {
   }
 });
 
+test('tool forms expose the picker before revealing settings in both languages', () => {
+  const css = fs.readFileSync(`${DIST}/refresh.css`, 'utf8');
+  assert.match(css, /body:not\(\[data-has-file="true"\]\) \[data-file-ready\][^{]*\{\s*display: none/);
+  for (const { ru, en } of ROUTE_PAIRS.slice(1)) {
+    for (const route of [ru, en]) {
+      const page = readPage(route);
+      const picker = page.indexOf('id="fileInput"');
+      assert.ok(picker > 0 && page.indexOf('data-file-ready') > picker, route);
+      assert.match(page, /aria-labelledby="dropTitle"/, route);
+      assert.match(page, /<details class="guide" id="guide">/, route);
+    }
+  }
+});
+
+test('photo presets keep the original defaults while offering custom sizes', () => {
+  for (const route of ['/szhat-foto/', '/en/batch-image-compressor/']) {
+    const page = readPage(route);
+    assert.match(page, /id="limitMb"[^>]*value="1"/);
+    assert.match(page, /data-photo-preset="1" aria-pressed="true"/);
+    assert.match(page, /id="compressionAdvanced"/);
+    assert.match(page, /id="compressBtn"/);
+  }
+  for (const route of ['/foto-v-pdf/', '/en/photos-to-pdf/']) {
+    const page = readPage(route);
+    assert.match(page, /name="weightMode" value="preset" checked/);
+    assert.match(page, /name="weightMode" value="limit"/);
+  }
+});
+
 test('both catalogs link to all six same-language tools', () => {
   const ru = readPage('/');
   const en = readPage('/en/');

@@ -6,16 +6,16 @@
     <title>Photos to PDF: combine JPG into one file — miniServices</title>
     <meta
       name="description"
-      content="Combine up to 20 JPG or PNG photos into one PDF: reorder and rotate pages, choose A4 or US Letter and a file size limit. Everything runs in your browser."
+      content="Combine up to 50 JPG, PNG or WebP photos into one PDF: reorder and rotate pages, choose A4, A3 or US Letter and a file size limit. Everything runs in your browser."
     >
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="miniServices">
     <meta property="og:locale" content="en_US">
     <meta property="og:title" content="Photos to PDF: combine JPG into one file — miniServices">
-    <meta property="og:description" content="Combine up to 20 JPG or PNG photos into one PDF: reorder and rotate pages, choose A4 or US Letter and a file size limit. Everything runs in your browser.">
+    <meta property="og:description" content="Combine up to 50 JPG, PNG or WebP photos into one PDF: reorder and rotate pages, choose A4, A3 or US Letter and a file size limit. Everything runs in your browser.">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Photos to PDF: combine JPG into one file — miniServices">
-    <meta name="twitter:description" content="Combine up to 20 JPG or PNG photos into one PDF: reorder and rotate pages, choose A4 or US Letter and a file size limit. Everything runs in your browser.">
+    <meta name="twitter:description" content="Combine up to 50 JPG, PNG or WebP photos into one PDF: reorder and rotate pages, choose A4, A3 or US Letter and a file size limit. Everything runs in your browser.">
     <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../../pechat-na-a4/style.css">
@@ -66,7 +66,7 @@
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
           <h1 id="tool-title">Photos to PDF</h1>
-          <p class="tool-hero__lead">Combine up to 20 photos into one PDF and set a file size limit if needed.</p>
+          <p class="tool-hero__lead">Combine your photos into one PDF.</p>
         </div>
       </section>
 
@@ -112,7 +112,7 @@
                 class="sr-only"
                 id="fileInput"
                 type="file"
-                accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                 multiple
                 aria-labelledby="dropTitle"
                 aria-describedby="fileHelp"
@@ -120,19 +120,17 @@
               <span class="dropzone__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
               </span>
-              <span class="dropzone__title" id="dropTitle">Choose JPG or PNG files</span>
+              <span class="dropzone__title" id="dropTitle" data-ready-label="Add photos">Choose photos</span>
               <span class="dropzone__sub" id="dropSub">or drop several files into this area</span>
 
             </label>
-              <span class="dropzone__hint" id="fileHelp">
-                Up to 20 files · JPG, JPEG or PNG · up to 25 MB and 40 MP each · files are never uploaded
-              </span>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>JPG, PNG or WebP. Up to 50 photos, each up to 25 MiB and 40 MP.</span><span class="file-privacy">Files stay on your device.</span></span>
               </div>
 
             <div class="inline-actions">
               <button class="button button--ghost button--small" id="exampleBtn" type="button" data-tip="Try the example" aria-label="Try the example">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-picture"></use></svg>
-              <span>Example</span></button>
+              <span>Try an example</span></button>
               <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Clear" aria-label="Clear">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg>
               </button>
@@ -141,36 +139,14 @@
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
 
-            <div class="mobile-primary" id="mobilePrimary">
-              <button class="button button--primary download-button" id="mobileDownloadBtn" type="button" disabled>
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg>
-                <span id="mobileDownloadLabel">Create PDF</span>
-              </button>
-              <p class="status mobile-primary__status" id="mobilePdfStatus" role="status" aria-live="polite"></p>
-            </div>
             <a class="download-jump" href="#result-title"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg><span class="download-jump__label">View result</span></a>
             <div class="queue" id="queue" aria-live="polite"></div>
           </div>
 
-          <div class="controls__section">
+          <div class="controls__section" data-file-ready>
             <div class="section-head">
               <h3>PDF settings</h3>
             </div>
-
-            <fieldset class="field field--fieldset" id="fieldPaper">
-              <legend>Paper</legend>
-              <div class="segmented">
-                <label>
-                  <input type="radio" name="paper" value="a4" checked>
-                  <span>A4</span>
-                </label>
-                <label>
-                  <input type="radio" name="paper" value="letter">
-                  <span>US Letter</span>
-                </label>
-              </div>
-              <p class="help">The page follows the photo's proportions; margins are 10 mm.</p>
-            </fieldset>
 
             <fieldset class="field field--fieldset" id="fieldWeight">
               <legend>PDF size limit</legend>
@@ -180,11 +156,15 @@
                   <span>No limit</span>
                 </label>
                 <label>
-                  <input type="radio" name="weightMode" value="limit" checked>
-                  <span>Limit</span>
+                  <input type="radio" name="weightMode" value="preset" checked>
+                  <span>Up to 2 MB</span>
+                </label>
+                <label>
+                  <input type="radio" name="weightMode" value="limit">
+                  <span>Custom</span>
                 </label>
               </div>
-              <div class="inline-field" id="limitWrap" style="margin-top:10px">
+              <div class="inline-field" id="limitWrap" hidden style="margin-top:10px">
                 <input
                   id="weightLimit"
                   type="text"
@@ -204,10 +184,40 @@
               <p class="field-error" id="weightError" hidden></p>
             </fieldset>
 
+            <details class="advanced">
+              <summary><span>Advanced settings</span><span class="advanced__value" id="photoPaperSummary">A4</span></summary>
+              <div class="advanced__body">
+                <fieldset class="field field--fieldset" id="fieldPaper">
+                  <legend>Paper</legend>
+                  <div class="segmented">
+                    <label>
+                      <input type="radio" name="paper" value="a4" checked>
+                      <span>A4</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="paper" value="a3">
+                      <span>A3</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="paper" value="letter">
+                      <span>US Letter</span>
+                    </label>
+                  </div>
+                  <p class="help">The page follows the photo's proportions; margins are 10 mm.</p>
+                </fieldset>
             <p class="notice">
               Drag a card by ⠿ or use the up and down buttons to change the
               order. Rotating affects only that page in the PDF.
             </p>
+              </div>
+            </details>
+            <div class="mobile-primary" id="mobilePrimary">
+              <button class="button button--primary download-button" id="mobileDownloadBtn" type="button" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg>
+                <span id="mobileDownloadLabel">Create PDF</span>
+              </button>
+              <p class="status mobile-primary__status" id="mobilePdfStatus" role="status" aria-live="polite"></p>
+            </div>
           </div>
         </section>
 
@@ -227,7 +237,7 @@
               <div class="stat">
                 <span>Paper</span>
                 <strong id="formatOut">—</strong>
-                <small id="formatSub">A4 or US Letter</small>
+                <small id="formatSub">A4, A3 or US Letter</small>
               </div>
               <div class="stat">
                 <span>PDF size</span>
@@ -253,7 +263,7 @@
             <div id="resultEmpty" class="result-empty" style="margin-top:14px">
               <strong>Your PDF pages will appear here</strong>
               <p>
-                Choose JPG or PNG files or open the example. Thumbnails show the
+                Choose JPG, PNG or WebP files or open the example. Thumbnails show the
                 final order, orientation and the actual file size.
               </p>
             </div>
@@ -300,7 +310,7 @@
             <span class="guide-card__num" aria-hidden="true">01</span>
             <h3>Choose and arrange</h3>
             <p>
-              Add up to 20 files. Drag a card by ⠿ or use the arrows to set the
+              Add up to 50 files. Drag a card by ⠿ or use the arrows to set the
               order, and the rotate button to turn a page by 90°. Remove any
               extra frames.
             </p>

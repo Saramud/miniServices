@@ -6,16 +6,16 @@
     <title>Распечатать изображение на A4 по частям — miniServices</title>
     <meta
       name="description"
-      content="Разбейте большое JPG или PNG на листы A4 в реальном размере: ширина в сантиметрах, поля, нахлёст, PDF с метками обрезки, схемой сборки и квадратом 50 мм."
+      content="Разбейте большое JPG, PNG или WebP на листы A4 в реальном размере: ширина в сантиметрах, поля, нахлёст, PDF с метками обрезки, схемой сборки и квадратом 50 мм."
     >
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="miniServices">
     <meta property="og:locale" content="ru_RU">
     <meta property="og:title" content="Распечатать изображение на A4 по частям — miniServices">
-    <meta property="og:description" content="Разбейте большое JPG или PNG на листы A4 в реальном размере: ширина в сантиметрах, поля, нахлёст, PDF с метками обрезки, схемой сборки и квадратом 50 мм.">
+    <meta property="og:description" content="Разбейте большое JPG, PNG или WebP на листы A4 в реальном размере: ширина в сантиметрах, поля, нахлёст, PDF с метками обрезки, схемой сборки и квадратом 50 мм.">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Распечатать изображение на A4 по частям — miniServices">
-    <meta name="twitter:description" content="Разбейте большое JPG или PNG на листы A4 в реальном размере: ширина в сантиметрах, поля, нахлёст, PDF с метками обрезки, схемой сборки и квадратом 50 мм.">
+    <meta name="twitter:description" content="Разбейте большое JPG, PNG или WebP на листы A4 в реальном размере: ширина в сантиметрах, поля, нахлёст, PDF с метками обрезки, схемой сборки и квадратом 50 мм.">
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../styles.css">
     <link rel="stylesheet" href="./style.css">
@@ -64,8 +64,8 @@
     <main id="main" class="container tool-main">
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
-          <h1 id="tool-title">Распечатать большое изображение на A4</h1>
-          <p class="tool-hero__lead">Задайте ширину постера и скачайте PDF для печати на нескольких листах A4 или US Letter.</p>
+          <h1 id="tool-title">Распечатать большой плакат</h1>
+          <p class="tool-hero__lead">Разбейте изображение на листы и скачайте PDF для печати.</p>
         </div>
       </section>
 
@@ -110,20 +110,18 @@
                 class="sr-only"
                 id="fileInput"
                 type="file"
-                accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                 aria-labelledby="dropTitle"
                 aria-describedby="fileHelp"
               >
               <span class="dropzone__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
               </span>
-              <span class="dropzone__title" id="dropTitle">Выбрать JPG или PNG</span>
+              <span class="dropzone__title" id="dropTitle" data-ready-label="Заменить изображение">Выбрать изображение</span>
               <span class="dropzone__sub" id="dropSub">или перетащите файл в эту область</span>
 
             </label>
-              <span class="dropzone__hint" id="fileHelp">
-                JPG, JPEG или PNG · до 25 МБ · до 40 Мп · пропорции сохраняются · файлы не загружаются на сервер
-              </span>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>JPG, PNG или WebP. До 25 МиБ и 40 Мп.</span><span class="file-privacy">Файлы остаются на вашем устройстве.</span></span>
               </div>
 
             <div class="image-info" id="imageInfo" hidden>
@@ -140,56 +138,17 @@
             <div class="inline-actions">
               <button class="button button--ghost button--small" id="exampleBtn" type="button" data-tip="Попробовать на примере" aria-label="Попробовать на примере">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-picture"></use></svg>
-              <span>Пример</span></button>
+              <span>Попробовать на примере</span></button>
             </div>
 
-            <div class="mobile-primary" id="mobilePrimary">
-              <button class="button button--primary download-button" id="mobileDownloadBtn" type="button" disabled>
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg>
-                <span id="mobileDownloadLabel">Скачать PDF</span>
-              </button>
-              <p class="status mobile-primary__status" id="mobilePdfStatus" role="status" aria-live="polite"></p>
-            </div>
 
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <p class="error-text" id="fileError" role="alert" hidden></p>
           </div>
 
-          <div class="controls__section">
+          <div class="controls__section" data-file-ready>
             <div class="section-head">
               <h3>Размер и листы</h3>
-            </div>
-
-            <div class="field-row field-row--settings">
-              <fieldset class="field field--fieldset" id="fieldPaper">
-                <legend>Бумага</legend>
-                <div class="segmented">
-                  <label>
-                    <input type="radio" name="paper" value="a4" checked>
-                    <span>A4</span>
-                  </label>
-                  <label>
-                    <input type="radio" name="paper" value="letter">
-                    <span>US Letter</span>
-                  </label>
-                </div>
-                <p class="field-error" id="paperError" hidden></p>
-              </fieldset>
-
-              <fieldset class="field field--fieldset" id="fieldUnit">
-                <legend>Единицы</legend>
-                <div class="segmented">
-                  <label>
-                    <input type="radio" name="unit" value="cm" checked>
-                    <span>См</span>
-                  </label>
-                  <label>
-                    <input type="radio" name="unit" value="in">
-                    <span>Дюймы</span>
-                  </label>
-                </div>
-                <p class="field-error" id="unitError" hidden></p>
-              </fieldset>
             </div>
 
             <div class="field" id="fieldWidth">
@@ -215,6 +174,26 @@
               </p>
               <p class="field-error" id="widthError" hidden></p>
             </div>
+
+            <fieldset class="field field--fieldset" id="fieldPaper">
+              <legend>Бумага</legend>
+              <div class="segmented">
+                <label>
+                  <input type="radio" name="paper" value="a4" checked>
+                  <span>A4</span>
+                </label>
+                <label>
+                  <input type="radio" name="paper" value="a3">
+                  <span>A3</span>
+                </label>
+                <label>
+                  <input type="radio" name="paper" value="letter">
+                  <span>US Letter</span>
+                </label>
+              </div>
+              <p class="field-error" id="paperError" hidden></p>
+            </fieldset>
+
 
             <fieldset class="field field--fieldset" id="fieldOrientation" aria-describedby="orientationError">
               <legend id="orientationLegend">Ориентация: A4</legend>
@@ -247,6 +226,20 @@
                 <span class="advanced__value" id="advancedSummary"></span>
               </summary>
               <div class="advanced__body">
+                <fieldset class="field field--fieldset" id="fieldUnit">
+                  <legend>Единицы</legend>
+                  <div class="segmented">
+                    <label>
+                      <input type="radio" name="unit" value="cm" checked>
+                      <span>См</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="unit" value="in">
+                      <span>Дюймы</span>
+                    </label>
+                  </div>
+                  <p class="field-error" id="unitError" hidden></p>
+                </fieldset>
                 <div class="field-row">
                   <div class="field" id="fieldMargin">
                     <label for="marginMm" id="marginLabel">Поля страницы, мм</label>
@@ -295,6 +288,13 @@
                 </p>
               </div>
             </details>
+            <div class="mobile-primary" id="mobilePrimary">
+              <button class="button button--primary download-button" id="mobileDownloadBtn" type="button" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg>
+                <span id="mobileDownloadLabel">Скачать PDF</span>
+              </button>
+              <p class="status mobile-primary__status" id="mobilePdfStatus" role="status" aria-live="polite"></p>
+            </div>
           </div>
           <div class="poster-download-link">
             <a href="#poster-download">К скачиванию PDF <span aria-hidden="true">↓</span></a>
@@ -319,7 +319,7 @@
                 <div class="preview-empty__art" aria-hidden="true"></div>
                 <h3>Здесь появится схема</h3>
                 <p>
-                  Выберите JPG или PNG либо откройте пример — покажем
+                  Выберите JPG, PNG или WebP либо откройте пример — покажем
                   физический размер, листы и места стыков.
                 </p>
               </div>

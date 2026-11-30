@@ -66,8 +66,8 @@
     <main id="main" class="container tool-main">
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
-          <h1 id="tool-title">Синхронизация субтитров</h1>
-          <p class="tool-hero__lead">Сдвиньте реплики SRT или VTT или исправьте постепенное отставание по двум точкам.</p>
+          <h1 id="tool-title">Исправить время субтитров</h1>
+          <p class="tool-hero__lead">Сделайте так, чтобы субтитры появлялись вовремя.</p>
         </div>
       </section>
 
@@ -119,51 +119,43 @@
               <span class="dropzone__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
               </span>
-              <span class="dropzone__title" id="dropTitle">Выбрать SRT или VTT</span>
+              <span class="dropzone__title" id="dropTitle" data-ready-label="Заменить субтитры">Выбрать субтитры</span>
               <span class="dropzone__sub" id="dropSub">или перетащите файл в эту область</span>
 
             </label>
-              <span class="dropzone__hint" id="fileHelp">
-                UTF-8 с BOM или без · LF и CRLF · реплики сохраняются · файлы не загружаются на сервер
-              </span>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>Файлы SRT или VTT.</span><span class="file-privacy">Файлы остаются на вашем устройстве.</span></span>
               </div>
 
             <div class="inline-actions">
               <button class="button button--ghost button--small" id="exampleBtn" type="button" data-tip="Попробовать на примере" aria-label="Попробовать на примере">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-picture"></use></svg>
-              <span>Пример</span></button>
+              <span>Попробовать на примере</span></button>
               <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Очистить" aria-label="Очистить">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-trash"></use></svg>
               </button>
             </div>
 
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
+            <p class="selected-subtitle" data-file-ready><strong id="selectedSubtitleName"></strong><span id="selectedSubtitleMeta"></span></p>
             <p class="error-text" id="fileError" role="alert" hidden></p>
             <a class="download-jump" href="#result-title"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg><span class="download-jump__label">К результату</span></a>
           </div>
 
-          <div class="controls__section">
+          <div class="controls__section" data-file-ready>
             <div class="section-head">
               <h3>Режим выравнивания</h3>
             </div>
 
-            <fieldset class="field field--fieldset" id="fieldMode">
-              <legend>Что нужно исправить</legend>
-              <div class="segmented">
-                <label>
-                  <input type="radio" name="mode" value="shift" id="modeShift" checked>
-                  <span>Сдвиг всех реплик</span>
-                </label>
-                <label>
-                  <input type="radio" name="mode" value="twoPoint" id="modeTwoPoint">
-                  <span>Две точки</span>
-                </label>
-              </div>
-            </fieldset>
-
             <div class="mode-panel" id="shiftWrap">
+              <fieldset class="field field--fieldset">
+                <legend>Когда показывать субтитры</legend>
+                <div class="segmented">
+                  <label><input type="radio" name="shiftDirection" value="earlier"><span>Показывать раньше</span></label>
+                  <label><input type="radio" name="shiftDirection" value="later" checked><span>Показывать позже</span></label>
+                </div>
+              </fieldset>
               <div class="field" id="fieldShift">
-                <label for="shiftSeconds">Сдвинуть на, секунд</label>
+                <label for="shiftSeconds">На сколько секунд</label>
                 <input
                   id="shiftSeconds"
                   type="text"
@@ -173,69 +165,74 @@
                   value="0"
                   aria-describedby="shiftHelp shiftError"
                 >
-                <p class="help" id="shiftHelp">
-                  Положительное значение сдвигает позже, отрицательное — раньше.
-                  Например, −1,5 или 2.
-                </p>
+                <p class="help" id="shiftHelp">Введите число без знака, например 1,5.</p>
                 <p class="field-error" id="shiftError" hidden></p>
               </div>
             </div>
 
-            <div class="mode-panel" id="twoPointWrap" hidden>
-              <p class="help" style="margin-top:0">
-                Выберите две разные реплики в хронологическом порядке и введите
-                правильное время их начала. Приложение применит одну линейную
-                формулу ко всем началам и концам.
-              </p>
-              <div class="two-point">
-                <div class="anchor-card">
-                  <h4>Первая точка</h4>
-                  <label for="anchorA">Реплика</label>
-                  <select id="anchorA"></select>
-                  <label for="targetA">Правильное начало</label>
-                  <input
-                    id="targetA"
-                    type="text"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    spellcheck="false"
-                    placeholder="00:00:00.000"
-                    aria-describedby="anchorError"
-                  >
+            <details class="advanced" id="timingAdvanced">
+              <summary><span>Отставание меняется</span></summary>
+              <div class="mode-panel" id="twoPointWrap" hidden>
+                <p class="help" style="margin-top:0">
+                  Выберите две разные реплики в хронологическом порядке и введите
+                  правильное время их начала. Приложение применит одну линейную
+                  формулу ко всем началам и концам.
+                </p>
+                <div class="two-point">
+                  <div class="anchor-card">
+                    <h4>Первая точка</h4>
+                    <label for="anchorA">Реплика</label>
+                    <select id="anchorA"></select>
+                    <label for="targetA">Правильное начало</label>
+                    <input
+                      id="targetA"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      spellcheck="false"
+                      placeholder="00:00:00.000"
+                      aria-describedby="anchorError"
+                    >
+                  </div>
+                  <div class="anchor-card">
+                    <h4>Вторая точка</h4>
+                    <label for="anchorB">Реплика</label>
+                    <select id="anchorB"></select>
+                    <label for="targetB">Правильное начало</label>
+                    <input
+                      id="targetB"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      spellcheck="false"
+                      placeholder="00:00:10.000"
+                      aria-describedby="anchorError"
+                    >
+                  </div>
                 </div>
-                <div class="anchor-card">
-                  <h4>Вторая точка</h4>
-                  <label for="anchorB">Реплика</label>
-                  <select id="anchorB"></select>
-                  <label for="targetB">Правильное начало</label>
-                  <input
-                    id="targetB"
-                    type="text"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    spellcheck="false"
-                    placeholder="00:00:10.000"
-                    aria-describedby="anchorError"
-                  >
-                </div>
+                <p class="field-error" id="anchorError" hidden></p>
               </div>
-              <p class="field-error" id="anchorError" hidden></p>
-            </div>
+            </details>
 
-            <fieldset class="field field--fieldset" id="fieldExport">
-              <legend>Формат экспорта</legend>
-              <div class="segmented">
-                <label>
-                  <input type="radio" name="exportFormat" value="srt" checked>
-                  <span>SRT</span>
-                </label>
-                <label>
-                  <input type="radio" name="exportFormat" value="vtt">
-                  <span>VTT</span>
-                </label>
+            <details class="advanced">
+              <summary><span>Формат скачивания</span><span class="advanced__value" id="syncFormatSummary">SRT</span></summary>
+              <div class="advanced__body">
+                <fieldset class="field field--fieldset" id="fieldExport">
+                  <legend>Сохранить как</legend>
+                  <div class="segmented">
+                    <label>
+                      <input type="radio" name="exportFormat" value="srt" checked>
+                      <span>SRT</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="exportFormat" value="vtt">
+                      <span>VTT</span>
+                    </label>
+                  </div>
+                </fieldset>
               </div>
-              <p class="notice" id="formatNote"></p>
-            </fieldset>
+            </details>
+            <p class="notice" id="formatNote"></p>
           </div>
         </section>
 
@@ -291,7 +288,11 @@
                 <tbody id="tableBody" role="rowgroup"></tbody>
               </table>
             </div>
-            <p class="table-note" id="tableNote" hidden></p>
+            <div class="subtitle-pagination" id="tableNote" hidden>
+              <span id="tableRange" aria-live="polite"></span>
+              <button class="button button--ghost" id="tablePrevious" type="button">Назад</button>
+              <button class="button button--ghost" id="tableNext" type="button">Далее</button>
+            </div>
           </div>
         </section>
       </div>
@@ -339,7 +340,7 @@
             <span class="guide-card__num" aria-hidden="true">01</span>
             <h3>Загрузите файл</h3>
             <p>
-              Поддерживаются SRT и VTT в UTF-8, с BOM или без, с переводами
+              Поддерживаются SRT и VTT в UTF-8, UTF-16 с BOM или Windows-1251, с переводами
               строк LF и CRLF. Многострочный текст и кириллица сохраняются.
             </p>
           </article>

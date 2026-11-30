@@ -22,11 +22,14 @@ function makeCrcTable() {
 }
 
 export function crc32(bytes) {
-  let crc = 0xffffffff;
+  return (updateCrc(0xffffffff, bytes) ^ 0xffffffff) >>> 0;
+}
+
+function updateCrc(crc, bytes) {
   for (let i = 0; i < bytes.length; i += 1) {
     crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
   }
-  return (crc ^ 0xffffffff) >>> 0;
+  return crc;
 }
 
 export function normalizeZipName(name) {
@@ -78,58 +81,54 @@ function dosDateTime(date = new Date()) {
   return { time, day };
 }
 
-function u16(value) {
-  return [value & 0xff, (value >>> 8) & 0xff];
-}
-
-function u32(value) {
-  return [
-    value & 0xff,
-    (value >>> 8) & 0xff,
-    (value >>> 16) & 0xff,
-    (value >>> 24) & 0xff,
-  ];
-}
-
-class ByteSink {
-  #chunks = [];
-  length = 0;
-
-  push(bytes) {
-    const chunk = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-    this.#chunks.push(chunk);
-    this.length += chunk.length;
-  }
-
-  toUint8Array() {
-    const out = new Uint8Array(this.length);
-    let offset = 0;
-    for (const chunk of this.#chunks) {
-      out.set(chunk, offset);
-      offset += chunk.length;
-    }
-    return out;
-  }
-}
-
 /**
  * @param {{name: string, bytes: Uint8Array|ArrayBuffer, date?: Date}[]} entries
  */
 export function buildZip(entries) {
-  const sink = new ByteSink();
+  const { parts, size } = zipParts((entries || []).map((entry) => {
+    const data = entry.bytes instanceof Uint8Array ? entry.bytes : new Uint8Array(entry.bytes);
+    return { ...entry, data, size: data.length, crc: crc32(data) };
+  }));
+  const output = new Uint8Array(size);
+  let offset = 0;
+  for (const part of parts) {
+    output.set(part, offset);
+    offset += part.length;
+  }
+  return output;
+}
+
+/** Assemble a stored archive from existing blobs without gathering their bytes in memory. */
+export async function buildBlobZip(entries) {
+  const files = [];
+  for (const { name, blob, date } of entries) {
+    const reader = blob.stream().getReader();
+    let crc = 0xffffffff;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        crc = updateCrc(crc, value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    files.push({ name, date, data: blob, size: blob.size, crc: (crc ^ 0xffffffff) >>> 0 });
+  }
+  return new Blob(zipParts(files).parts, { type: 'application/zip' });
+}
+
+function zipParts(entries) {
+  const parts = [];
   const central = [];
   const usedNames = new Set();
   const now = new Date();
   let offset = 0;
 
-  for (const entry of entries || []) {
+  for (const entry of entries) {
+    const { data, size, crc } = entry;
     const name = uniqueZipName(entry.name, usedNames);
     const nameBytes = encoder.encode(name);
-    const data =
-      entry.bytes instanceof Uint8Array
-        ? entry.bytes
-        : new Uint8Array(entry.bytes);
-    const crc = crc32(data);
     const { time, day } = dosDateTime(entry.date || now);
 
     const localOffset = offset;
@@ -142,17 +141,16 @@ export function buildZip(entries) {
     view.setUint16(10, time, true);
     view.setUint16(12, day, true);
     view.setUint32(14, crc, true);
-    view.setUint32(18, data.length, true);
-    view.setUint32(22, data.length, true);
+    view.setUint32(18, size, true);
+    view.setUint32(22, size, true);
     view.setUint16(26, nameBytes.length, true);
     view.setUint16(28, 0, true);
     local.set(nameBytes, 30);
 
-    sink.push(local);
-    sink.push(data);
-    offset += local.length + data.length;
+    parts.push(local, data);
+    offset += local.length + size;
 
-    central.push({ nameBytes, crc, size: data.length, localOffset, time, day });
+    central.push({ nameBytes, crc, size, localOffset, time, day });
   }
 
   const centralOffset = offset;
@@ -178,7 +176,7 @@ export function buildZip(entries) {
     view.setUint32(42, item.localOffset, true);
     record.set(item.nameBytes, 46);
 
-    sink.push(record);
+    parts.push(record);
     offset += record.length;
   }
 
@@ -193,7 +191,6 @@ export function buildZip(entries) {
   endView.setUint32(12, centralSize, true);
   endView.setUint32(16, centralOffset, true);
   endView.setUint16(20, 0, true);
-  sink.push(end);
-
-  return sink.toUint8Array();
+  parts.push(end);
+  return { parts, size: offset + end.length };
 }

@@ -1,9 +1,11 @@
 import { initLanguage } from '../shared/lang.js';
 import { makeIcon, setIcon } from '../shared/icons.js';
 import { initMirrorAction } from '../shared/mobile-action.js';
+import { PAPER_NAMES } from '../pechat-na-a4/lib/layout.js';
 import {
   MAX_FILE_BYTES,
   MAX_FILES,
+  MAX_IMAGE_PIXELS,
   ImageToolError,
   closeSource,
   decodeImageBlob,
@@ -35,6 +37,7 @@ import {
   finishJob,
 } from '../shared/jobs.js';
 import { isActiveView } from '../shared/nav-guard.js';
+import { bindAdvancedSettings, bindFilePicker } from '../shared/tool-ui.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -42,6 +45,8 @@ const IS_EN = String(document.documentElement.lang || 'ru')
   .toLowerCase()
   .startsWith('en');
 const t = (ru, en) => (IS_EN ? en : ru);
+const MAX_PDF_LIMIT_MB = 100;
+const PRESET_PDF_LIMIT_MB = 2;
 
 // Set while the document is unloading, so a cancelled build is recorded as
 // "interrupted" instead of a real failure.
@@ -68,6 +73,7 @@ const el = {
   fileErrors: $('fileErrors'),
   queue: $('queue'),
   weightLimit: $('weightLimit'),
+  paperSummary: $('photoPaperSummary'),
   limitWrap: $('limitWrap'),
   weightError: $('weightError'),
   resultBadge: $('resultBadge'),
@@ -116,29 +122,29 @@ const state = {
   reserved: 0,
   dragId: null,
   dropTarget: null,
-  jobProgress: 0,
   queueSaveTimer: 0,
   jobId: '',
 };
+
+const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
+  limits: t(
+    `JPG, PNG или WebP. До ${MAX_FILES} фото, каждое до ${MAX_FILE_BYTES / 1024 ** 2} МиБ и ${MAX_IMAGE_PIXELS / 1e6} Мп.`,
+    `JPG, PNG or WebP. Up to ${MAX_FILES} photos, each up to ${MAX_FILE_BYTES / 1024 ** 2} MiB and ${MAX_IMAGE_PIXELS / 1e6} MP.`,
+  ),
+});
 
 init();
 
 function init() {
   initLanguage();
-  el.fileInput.addEventListener('change', (event) => {
-    const files = Array.from(event.target.files || []);
-    event.target.value = '';
-    if (files.length) addFiles(files);
-  });
+  bindAdvancedSettings(pageBody);
   el.exampleBtn.addEventListener('click', loadExample);
-  el.clearAll.addEventListener('click', clearAll);
+  el.clearAll.addEventListener('click', () => {
+    clearAll();
+    el.fileInput.focus();
+  });
   el.downloadBtn.addEventListener('click', handleDownload);
 
-  el.dropzone.addEventListener('dragenter', onDragEnter);
-  el.dropzone.addEventListener('dragover', onDragEnter);
-  el.dropzone.addEventListener('dragleave', onDragLeave);
-  el.dropzone.addEventListener('dragend', onDragLeave);
-  el.dropzone.addEventListener('drop', onDrop);
 
   document.querySelectorAll('input[name="weightMode"]').forEach((input) => {
     input.addEventListener('change', () => {
@@ -158,7 +164,7 @@ function init() {
   el.queue.addEventListener('drop', onQueueDrop);
   el.queue.addEventListener('dragend', onQueueDragEnd);
 
-  document.querySelector('input[name="weightMode"][value="limit"]').checked = true;
+  document.querySelector('input[name="weightMode"][value="preset"]').checked = true;
   updateLimitVisibility();
   render();
   clearPdfError();
@@ -185,7 +191,7 @@ async function restoreInterruptedJob() {
     const blob = record.blob instanceof Blob ? record.blob : null;
     if (!blob) continue;
     try {
-      const decoded = await decodeImageBlob(blob);
+      const decoded = await decodeImageBlob(blob, { allowWebp: true });
       let thumb = '';
       try {
         thumb = makeThumbnail(decoded.source, decoded.widthPx, decoded.heightPx);
@@ -228,33 +234,12 @@ async function restoreInterruptedJob() {
   );
 }
 
-function onDragEnter(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  el.dropzone.classList.add('is-dragging');
-}
-
-function onDragLeave(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  if (event.relatedTarget && el.dropzone.contains(event.relatedTarget)) return;
-  el.dropzone.classList.remove('is-dragging');
-}
-
-function onDrop(event) {
-  event.preventDefault();
-  event.stopPropagation();
-  el.dropzone.classList.remove('is-dragging');
-  const files = Array.from(event.dataTransfer?.files || []);
-  if (files.length) addFiles(files);
-}
-
 function imageErrorText(error) {
   if (error instanceof ImageToolError) {
     if (error.code === 'format') {
       return t(
-        'это не JPG и не PNG. Поддерживаются только JPG, JPEG и PNG',
-        'not a JPG or PNG. Only JPG, JPEG and PNG are supported',
+        'неподдерживаемый формат. Выберите JPG, PNG или WebP',
+        'unsupported format. Choose JPG, PNG or WebP',
       );
     }
     if (error.code === 'decode') {
@@ -271,8 +256,8 @@ function imageErrorText(error) {
     }
   }
   return t(
-    'не удалось прочитать файл. Выберите другой JPG или PNG',
-    'the file could not be read. Choose another JPG or PNG',
+    'не удалось прочитать файл. Выберите другой JPG, PNG или WebP',
+    'the file could not be read. Choose another JPG, PNG or WebP',
   );
 }
 
@@ -313,7 +298,7 @@ async function addFiles(files) {
             ),
           );
         }
-        const decoded = await decodeImageBlob(file);
+        const decoded = await decodeImageBlob(file, { allowWebp: true });
         let thumb = '';
         try {
           if (generation !== state.generation) return;
@@ -531,6 +516,7 @@ function drawExample(ctx, { width, height, kind, title }) {
 }
 
 function render() {
+  el.paperSummary.textContent = PAPER_NAMES[selectedPaper()];
   renderQueue();
   renderPreview();
   updateStats();
@@ -538,7 +524,7 @@ function render() {
 
 function renderQueue() {
   el.queue.replaceChildren();
-  pageBody.dataset.hasFile = state.items.length ? 'true' : 'false';
+  showSelected(Boolean(state.items.length));
   if (!state.items.length) return;
 
   state.items.forEach((item, index) => {
@@ -811,7 +797,7 @@ function renderPreview() {
   el.pagePreview.hidden = false;
   el.resultEmpty.hidden = true;
   const paper = selectedPaper();
-  const paperName = paper === 'letter' ? 'US Letter' : 'A4';
+  const paperName = PAPER_NAMES[paper];
 
   state.items.forEach((item, index) => {
     const orientation = pageOrientationFor(
@@ -850,7 +836,7 @@ function updateStats() {
     el.pageCountOut.textContent = '—';
     el.pageCountSub.textContent = t('по одной на фото', 'one per photo');
     el.formatOut.textContent = '—';
-    el.formatSub.textContent = t('A4 или US Letter', 'A4 or US Letter');
+    el.formatSub.textContent = t('A4, A3 или US Letter', 'A4, A3 or US Letter');
     el.weightOut.textContent = '—';
     el.weightSub.textContent = t('фактический файл', 'actual file');
     el.summaryOut.textContent = t(
@@ -866,7 +852,7 @@ function updateStats() {
   }
 
   const paper = selectedPaper();
-  const paperName = paper === 'letter' ? 'US Letter' : 'A4';
+  const paperName = PAPER_NAMES[paper];
   el.pageCountOut.textContent = String(state.items.length);
   el.pageCountSub.textContent = t('по одной на фото', 'one per photo');
   el.formatOut.textContent = paperName;
@@ -926,12 +912,12 @@ function selectedPaper() {
 }
 
 function weightMode() {
-  return checkedValue(el.weightModeInputs, 'limit');
+  return checkedValue(el.weightModeInputs, 'preset');
 }
 
 function readLimitBytes() {
   if (weightMode() === 'none') return null;
-  const mb = parseDecimal(el.weightLimit.value);
+  const mb = weightMode() === 'preset' ? PRESET_PDF_LIMIT_MB : parseDecimal(el.weightLimit.value);
   if (!Number.isFinite(mb) || mb <= 0) {
     return Number.NaN;
   }
@@ -939,13 +925,13 @@ function readLimitBytes() {
 }
 
 function updateLimitVisibility() {
-  el.limitWrap.hidden = weightMode() === 'none';
+  el.limitWrap.hidden = weightMode() !== 'limit';
 }
 
 function validate() {
   clearWeightError();
   if (!state.items.length) return false;
-  if (weightMode() === 'none') return true;
+  if (weightMode() !== 'limit') return true;
 
   const mb = parseDecimal(el.weightLimit.value);
   if (!Number.isFinite(mb) || mb <= 0) {
@@ -957,11 +943,11 @@ function validate() {
     );
     return false;
   }
-  if (mb > 25) {
+  if (mb > MAX_PDF_LIMIT_MB) {
     showWeightError(
       t(
-        'Предел не может быть больше 25 МБ.',
-        'The limit cannot be above 25 MB.',
+        `Предел не может быть больше ${MAX_PDF_LIMIT_MB} МБ.`,
+        `The limit cannot be above ${MAX_PDF_LIMIT_MB} MB.`,
       ),
     );
     return false;
@@ -971,9 +957,9 @@ function validate() {
 
 function settingsValid() {
   if (!state.items.length) return false;
-  if (weightMode() === 'none') return true;
+  if (weightMode() !== 'limit') return true;
   const mb = parseDecimal(el.weightLimit.value);
-  return Number.isFinite(mb) && mb > 0 && mb <= 25;
+  return Number.isFinite(mb) && mb > 0 && mb <= MAX_PDF_LIMIT_MB;
 }
 
 function showWeightError(message) {
@@ -1048,7 +1034,6 @@ async function runBuild(token) {
   const items = state.items.map((item) => ({ ...item }));
 
   state.busy = 'build';
-  state.jobProgress = 0;
   clearPdfError();
   setPdfStatus(t('Готовим результат…', 'Preparing the result…'));
   state.jobId = startJob({
@@ -1134,6 +1119,7 @@ async function createPdf(items, paper, limit, token) {
       if (token !== state.buildToken) throw new StaleBuild();
       const item = items[index];
       const rendered = await renderImageBlob(item.blob, {
+        allowWebp: true,
         rotation: item.rotation,
         maxSide: settings.maxSide,
         format: 'jpeg',
@@ -1146,11 +1132,11 @@ async function createPdf(items, paper, limit, token) {
           heightPx: rendered.heightPx,
         },
       });
-      state.jobProgress = Math.max(
-        state.jobProgress,
-        ((attempt + (index + 1) / items.length) / attempts.length) * 0.9,
-      );
-      updateJob(state.jobId, state.jobProgress);
+      setPdfStatus(t(
+        `Подготовлено фото: ${index + 1} из ${items.length}.`,
+        `Photos prepared: ${index + 1} of ${items.length}.`,
+      ));
+      updateJob(state.jobId, null);
       if (index % 3 === 2) await nextFrame();
     }
 

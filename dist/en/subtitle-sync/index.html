@@ -66,8 +66,8 @@
     <main id="main" class="container tool-main">
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
-          <h1 id="tool-title">Subtitle sync</h1>
-          <p class="tool-hero__lead">Shift SRT or VTT timings or correct gradual drift using two points.</p>
+          <h1 id="tool-title">Fix subtitle timing</h1>
+          <p class="tool-hero__lead">Make your subtitles appear at the right time.</p>
         </div>
       </section>
 
@@ -120,49 +120,41 @@
               <span class="dropzone__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
               </span>
-              <span class="dropzone__title" id="dropTitle">Choose an SRT or VTT file</span>
+              <span class="dropzone__title" id="dropTitle" data-ready-label="Replace subtitles">Choose subtitles</span>
               <span class="dropzone__sub" id="dropSub">or drag a file into this area</span>
 
             </label>
-              <span class="dropzone__hint" id="fileHelp">
-                UTF-8 with or without a BOM · LF and CRLF · cues preserved · files are never uploaded
-              </span>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>SRT or VTT files.</span><span class="file-privacy">Files stay on your device.</span></span>
               </div>
 
             <div class="inline-actions">
               <button class="button button--ghost button--small" id="exampleBtn" type="button" data-tip="Try the example" aria-label="Try the example">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-picture"></use></svg>
-              <span>Example</span></button>
+              <span>Try an example</span></button>
               <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Clear" aria-label="Clear">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg>
               </button>
             </div>
 
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
+            <p class="selected-subtitle" data-file-ready><strong id="selectedSubtitleName"></strong><span id="selectedSubtitleMeta"></span></p>
             <p class="error-text" id="fileError" role="alert" hidden></p>
             <a class="download-jump" href="#result-title"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg><span class="download-jump__label">View result</span></a>
           </div>
 
-          <div class="controls__section">
+          <div class="controls__section" data-file-ready>
             <div class="section-head">
               <h3>Alignment mode</h3>
             </div>
 
-            <fieldset class="field field--fieldset" id="fieldMode">
-              <legend>What needs fixing</legend>
-              <div class="segmented">
-                <label>
-                  <input type="radio" name="mode" value="shift" id="modeShift" checked>
-                  <span>Shift all cues</span>
-                </label>
-                <label>
-                  <input type="radio" name="mode" value="twoPoint" id="modeTwoPoint">
-                  <span>Two points</span>
-                </label>
-              </div>
-            </fieldset>
-
             <div class="mode-panel" id="shiftWrap">
+              <fieldset class="field field--fieldset">
+                <legend>When to show subtitles</legend>
+                <div class="segmented">
+                  <label><input type="radio" name="shiftDirection" value="earlier"><span>Show earlier</span></label>
+                  <label><input type="radio" name="shiftDirection" value="later" checked><span>Show later</span></label>
+                </div>
+              </fieldset>
               <div class="field" id="fieldShift">
                 <label for="shiftSeconds">Shift by, seconds</label>
                 <input
@@ -174,69 +166,74 @@
                   value="0"
                   aria-describedby="shiftHelp shiftError"
                 >
-                <p class="help" id="shiftHelp">
-                  A positive value moves cues later, a negative value earlier.
-                  For example, -1.5 or 2.
-                </p>
+                <p class="help" id="shiftHelp">Enter the number of seconds, for example 1.5.</p>
                 <p class="field-error" id="shiftError" hidden></p>
               </div>
             </div>
 
-            <div class="mode-panel" id="twoPointWrap" hidden>
-              <p class="help" style="margin-top:0">
-                Choose two different cues in chronological order and enter their
-                correct start times. One linear formula is applied to every start
-                and end.
-              </p>
-              <div class="two-point">
-                <div class="anchor-card">
-                  <h4>First point</h4>
-                  <label for="anchorA">Cue</label>
-                  <select id="anchorA"></select>
-                  <label for="targetA">Correct start</label>
-                  <input
-                    id="targetA"
-                    type="text"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    spellcheck="false"
-                    placeholder="00:00:00.000"
-                    aria-describedby="anchorError"
-                  >
+            <details class="advanced" id="timingAdvanced">
+              <summary><span>Timing drifts over time</span></summary>
+              <div class="mode-panel" id="twoPointWrap" hidden>
+                <p class="help" style="margin-top:0">
+                  Choose two different cues in chronological order and enter their
+                  correct start times. One linear formula is applied to every start
+                  and end.
+                </p>
+                <div class="two-point">
+                  <div class="anchor-card">
+                    <h4>First point</h4>
+                    <label for="anchorA">Cue</label>
+                    <select id="anchorA"></select>
+                    <label for="targetA">Correct start</label>
+                    <input
+                      id="targetA"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      spellcheck="false"
+                      placeholder="00:00:00.000"
+                      aria-describedby="anchorError"
+                    >
+                  </div>
+                  <div class="anchor-card">
+                    <h4>Second point</h4>
+                    <label for="anchorB">Cue</label>
+                    <select id="anchorB"></select>
+                    <label for="targetB">Correct start</label>
+                    <input
+                      id="targetB"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      spellcheck="false"
+                      placeholder="00:00:10.000"
+                      aria-describedby="anchorError"
+                    >
+                  </div>
                 </div>
-                <div class="anchor-card">
-                  <h4>Second point</h4>
-                  <label for="anchorB">Cue</label>
-                  <select id="anchorB"></select>
-                  <label for="targetB">Correct start</label>
-                  <input
-                    id="targetB"
-                    type="text"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    spellcheck="false"
-                    placeholder="00:00:10.000"
-                    aria-describedby="anchorError"
-                  >
-                </div>
+                <p class="field-error" id="anchorError" hidden></p>
               </div>
-              <p class="field-error" id="anchorError" hidden></p>
-            </div>
+            </details>
 
-            <fieldset class="field field--fieldset" id="fieldExport">
-              <legend>Export format</legend>
-              <div class="segmented">
-                <label>
-                  <input type="radio" name="exportFormat" value="srt" checked>
-                  <span>SRT</span>
-                </label>
-                <label>
-                  <input type="radio" name="exportFormat" value="vtt">
-                  <span>VTT</span>
-                </label>
+            <details class="advanced">
+              <summary><span>Download format</span><span class="advanced__value" id="syncFormatSummary">SRT</span></summary>
+              <div class="advanced__body">
+                <fieldset class="field field--fieldset" id="fieldExport">
+                  <legend>Save as</legend>
+                  <div class="segmented">
+                    <label>
+                      <input type="radio" name="exportFormat" value="srt" checked>
+                      <span>SRT</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="exportFormat" value="vtt">
+                      <span>VTT</span>
+                    </label>
+                  </div>
+                </fieldset>
               </div>
-              <p class="notice" id="formatNote"></p>
-            </fieldset>
+            </details>
+            <p class="notice" id="formatNote"></p>
           </div>
         </section>
 
@@ -292,7 +289,11 @@
                 <tbody id="tableBody" role="rowgroup"></tbody>
               </table>
             </div>
-            <p class="table-note" id="tableNote" hidden></p>
+            <div class="subtitle-pagination" id="tableNote" hidden>
+              <span id="tableRange" aria-live="polite"></span>
+              <button class="button button--ghost" id="tablePrevious" type="button">Previous</button>
+              <button class="button button--ghost" id="tableNext" type="button">Next</button>
+            </div>
           </div>
         </section>
       </div>
@@ -340,7 +341,7 @@
             <span class="guide-card__num" aria-hidden="true">01</span>
             <h3>Open a file</h3>
             <p>
-              SRT and VTT in UTF-8, with or without a BOM, using LF or CRLF line
+              SRT and VTT in UTF-8, UTF-16 with a BOM, or Windows-1251, using LF or CRLF line
               endings. Multiline text and Cyrillic are preserved.
             </p>
           </article>

@@ -6,16 +6,16 @@
     <title>Видео в SRT: распознать речь — miniServices</title>
     <meta
       name="description"
-      content="Распознайте русскую или английскую речь в видео до 50 МиБ и скачайте SRT с метками времени. Whisper и FFmpeg работают в браузере, без загрузки на сервер."
+      content="Распознайте русскую или английскую речь в видео до 200 МиБ и скачайте SRT с метками времени. Whisper и FFmpeg работают в браузере, без загрузки на сервер."
     >
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="miniServices">
     <meta property="og:locale" content="ru_RU">
     <meta property="og:title" content="Видео в SRT: распознать речь — miniServices">
-    <meta property="og:description" content="Распознайте русскую или английскую речь в видео до 50 МиБ и скачайте SRT с метками времени. Whisper и FFmpeg работают в браузере, без загрузки на сервер.">
+    <meta property="og:description" content="Распознайте русскую или английскую речь в видео до 200 МиБ и скачайте SRT с метками времени. Whisper и FFmpeg работают в браузере, без загрузки на сервер.">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Видео в SRT: распознать речь — miniServices">
-    <meta name="twitter:description" content="Распознайте русскую или английскую речь в видео до 50 МиБ и скачайте SRT с метками времени. Whisper и FFmpeg работают в браузере, без загрузки на сервер.">
+    <meta name="twitter:description" content="Распознайте русскую или английскую речь в видео до 200 МиБ и скачайте SRT с метками времени. Whisper и FFmpeg работают в браузере, без загрузки на сервер.">
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../styles.css">
     <link rel="stylesheet" href="../pechat-na-a4/style.css">
@@ -67,12 +67,8 @@
     <main id="main" class="container tool-main">
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
-          <h1 id="tool-title">Видео в SRT</h1>
-          <p class="tool-hero__lead">
-            Распознайте речь в ролике и скачайте субтитры SRT с настоящими
-            метками времени. Один файл до 50 МиБ и 60 секунд, обработка на
-            вашем устройстве.
-          </p>
+          <h1 id="tool-title">Создать субтитры</h1>
+          <p class="tool-hero__lead">Распознайте речь из видео и скачайте субтитры.</p>
         </div>
       </section>
 
@@ -108,7 +104,7 @@
 
           <div class="controls__section">
             <div class="section-head">
-              <h3>Видеофайл</h3>
+              <h3>Видеофайлы</h3>
             </div>
 
             <div class="file-pick">
@@ -117,6 +113,7 @@
                 class="sr-only"
                 id="fileInput"
                 type="file"
+                multiple
                 accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,.mp4,.mov,.webm,.mkv,.avi"
                 aria-labelledby="dropTitle"
                 aria-describedby="fileHelp"
@@ -124,13 +121,11 @@
               <span class="dropzone__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
               </span>
-              <span class="dropzone__title" id="dropTitle">Выбрать видеофайл</span>
-              <span class="dropzone__sub" id="dropSub">или перетащите один файл сюда</span>
+              <span class="dropzone__title" id="dropTitle" data-ready-label="Добавить видео">Выбрать видео</span>
+              <span class="dropzone__sub" id="dropSub">или перетащите файлы сюда</span>
 
             </label>
-              <span class="dropzone__hint" id="fileHelp">
-                Один файл · MP4, MOV, WebM, MKV или AVI · до 50 МиБ · до 60 секунд · файлы не загружаются на сервер
-              </span>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>MP4, MOV, WebM, MKV или AVI. До 10 видео, каждое до 200 МиБ и 10 минут.</span><span class="file-privacy">Файлы остаются на вашем устройстве.</span></span>
               </div>
 
             <div class="inline-actions">
@@ -153,11 +148,13 @@
               </div>
             </div>
 
+            <p class="status" id="queueCount"></p>
+            <ul class="video-queue" id="fileQueue" aria-label="Очередь видео" hidden></ul>
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
           </div>
 
-          <div class="controls__section">
+          <div class="controls__section" data-file-ready>
             <fieldset class="language-choice" id="languageFieldset">
               <legend>Язык речи</legend>
               <label class="language-option">
@@ -169,19 +166,20 @@
                 <span>Английский</span>
               </label>
             </fieldset>
-            <p class="field-help">При первом запуске браузер загрузит около 100 МБ для распознавания речи.</p>
+            <p class="field-help">Первый запуск загрузит около 68 МБ. Некоторым видео нужны ещё 32 МБ компонентов для звука.</p>
             <div class="convert-actions">
               <button class="button button--primary download-button" id="downloadBtn" type="button" hidden disabled data-tip="Скачать SRT">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg>
                 <span>Скачать SRT</span>
               </button>
-              <button class="button button--primary" id="startBtn" type="button" disabled data-tip="Распознать речь в SRT">
+              <button class="button button--ghost" id="zipBtn" type="button" hidden disabled>Скачать все SRT в ZIP</button>
+              <button class="button button--primary" id="startBtn" type="button" disabled data-tip="Создать субтитры">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-play"></use></svg>
-                <span id="startLabel">Распознать речь в SRT</span>
+                <span id="startLabel">Создать субтитры</span>
               </button>
-              <button class="button button--ghost button--icon" id="cancelBtn" type="button" hidden data-tip="Отменить распознавание">
+              <button class="button button--ghost" id="cancelBtn" type="button" hidden data-tip="Отменить распознавание">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-square"></use></svg>
-                <span class="sr-only">Отменить распознавание</span>
+                <span>Отменить распознавание</span>
               </button>
             </div>
 
@@ -212,7 +210,7 @@
                 <li><span>Формат</span><strong>SRT, UTF-8</strong></li>
                 <li><span>Метки времени</span><strong>из модели Whisper</strong></li>
                 <li><span>Звук</span><strong>моно, 16 кГц</strong></li>
-                <li><span>Лимиты</span><strong>50 МиБ · 60 секунд</strong></li>
+                <li><span>Лимиты</span><strong>200 МиБ · 10 минут</strong></li>
               </ul>
             </details>
           </div>
@@ -234,7 +232,7 @@
               <div class="stat">
                 <span>Длительность</span>
                 <strong id="outDuration">—</strong>
-                <small>до 60 секунд</small>
+                <small>до 10 минут</small>
               </div>
               <div class="stat">
                 <span>Язык</span>
@@ -273,6 +271,7 @@
 
             </div>
 
+            <p class="error-text" id="cueError" role="status" hidden>Проверьте отмеченные реплики. Нужен текст и время в формате 00:00:00,000. Начало должно быть раньше конца, а конец — в пределах видео.</p>
             <ol class="cue-list" id="cueList" aria-label="Распознанные реплики" hidden></ol>
           </div>
         </section>
@@ -288,7 +287,7 @@
 
       <p class="related-tool">
         Речь уже распознана, но время реплик нужно поправить?
-        <a href="../sinhronizaciya-subtitrov/">Открыть синхронизацию субтитров</a>
+        <a href="../sinhronizaciya-subtitrov/">Исправить время субтитров</a>
       </p>
 
       <details class="guide" id="guide">
@@ -318,8 +317,8 @@
             </svg>
           </span>
           <p>
-            <strong>Всё локально:</strong> браузер декодирует звук сам, а для
-            MKV, AVI и редких кодеков подключается FFmpeg.wasm. Моно-звук
+            <strong>Всё локально:</strong> короткие видео браузер может декодировать сам.
+            Для длинных видео и редких кодеков используется FFmpeg.wasm. Моно-звук
             16 кГц нарезается по паузам, Whisper tiny распознаёт речь и
             возвращает собственные сегменты с временем. Ни видео, ни звук, ни
             текст не отправляются на сервер. Модель и worker загружаются только
@@ -332,9 +331,9 @@
             <span class="guide-card__num" aria-hidden="true">01</span>
             <h3>Выберите ролик и язык</h3>
             <p>
-              Поддерживаются MP4, MOV, WebM, MKV и AVI до 50 МиБ. Длительность
+              Поддерживаются MP4, MOV, WebM, MKV и AVI до 200 МиБ. Длительность
               проверяется по метаданным и логу FFmpeg: если ролик
-              длиннее 60 секунд, обработка останавливается с понятной ошибкой
+              длиннее 10 минут, обработка останавливается с понятной ошибкой
               даже при короткой аудиодорожке.
             </p>
           </article>
@@ -353,17 +352,14 @@
             <span class="guide-card__num" aria-hidden="true">03</span>
             <h3>Проверьте и скачайте</h3>
             <p>
-              Предпросмотр показывает время начала и конца каждой реплики.
-              Кнопка скачивания отдаёт настоящий SRT в UTF-8 с именем
-              <code>ролик-ru.srt</code> или <code>ролик-en.srt</code>.
+              Исправьте текст и время начала или конца реплики. Скачайте SRT
+              для выбранного видео или соберите готовые субтитры в ZIP.
             </p>
           </article>
         </div>
 
         <p class="guide__footnote">
-          Ограничения первой версии: один ролик, 50 МиБ, 60 секунд, только
-          русская или английская речь, без правки текста и без перевода.
-          Используются
+          Доступно распознавание русской и английской речи. Используются
           <a href="https://github.com/ffmpegwasm/ffmpeg.wasm" rel="noopener">FFmpeg.wasm</a>,
           <a href="https://github.com/huggingface/transformers.js" rel="noopener">Transformers.js</a>
           и модель

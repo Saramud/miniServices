@@ -6,8 +6,8 @@
  * browser later passes to the local WebAssembly build.
  */
 
-/** 50 MiB, checked against the selected File's byte size. */
-export const MAX_INPUT_BYTES = 50 * 1024 * 1024;
+/** 200 MiB, checked against the selected File's byte size. */
+export const MAX_INPUT_BYTES = 200 * 1024 * 1024;
 
 export const INPUT_EXTENSIONS = Object.freeze([
   'mov',

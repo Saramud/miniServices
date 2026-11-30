@@ -598,6 +598,10 @@ input[aria-invalid="true"] {
   cursor: pointer;
 }
 
+#fieldPaper .segmented {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .segmented input {
   position: absolute;
   width: 1px;

@@ -3,14 +3,38 @@ import assert from 'node:assert/strict';
 
 import {
   SubtitleError,
+  decodeSubtitleFile,
   formatTimecode,
   parseSubtitles,
   parseTimestamp,
   serializeSubtitles,
+  signedSubtitleShift,
   transformSubtitles,
 } from '../dist/shared/subtitles.js';
 
+test('выбор направления даёт правильный знак сдвига', () => {
+  assert.equal(signedSubtitleShift('1,5', 'earlier'), -1.5);
+  assert.equal(signedSubtitleShift('1.5', 'later'), 1.5);
+  assert.equal(signedSubtitleShift('0', 'earlier'), 0);
+  assert.ok(Number.isNaN(signedSubtitleShift('-1.5', 'earlier')));
+  assert.ok(Number.isNaN(signedSubtitleShift('', 'later')));
+});
+
 const SRT = '\uFEFF1\r\n00:00:01,000 --> 00:00:03,500\r\nПривет, мир!\r\nВторая строка\r\n\r\n2\r\n00:00:04,000 --> 00:00:06,000\r\nВторая реплика\r\n';
+
+test('импорт кириллицы из UTF-8, UTF-16 с BOM и Windows-1251', () => {
+  const text = '1\r\n00:00:00,000 --> 00:00:02,000\r\nПривет\r\n';
+  const withBom = Buffer.from(`\uFEFF${text}`, 'utf16le');
+  const legacy = Buffer.concat([
+    Buffer.from('1\r\n00:00:00,000 --> 00:00:02,000\r\n'),
+    Buffer.from([0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2]),
+    Buffer.from('\r\n'),
+  ]);
+  for (const bytes of [Buffer.from(text), withBom, Buffer.from(withBom).swap16(), legacy]) {
+    assert.equal(decodeSubtitleFile(bytes), text);
+    assert.equal(parseSubtitles(decodeSubtitleFile(bytes)).cues[0].text, 'Привет');
+  }
+});
 
 test('SRT: BOM, CRLF, кириллица и многострочный текст', () => {
   const parsed = parseSubtitles(SRT);

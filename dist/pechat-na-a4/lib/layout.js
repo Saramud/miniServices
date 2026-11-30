@@ -1,5 +1,5 @@
 /**
- * Geometry for splitting one large image across A4 or US Letter sheets.
+ * Geometry for splitting one large image across sheets at a physical scale.
  * All public dimensions are millimetres unless the name says otherwise.
  * This module is dependency-free and runs in the browser and in Node.
  */
@@ -18,11 +18,16 @@ export const LETTER_SIZES = Object.freeze({
 
 export const PAPER_SIZES = Object.freeze({
   a4: A4_SIZES,
+  a3: Object.freeze({
+    portrait: Object.freeze({ widthMm: 297, heightMm: 420 }),
+    landscape: Object.freeze({ widthMm: 420, heightMm: 297 }),
+  }),
   letter: LETTER_SIZES,
 });
 
 export const PAPER_NAMES = Object.freeze({
   a4: 'A4',
+  a3: 'A3',
   letter: 'US Letter',
 });
 
@@ -192,8 +197,8 @@ export function validateSettings(input) {
       field: 'paper',
       message:
         locale === 'en'
-          ? 'Choose A4 or US Letter paper.'
-          : 'Выберите бумагу A4 или US Letter.',
+          ? 'Choose A4, A3 or US Letter paper.'
+          : 'Выберите бумагу A4, A3 или US Letter.',
     });
   }
 

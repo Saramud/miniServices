@@ -3,10 +3,22 @@ import assert from 'node:assert/strict';
 
 import {
   buildZip,
+  buildBlobZip,
   crc32,
   normalizeZipName,
   uniqueZipName,
 } from '../dist/shared/zip.js';
+
+test('ZIP из Blob совпадает с архивом из байтов, в том числе для больших записей', async () => {
+  const date = new Date(2026, 10, 30);
+  const entries = [
+    { name: 'фото.png', date, bytes: Uint8Array.from({ length: 150_000 }, (_, index) => index % 193) },
+    { name: 'фото.png', date, bytes: Uint8Array.of(2, 7) },
+  ];
+  const blob = await buildBlobZip(entries.map(({ name, date, bytes }) => ({ name, date, blob: new Blob([bytes]) })));
+  assert.equal(blob.type, 'application/zip');
+  assert.deepEqual(new Uint8Array(await blob.arrayBuffer()), buildZip(entries));
+});
 
 function findEocd(bytes) {
   for (let index = bytes.length - 22; index >= 0; index -= 1) {

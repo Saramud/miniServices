@@ -6,16 +6,16 @@
     <title>Video to SRT: transcribe speech — miniServices</title>
     <meta
       name="description"
-      content="Transcribe Russian or English speech in a video up to 50 MiB and download a timestamped SRT. Whisper and FFmpeg run in your browser, with no upload."
+      content="Transcribe Russian or English speech in a video up to 200 MiB and download a timestamped SRT. Whisper and FFmpeg run in your browser, with no upload."
     >
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="miniServices">
     <meta property="og:locale" content="en_US">
     <meta property="og:title" content="Video to SRT: transcribe speech — miniServices">
-    <meta property="og:description" content="Transcribe Russian or English speech in a video up to 50 MiB and download a timestamped SRT. Whisper and FFmpeg run in your browser, with no upload.">
+    <meta property="og:description" content="Transcribe Russian or English speech in a video up to 200 MiB and download a timestamped SRT. Whisper and FFmpeg run in your browser, with no upload.">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Video to SRT: transcribe speech — miniServices">
-    <meta name="twitter:description" content="Transcribe Russian or English speech in a video up to 50 MiB and download a timestamped SRT. Whisper and FFmpeg run in your browser, with no upload.">
+    <meta name="twitter:description" content="Transcribe Russian or English speech in a video up to 200 MiB and download a timestamped SRT. Whisper and FFmpeg run in your browser, with no upload.">
     <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../../pechat-na-a4/style.css">
@@ -67,12 +67,8 @@
     <main id="main" class="container tool-main">
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
-          <h1 id="tool-title">Video to SRT</h1>
-          <p class="tool-hero__lead">
-            Transcribe the speech in a clip and download an SRT with real
-            timestamps. One file up to 50 MiB and 60 seconds, processed on your
-            device.
-          </p>
+          <h1 id="tool-title">Create subtitles</h1>
+          <p class="tool-hero__lead">Transcribe speech from video and download the subtitles.</p>
         </div>
       </section>
 
@@ -108,7 +104,7 @@
 
           <div class="controls__section">
             <div class="section-head">
-              <h3>Video file</h3>
+              <h3>Video files</h3>
             </div>
 
             <div class="file-pick">
@@ -117,6 +113,7 @@
                 class="sr-only"
                 id="fileInput"
                 type="file"
+                multiple
                 accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,.mp4,.mov,.webm,.mkv,.avi"
                 aria-labelledby="dropTitle"
                 aria-describedby="fileHelp"
@@ -124,13 +121,11 @@
               <span class="dropzone__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
               </span>
-              <span class="dropzone__title" id="dropTitle">Choose a video file</span>
-              <span class="dropzone__sub" id="dropSub">or drop one file into this area</span>
+              <span class="dropzone__title" id="dropTitle" data-ready-label="Add videos">Choose videos</span>
+              <span class="dropzone__sub" id="dropSub">or drop files here</span>
 
             </label>
-              <span class="dropzone__hint" id="fileHelp">
-                One file · MP4, MOV, WebM, MKV or AVI · up to 50 MiB · up to 60 seconds · files are never uploaded
-              </span>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>MP4, MOV, WebM, MKV or AVI. Up to 10 videos, each up to 200 MiB and 10 minutes.</span><span class="file-privacy">Files stay on your device.</span></span>
               </div>
 
             <div class="inline-actions">
@@ -153,11 +148,13 @@
               </div>
             </div>
 
+            <p class="status" id="queueCount"></p>
+            <ul class="video-queue" id="fileQueue" aria-label="Video queue" hidden></ul>
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
           </div>
 
-          <div class="controls__section">
+          <div class="controls__section" data-file-ready>
             <fieldset class="language-choice" id="languageFieldset">
               <legend>Speech language</legend>
               <label class="language-option">
@@ -169,19 +166,20 @@
                 <span>English</span>
               </label>
             </fieldset>
-            <p class="field-help">The first run downloads about 100 MB for speech recognition.</p>
+            <p class="field-help">The first run downloads about 68 MB. Some videos need another 32 MB to read the audio.</p>
             <div class="convert-actions">
               <button class="button button--primary download-button" id="downloadBtn" type="button" hidden disabled data-tip="Download SRT">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg>
                 <span>Download SRT</span>
               </button>
-              <button class="button button--primary" id="startBtn" type="button" disabled data-tip="Transcribe speech to SRT">
+              <button class="button button--ghost" id="zipBtn" type="button" hidden disabled>Download all SRTs as ZIP</button>
+              <button class="button button--primary" id="startBtn" type="button" disabled data-tip="Create subtitles">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-play"></use></svg>
-                <span id="startLabel">Transcribe speech to SRT</span>
+                <span id="startLabel">Create subtitles</span>
               </button>
-              <button class="button button--ghost button--icon" id="cancelBtn" type="button" hidden data-tip="Cancel recognition">
+              <button class="button button--ghost" id="cancelBtn" type="button" hidden data-tip="Cancel recognition">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-square"></use></svg>
-                <span class="sr-only">Cancel recognition</span>
+                <span>Cancel recognition</span>
               </button>
             </div>
 
@@ -212,7 +210,7 @@
                 <li><span>Format</span><strong>SRT, UTF-8</strong></li>
                 <li><span>Timestamps</span><strong>predicted by Whisper</strong></li>
                 <li><span>Audio</span><strong>mono, 16 kHz</strong></li>
-                <li><span>Limits</span><strong>50 MiB · 60 seconds</strong></li>
+                <li><span>Limits</span><strong>200 MiB · 10 minutes</strong></li>
               </ul>
             </details>
           </div>
@@ -234,7 +232,7 @@
               <div class="stat">
                 <span>Duration</span>
                 <strong id="outDuration">—</strong>
-                <small>up to 60 seconds</small>
+                <small>up to 10 minutes</small>
               </div>
               <div class="stat">
                 <span>Language</span>
@@ -252,7 +250,7 @@
               <strong>Timestamped cues will appear here</strong>
               <p>
                 Choose a clip, pick the speech language and press
-                “Transcribe speech to SRT”. Download stays disabled until a
+                “Create subtitles”. Download stays disabled until a
                 real file exists, and a failed run can be retried.
               </p>
             </div>
@@ -273,6 +271,7 @@
 
             </div>
 
+            <p class="error-text" id="cueError" role="status" hidden>Check the marked cues. Enter text and use the 00:00:00,000 time format. The start must come before the end, and the end must be within the video.</p>
             <ol class="cue-list" id="cueList" aria-label="Recognized cues" hidden></ol>
           </div>
         </section>
@@ -288,7 +287,7 @@
 
       <p class="related-tool">
         Need to adjust the timing of your new subtitles?
-        <a href="../subtitle-sync/">Open subtitle sync</a>
+        <a href="../subtitle-sync/">Fix subtitle timing</a>
       </p>
 
       <details class="guide" id="guide">
@@ -318,8 +317,8 @@
             </svg>
           </span>
           <p>
-            <strong>Everything stays local:</strong> the browser decodes audio
-            itself, and FFmpeg.wasm steps in for MKV, AVI and rare codecs.
+            <strong>Everything stays local:</strong> the browser can decode short clips. FFmpeg.wasm
+            handles longer videos and rare codecs.
             Mono 16 kHz audio is split at pauses, Whisper tiny recognizes speech
             and returns its own timed segments. Video, audio and text are never
             uploaded. The model and worker load only after you press the button.
@@ -331,9 +330,9 @@
             <span class="guide-card__num" aria-hidden="true">01</span>
             <h3>Choose a clip and language</h3>
             <p>
-              MP4, MOV, WebM, MKV and AVI up to 50 MiB are supported. The
+              MP4, MOV, WebM, MKV and AVI up to 200 MiB are supported. The
               duration is checked from metadata and the FFmpeg log: a clip over
-              60 seconds stops the run with a clear error even if its audio
+              10 minutes stops the run with a clear error even if its audio
               track is shorter.
             </p>
           </article>
@@ -352,16 +351,14 @@
             <span class="guide-card__num" aria-hidden="true">03</span>
             <h3>Check and download</h3>
             <p>
-              The preview shows start and end time for every cue. The download
-              button returns a real UTF-8 SRT named
-              <code>clip-en.srt</code> or <code>clip-ru.srt</code>.
+              Edit the text or the start and end times of any cue. Download an SRT
+              for the selected video or save all completed subtitles in a ZIP.
             </p>
           </article>
         </div>
 
         <p class="guide__footnote">
-          First-version limits: one clip, 50 MiB, 60 seconds, Russian or
-          English speech only, no text editing and no translation. Powered by
+          Russian and English speech are supported. Powered by
           <a href="https://github.com/ffmpegwasm/ffmpeg.wasm" rel="noopener">FFmpeg.wasm</a>,
           <a href="https://github.com/huggingface/transformers.js" rel="noopener">Transformers.js</a>
           and the
