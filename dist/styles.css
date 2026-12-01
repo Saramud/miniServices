@@ -1,39 +1,73 @@
+/* Shared UI roles. Artwork and print previews keep their own colours. */
 :root {
-  --ink: #101b33;
-  --ink-soft: #26334f;
-  --muted: #5b6579;
-  --muted-strong: #465167;
-  --paper: #fbf8f0;
-  --paper-2: #f3eee2;
-  --paper-3: #ece5d5;
-  --white: #fffdf8;
-  --line: #ded7c7;
-  --line-strong: #c7beaa;
-  --accent: #2149c9;
-  --accent-strong: #173aa8;
-  --accent-soft: #e9eeff;
-  --accent-pale: #f0f3ff;
-  --danger: #a92a20;
-  --danger-bg: #fceceb;
-  --success: #0c6550;
-  --success-bg: #e8f4ef;
-  --radius: 22px;
-  --radius-md: 14px;
-  --radius-sm: 10px;
-  --shadow-sm: 0 1px 2px rgba(16, 27, 51, 0.05), 0 10px 28px rgba(16, 27, 51, 0.06);
-  --shadow-lg: 0 2px 4px rgba(16, 27, 51, 0.04), 0 28px 70px rgba(16, 27, 51, 0.12);
-  /* Low-profile "key" controls */
-  --key-face: #ffffff;
-  --key-outline: #b9c6d4;
-  --key-edge: #a8b7c8;
-  --key-ink: #16304b;
-  --key-face-primary: #2055d8;
-  --key-edge-primary: #173786;
-  --key-radius: 9px;
-  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-display: Georgia, "Times New Roman", "Palatino Linotype", serif;
-  --font-mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+  --canvas: #f6f8fb;
+  --surface: #ffffff;
+  --surface-secondary: #eef2f7;
+  --ink: #172033;
+  --ink-soft: #344054;
+  --muted: #566276;
+  --muted-strong: #475467;
+  --line: #d7dee8;
+  --line-strong: #8290a4;
+  --accent: #2457d6;
+  --accent-strong: #1d46ae;
+  --accent-soft: #eaf0ff;
+  --accent-pale: #f2f5ff;
+  --on-accent: #ffffff;
+  --focus: #315fce;
+  --danger: #b42318;
+  --danger-bg: #fff0ee;
+  --success: #0f766e;
+  --success-bg: #e9f7f4;
+  --warning: #805300;
+  --warning-bg: #fff7e6;
+
+  --content-max: 1120px;
+  --radius: 12px;
+  --radius-md: 10px;
+  --radius-sm: 8px;
+  --shadow-sm: none;
+  --shadow-lg: none;
+  --key-face: var(--surface);
+  --key-outline: var(--line);
+  --key-edge: var(--surface);
+  --key-ink: var(--ink);
+  --key-face-primary: var(--accent);
+  --key-edge-primary: var(--accent-strong);
+  --key-radius: var(--radius-sm);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
 }
+
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --canvas: #0f141c;
+    --surface: #161d27;
+    --surface-secondary: #202a37;
+    --ink: #edf2f7;
+    --ink-soft: #d6dfea;
+    --muted: #a9b4c2;
+    --muted-strong: #c3cedc;
+    --line: #334155;
+    --line-strong: #6e8096;
+    --accent: #7da2ff;
+    --accent-strong: #a4bdff;
+    --accent-soft: #23365b;
+    --accent-pale: #19283f;
+    --on-accent: #0f141c;
+    --focus: #a4c2ff;
+    --danger: #ff9a91;
+    --danger-bg: #3a211f;
+    --success: #5bd6c8;
+    --success-bg: #15332f;
+    --warning: #ffd181;
+    --warning-bg: #372c19;
+  }
+}
+
 
 *,
 *::before,
@@ -56,11 +90,7 @@ body {
   display: flex;
   flex-direction: column;
   color: var(--ink);
-  background-color: var(--paper-2);
-  background-image:
-    radial-gradient(circle at 10% -10%, rgba(255, 255, 255, 0.9), transparent 34rem),
-    radial-gradient(circle at 96% 4%, rgba(33, 73, 201, 0.06), transparent 28rem),
-    linear-gradient(180deg, #f8f4ea 0%, #f2ecdf 58%, #f5f0e5 100%);
+  background-color: var(--canvas);
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.55;
@@ -141,7 +171,7 @@ svg {
   transform: translateY(-180%);
   padding: 10px 16px;
   border-radius: 8px;
-  color: #fff;
+  color: var(--surface);
   background: var(--ink);
   text-decoration: none;
   transition: transform 160ms ease;
@@ -182,7 +212,7 @@ svg {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  color: var(--paper);
+  color: var(--surface);
   background: var(--ink);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
@@ -294,16 +324,16 @@ svg {
 
 .job-badge[data-status="interrupted"] {
   border-color: rgba(176, 116, 10, 0.35);
-  background: #fdf6e3;
+  background: var(--warning-bg);
 }
 
 .job-badge[data-status="interrupted"] .job-badge__dot {
-  background: #b0740a;
+  background: var(--warning);
 }
 
 .job-badge[data-status="failed"] {
   border-color: rgba(164, 44, 44, 0.35);
-  background: #fdf1f1;
+  background: var(--danger-bg);
 }
 
 .job-badge[data-status="failed"] .job-badge__dot {
@@ -614,7 +644,7 @@ svg {
   max-width: min(240px, calc(100vw - 32px));
   padding: 5px 9px;
   border-radius: 7px;
-  color: #fff;
+  color: var(--surface);
   background: var(--ink);
   font-size: 12px;
   font-weight: 600;
@@ -770,7 +800,7 @@ svg {
   aspect-ratio: 1 / 1;
   border: 1px solid rgba(16, 27, 51, 0.1);
   border-radius: 32px;
-  background-color: var(--paper-2);
+  background-color: var(--canvas);
   background-image:
     linear-gradient(rgba(16, 27, 51, 0.055) 1px, transparent 1px),
     linear-gradient(90deg, rgba(16, 27, 51, 0.055) 1px, transparent 1px);
@@ -795,7 +825,7 @@ svg {
   aspect-ratio: 210 / 297;
   border: 1px solid #e3dccd;
   border-radius: 3px;
-  background: var(--white);
+  background: var(--surface);
   box-shadow: 0 20px 44px rgba(16, 27, 51, 0.14);
 }
 
@@ -872,7 +902,7 @@ svg {
   z-index: 3;
   right: 6%;
   bottom: 18%;
-  color: var(--paper);
+  color: var(--surface);
   font-family: var(--font-display);
   font-size: 23px;
   font-weight: 700;
@@ -990,7 +1020,7 @@ svg {
   padding: clamp(22px, 3vw, 36px);
   border: 1px solid rgba(16, 27, 51, 0.12);
   border-radius: 26px;
-  background: var(--white);
+  background: var(--surface);
   box-shadow: var(--shadow-sm);
   text-decoration: none;
   overflow: hidden;
@@ -1032,7 +1062,7 @@ svg {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  color: var(--paper);
+  color: var(--surface);
   background: var(--ink);
   font-family: var(--font-mono);
   font-size: 13px;
@@ -1129,7 +1159,7 @@ svg {
   aspect-ratio: 210 / 297;
   border: 1px solid #e1dacb;
   border-radius: 2px;
-  background: var(--white);
+  background: var(--surface);
   box-shadow: 0 14px 28px rgba(16, 27, 51, 0.12);
 }
 

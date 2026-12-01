@@ -16,7 +16,7 @@
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 11px;
-  background: #fcfaf4;
+  background: var(--surface);
   list-style: none;
   overflow: hidden;
 }
@@ -68,13 +68,13 @@
   padding: 12px 13px;
   border: 1px solid var(--line);
   border-radius: 11px;
-  background: #fcfaf4;
+  background: var(--surface);
 }
 
 .progress-track {
   height: 10px;
   border-radius: 999px;
-  background: var(--paper-2);
+  background: var(--canvas);
   box-shadow: inset 0 1px 2px rgba(16, 27, 51, 0.08);
   overflow: hidden;
 }
@@ -131,7 +131,7 @@
   padding: 11px;
   border: 1px solid var(--line);
   border-radius: 11px;
-  background: #fcfaf4;
+  background: var(--surface);
 }
 
 .result-file__mark {
