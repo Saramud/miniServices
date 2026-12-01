@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="../../video-v-srt/style.css">
       <link rel="stylesheet" href="../../refresh.css">
   </head>
-  <body class="tool-page" data-has-file="false">
+  <body class="tool-page" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="site-header">
@@ -45,9 +45,6 @@
         <nav class="site-nav" aria-label="Main navigation">
           <a class="key key--icon" href="../" data-tip="All tools" aria-label="All tools">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
-          </a>
-          <a class="key key--icon" href="#guide" data-tip="Help" aria-label="Help for this tool">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-help"></use></svg>
           </a>
         </nav>
 
@@ -152,6 +149,7 @@
             <ul class="video-queue" id="fileQueue" aria-label="Video queue" hidden></ul>
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+            <a class="file-error-help" href="#guide">File requirements</a>
           </div>
 
           <div class="controls__section" data-file-ready>
@@ -166,14 +164,14 @@
                 <span>English</span>
               </label>
             </fieldset>
-            <p class="field-help">The first run downloads about 68 MB. Some videos need another 32 MB to read the audio.</p>
+            <p class="field-help" id="firstRunHint">The first run downloads about 68 MB. Some videos need another 32 MB to read the audio.</p>
             <div class="convert-actions">
               <button class="button button--primary download-button" id="downloadBtn" type="button" hidden disabled data-tip="Download SRT">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg>
                 <span>Download SRT</span>
               </button>
               <button class="button button--ghost" id="zipBtn" type="button" hidden disabled>Download all SRTs as ZIP</button>
-              <button class="button button--primary" id="startBtn" type="button" disabled data-tip="Create subtitles">
+              <button class="button button--primary" id="startBtn" aria-describedby="firstRunHint" type="button" disabled data-tip="Create subtitles">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-play"></use></svg>
                 <span id="startLabel">Create subtitles</span>
               </button>

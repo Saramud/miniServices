@@ -249,3 +249,17 @@ test('слишком большой запрос не строит тысячи 
   assert.equal(layout.tiles.length, 0);
   assert.ok(layout.sheetCount > MAX_ARTWORK_SHEETS);
 });
+
+test('automatic orientation minimizes the sheet count and prefers portrait for ties', () => {
+  for (const paper of ['a4', 'a3', 'letter']) {
+    for (const targetWidthCm of [5, 25, 40, 80, 300]) {
+      const input = { ...base, paper, targetWidthCm };
+      const portrait = computeLayout(input);
+      const landscape = computeLayout({ ...input, orientation: 'landscape' });
+      const auto = { ...input, orientation: 'auto' };
+      const expected = landscape.sheetCount < portrait.sheetCount ? landscape : portrait;
+      assert.deepEqual(computeLayout(auto), expected);
+      assert.deepEqual(validateSettings(auto), validateSettings({ ...auto, orientation: expected.page.orientation }));
+    }
+  }
+});

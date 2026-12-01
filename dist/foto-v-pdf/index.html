@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="../tools.css">
       <link rel="stylesheet" href="../refresh.css">
   </head>
-  <body class="tool-page" data-has-file="false">
+  <body class="tool-page" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">К содержимому</a>
 
     <header class="site-header">
@@ -43,9 +43,6 @@
         <nav class="site-nav" aria-label="Основная навигация">
           <a class="key key--icon" href="../index.html" data-tip="Каталог" aria-label="Каталог инструментов">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
-          </a>
-          <a class="key key--icon" href="#guide" data-tip="Помощь" aria-label="Помощь по инструменту">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-help"></use></svg>
           </a>
         </nav>
 
@@ -137,55 +134,52 @@
 
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+            <a class="file-error-help" href="#guide">Требования к файлам</a>
 
             <a class="download-jump" href="#result-title"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg><span class="download-jump__label">К результату</span></a>
             <div class="queue" id="queue" aria-live="polite"></div>
           </div>
 
           <div class="controls__section" data-file-ready>
-            <div class="section-head">
-              <h3>Параметры PDF</h3>
-            </div>
-
-            <fieldset class="field field--fieldset" id="fieldWeight">
-              <legend>Максимальный размер PDF</legend>
-              <div class="segmented">
-                <label>
-                  <input type="radio" name="weightMode" value="none">
-                  <span>Без ограничения</span>
-                </label>
-                <label>
-                  <input type="radio" name="weightMode" value="preset" checked>
-                  <span>До 2 МБ</span>
-                </label>
-                <label>
-                  <input type="radio" name="weightMode" value="limit">
-                  <span>Задать размер</span>
-                </label>
-              </div>
-              <div class="inline-field" id="limitWrap" hidden style="margin-top:10px">
-                <input
-                  id="weightLimit"
-                  type="text"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  spellcheck="false"
-                  value="2"
-                  aria-label="Максимальный размер PDF в мегабайтах"
-                  aria-describedby="weightHelp weightError"
-                >
-                <span class="inline-field__unit">МБ</span>
-              </div>
-              <p class="help" id="weightHelp">
-                1 МБ = 1 000 000 байт. Если PDF не помещается, фотографии
-                сжимаются, а при необходимости уменьшается их разрешение.
-              </p>
-              <p class="field-error" id="weightError" hidden></p>
-            </fieldset>
 
             <details class="advanced">
-              <summary><span>Дополнительные настройки</span><span class="advanced__value" id="photoPaperSummary">A4</span></summary>
+              <summary><span>Параметры PDF</span><span class="advanced__value" id="photoPaperSummary">A4</span></summary>
               <div class="advanced__body">
+                <fieldset class="field field--fieldset" id="fieldWeight">
+                  <legend>Максимальный размер PDF</legend>
+                  <div class="segmented">
+                    <label>
+                      <input type="radio" name="weightMode" value="none" checked>
+                      <span>Без ограничения</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="weightMode" value="preset">
+                      <span>До 2 МБ</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="weightMode" value="limit">
+                      <span>Задать размер</span>
+                    </label>
+                  </div>
+                  <div class="inline-field" id="limitWrap" hidden style="margin-top:10px">
+                    <input
+                      id="weightLimit"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      spellcheck="false"
+                      value="2"
+                      aria-label="Максимальный размер PDF в мегабайтах"
+                      aria-describedby="weightHelp weightError"
+                    >
+                    <span class="inline-field__unit">МБ</span>
+                  </div>
+                  <p class="help" id="weightHelp">
+                    1 МБ = 1 000 000 байт. Если PDF не помещается, фотографии
+                    сжимаются, а при необходимости уменьшается их разрешение.
+                  </p>
+                  <p class="field-error" id="weightError" hidden></p>
+                </fieldset>
                 <fieldset class="field field--fieldset" id="fieldPaper">
                   <legend>Бумага</legend>
                   <div class="segmented">

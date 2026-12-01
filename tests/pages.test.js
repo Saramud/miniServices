@@ -37,7 +37,7 @@ test('tool forms expose the picker before revealing settings in both languages',
   }
 });
 
-test('photo presets keep the original defaults while offering custom sizes', () => {
+test('photo tools offer custom limits and create unrestricted PDFs by default', () => {
   for (const route of ['/szhat-foto/', '/en/batch-image-compressor/']) {
     const page = readPage(route);
     assert.match(page, /id="limitMb"[^>]*value="1"/);
@@ -47,7 +47,7 @@ test('photo presets keep the original defaults while offering custom sizes', () 
   }
   for (const route of ['/foto-v-pdf/', '/en/photos-to-pdf/']) {
     const page = readPage(route);
-    assert.match(page, /name="weightMode" value="preset" checked/);
+    assert.match(page, /name="weightMode" value="none" checked/);
     assert.match(page, /name="weightMode" value="limit"/);
   }
 });

@@ -855,11 +855,44 @@ body:not([data-has-file="true"]) .poster-download-link {
 }
 
 body:not([data-has-file="true"]) [data-file-ready],
-body:not([data-has-file="true"]) .controls > .panel__head,
-body:not([data-has-file="true"]) .controls__section:has(.file-pick) > .section-head {
+.controls > .panel__head,
+.controls__section:has(.file-pick) > .section-head {
   display: none;
 }
 
+[hidden] + .file-error-help { display: none; }
+.file-error-help {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--accent-strong);
+}
+
+#exampleBtn.button {
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+body[data-compression-results="false"] .download-jump,
+body[data-tool-state="ready"] .stages-panel,
+.tool-layout:has(#firstRunHint) .result-panel:has(.result-empty:not([hidden])),
+.tool-layout:has(#firstRunHint):has(.result-empty:not([hidden])) .download-jump {
+  display: none;
+}
+body[data-has-file="true"] .tool-layout:has(#firstRunHint):has(.result-empty:not([hidden])) {
+  display: block;
+  max-width: 860px;
+}
+body:is([data-tool-state="success"], [data-tool-state="partial-success"]) .result-panel .page-badge {
+  color: var(--accent-strong);
+  background: #e6edfb;
+}
+
+#fieldOrientation .segmented,
 #fieldWeight .segmented { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .selected-subtitle {

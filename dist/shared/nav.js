@@ -318,7 +318,7 @@ function init() {
   // though no navigation happened.
   revealGuideFromHash();
 
-  // The header help key links to #guide. If the fragment is already #guide
+  // Contextual help links to #guide. If the fragment is already #guide
   // (e.g. after a manual collapse) no hashchange fires, so open it explicitly.
   // Modifier clicks keep their normal browser behaviour.
   document.addEventListener('click', (event) => {

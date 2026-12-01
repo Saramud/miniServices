@@ -27,7 +27,7 @@ import {
   widthUnitSymbol,
 } from './lib/units.js';
 import { isActiveView } from '../shared/nav-guard.js';
-import { bindAdvancedSettings, bindFilePicker, revealSettingError } from '../shared/tool-ui.js';
+import { bindAdvancedSettings, bindFilePicker, revealSettingError, setToolState } from '../shared/tool-ui.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -520,7 +520,7 @@ function scheduleSettingsApply() {
 }
 
 function readSettings() {
-  const orientation = readChecked(orientationInputs, 'portrait');
+  const orientation = readChecked(orientationInputs, 'auto');
   const paper = readChecked(paperInputs, state.paper);
   state.paper = paper;
   const unit = state.unit;
@@ -1297,8 +1297,11 @@ function renderResult(layout) {
   const h = formatMeasurement(layout.image.heightMm);
   const name = paperName(layout.paper);
 
+  const orientation = layout.page.orientation === 'portrait'
+    ? t('книжная', 'portrait') : t('альбомная', 'landscape');
+  el.advancedSummary.textContent = `${name} · ${orientation} · ${layout.cols} × ${layout.rows}`;
   el.resultSummary.textContent =
-    `${w} × ${h} · ${sheetPhrase(layout.sheetCount, name)}`;
+    `${w} × ${h} · ${sheetPhrase(layout.sheetCount, name)} · ${orientation}`;
   el.physicalSize.textContent = `${w} × ${h}`;
   el.physicalSizeSub.textContent = t('ширина × высота', 'width × height');
   el.sheetCount.textContent = String(layout.sheetCount);
@@ -1380,6 +1383,10 @@ function setBusy(kind) {
 }
 
 function updateDownloadState() {
+  setToolState(el.dropzone, {
+    hasFile: state.image, processing: state.busy, success: state.pdf,
+    error: state.pdfError || state.fileError || state.settingsInvalid,
+  });
   const generating = state.busy === 'pdf';
   const ready =
     Boolean(state.image) &&

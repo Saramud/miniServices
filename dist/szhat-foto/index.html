@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="../tools.css">
       <link rel="stylesheet" href="../refresh.css">
   </head>
-  <body class="tool-page" data-has-file="false">
+  <body class="tool-page" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">К содержимому</a>
 
     <header class="site-header">
@@ -43,9 +43,6 @@
         <nav class="site-nav" aria-label="Основная навигация">
           <a class="key key--icon" href="../index.html" data-tip="Каталог" aria-label="Каталог инструментов">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
-          </a>
-          <a class="key key--icon" href="#guide" data-tip="Помощь" aria-label="Помощь по инструменту">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-help"></use></svg>
           </a>
         </nav>
 
@@ -137,6 +134,7 @@
 
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+            <a class="file-error-help" href="#guide">Требования к файлам</a>
             <a class="download-jump" href="#result-title"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg><span class="download-jump__label">К результату</span></a>
             <div class="queue" id="queue" aria-live="polite"></div>
           </div>
@@ -147,8 +145,9 @@
               <button class="button button--ghost" type="button" data-photo-preset="0.5" aria-pressed="false">500 КБ</button>
               <button class="button button--ghost" type="button" data-photo-preset="1" aria-pressed="true">1 МБ</button>
               <button class="button button--ghost" type="button" data-photo-preset="2" aria-pressed="false">2 МБ</button>
+              <button class="button button--ghost" type="button" data-photo-preset="custom" aria-pressed="false" aria-controls="fieldLimit">Другой…</button>
             </div>
-            <div class="field" id="fieldLimit">
+            <div class="field" id="fieldLimit" hidden>
                 <label for="limitMb">Размер каждого файла, не больше (МБ)</label>
                 <input
                   id="limitMb"

@@ -62,3 +62,42 @@ export function revealSettingError(field) {
   details.open = true;
   if (field.isConnected) field.focus();
 }
+
+/** Publish the state on this tool's own body, including during background work. */
+export function setToolState(picker, { hasFile, processing, success, partial, error }) {
+  let phase = hasFile ? 'ready' : 'empty';
+  if (processing) phase = 'processing';
+  else if (partial) phase = 'partial-success';
+  else if (error) phase = 'error';
+  else if (success) phase = 'success';
+  picker.closest('body').dataset.toolState = phase;
+}
+
+/** Both photo queues share the same thumbnail, filename, metadata and action layout. */
+export function photoQueueRow(item, detail, { grip, rotation = 0 } = {}) {
+  const row = document.createElement('div');
+  row.className = 'queue-item';
+  row.dataset.id = String(item.id);
+  const thumb = document.createElement('div');
+  thumb.className = 'queue-item__thumb';
+  const image = document.createElement('img');
+  image.src = item.thumb;
+  image.alt = '';
+  if (rotation) image.style.transform = `rotate(${rotation}deg)`;
+  thumb.append(image);
+
+  const text = document.createElement('div');
+  text.className = 'queue-item__text';
+  const name = document.createElement('strong');
+  name.textContent = item.name;
+  name.title = item.name;
+  const meta = document.createElement('span');
+  meta.textContent = detail;
+  text.append(name, meta);
+
+  const actions = document.createElement('div');
+  actions.className = 'queue-item__actions';
+  if (grip) row.append(grip);
+  row.append(thumb, text, actions);
+  return { row, actions };
+}

@@ -25,7 +25,7 @@ import {
   validateVideoFile,
 } from './convert.js';
 import { isActiveView } from '../shared/nav-guard.js';
-import { bindFilePicker } from '../shared/tool-ui.js';
+import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -43,6 +43,7 @@ const WASM_URL = new URL('./vendor/core/ffmpeg-core.wasm', import.meta.url).href
 const el = {
   fileInput: $('fileInput'),
   dropzone: $('dropzone'),
+  firstRunHint: $('firstRunHint'),
   dropSub: $('dropSub'),
   clearAll: $('clearAll'),
   selectedFile: $('selectedFile'),
@@ -219,6 +220,7 @@ function selectFile(file) {
   if (error) {
     state.errors = [fileErrorMessage(error, file)];
     renderErrors();
+    updateButtons();
     setProcessStatus('');
     return;
   }
@@ -380,6 +382,7 @@ async function convert() {
     }
     if (token !== state.token) return;
 
+    el.firstRunHint.hidden = true;
     setProgress(null, t('Открываем выбранный файл…', 'Opening the selected file…'));
     input = await mountVideoInput(ffmpeg, file, inputName, `/input-${token}`).catch((error) => {
       throw makeError('engine', error);
@@ -633,7 +636,7 @@ function renderFormat() {
         'MP3 сохранит только первую аудиодорожку. Видео в результат не попадёт.',
         'MP3 keeps only the first audio stream. No video is included in the result.',
       )
-    : '';
+    : t('Совместимый MP4 для телефона, браузера и телевизора.', 'Compatible MP4 for phones, browsers and TVs.');
 
   el.downloadLabel.textContent = t(
     `Скачать ${formatName}`,
@@ -747,6 +750,10 @@ function renderResult() {
 }
 
 function updateButtons() {
+  setToolState(el.dropzone, {
+    hasFile: state.file, processing: state.busy, success: state.result,
+    error: state.failed || state.errors?.length,
+  });
   const active = document.activeElement;
   const startWasFocused = active === el.convertBtn;
   const cancelWasFocused = active === el.cancelBtn;

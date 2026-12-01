@@ -37,7 +37,7 @@ import {
   finishJob,
 } from '../shared/jobs.js';
 import { isActiveView } from '../shared/nav-guard.js';
-import { bindAdvancedSettings, bindFilePicker } from '../shared/tool-ui.js';
+import { bindAdvancedSettings, bindFilePicker, photoQueueRow, revealSettingError, setToolState } from '../shared/tool-ui.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -76,6 +76,7 @@ const el = {
   paperSummary: $('photoPaperSummary'),
   limitWrap: $('limitWrap'),
   weightError: $('weightError'),
+  weightHelp: $('weightHelp'),
   resultBadge: $('resultBadge'),
   pageCountOut: $('pageCountOut'),
   pageCountSub: $('pageCountSub'),
@@ -164,7 +165,6 @@ function init() {
   el.queue.addEventListener('drop', onQueueDrop);
   el.queue.addEventListener('dragend', onQueueDragEnd);
 
-  document.querySelector('input[name="weightMode"][value="preset"]').checked = true;
   updateLimitVisibility();
   render();
   clearPdfError();
@@ -365,6 +365,7 @@ async function addFiles(files) {
   } finally {
     if (generation === state.generation) {
       state.reserved = Math.max(0, state.reserved - accepted.length);
+      updateDownloadState();
     }
   }
 }
@@ -474,6 +475,7 @@ async function loadExample() {
   } finally {
     if (generation === state.generation) {
       state.reserved = Math.max(0, state.reserved - 3);
+      updateDownloadState();
     }
   }
 }
@@ -516,7 +518,6 @@ function drawExample(ctx, { width, height, kind, title }) {
 }
 
 function render() {
-  el.paperSummary.textContent = PAPER_NAMES[selectedPaper()];
   renderQueue();
   renderPreview();
   updateStats();
@@ -528,10 +529,6 @@ function renderQueue() {
   if (!state.items.length) return;
 
   state.items.forEach((item, index) => {
-    const row = document.createElement('div');
-    row.className = 'queue-item';
-    row.dataset.id = String(item.id);
-
     const grip = document.createElement('span');
     grip.className = 'queue-item__grip';
     grip.setAttribute('aria-hidden', 'true');
@@ -539,28 +536,11 @@ function renderQueue() {
     grip.draggable = true;
     grip.textContent = '⠿';
 
-    const thumb = document.createElement('div');
-    thumb.className = 'queue-item__thumb';
-    const img = document.createElement('img');
-    img.src = item.thumb;
-    img.alt = t(`Миниатюра: ${item.name}`, `Thumbnail: ${item.name}`);
-    img.style.transform = `rotate(${item.rotation}deg)`;
-    thumb.append(img);
-
-    const text = document.createElement('div');
-    text.className = 'queue-item__text';
-    const strong = document.createElement('strong');
-    strong.textContent = item.name;
-    strong.title = item.name;
-    const meta = document.createElement('span');
-    meta.textContent =
+    const detail =
       `${item.widthPx} × ${item.heightPx} px` +
       (item.sizeBytes ? ` · ${formatFileSize(item.sizeBytes, IS_EN ? 'en' : 'ru')}` : '') +
       (item.kind === 'example' ? t(' · пример', ' · example') : '');
-    text.append(strong, meta);
-
-    const actions = document.createElement('div');
-    actions.className = 'queue-item__actions';
+    const { row, actions } = photoQueueRow(item, detail, { grip, rotation: item.rotation });
     actions.append(
       iconButton(
         'up',
@@ -593,7 +573,6 @@ function renderQueue() {
       ),
     );
 
-    row.append(grip, thumb, text, actions);
     el.queue.append(row);
   });
 }
@@ -912,7 +891,7 @@ function selectedPaper() {
 }
 
 function weightMode() {
-  return checkedValue(el.weightModeInputs, 'preset');
+  return checkedValue(el.weightModeInputs, 'none');
 }
 
 function readLimitBytes() {
@@ -925,6 +904,7 @@ function readLimitBytes() {
 }
 
 function updateLimitVisibility() {
+  el.weightHelp.hidden = weightMode() === 'none';
   el.limitWrap.hidden = weightMode() !== 'limit';
 }
 
@@ -966,6 +946,7 @@ function showWeightError(message) {
   el.weightError.textContent = message;
   el.weightError.hidden = false;
   el.weightLimit.setAttribute('aria-invalid', 'true');
+  revealSettingError(el.weightLimit);
 }
 
 function clearWeightError() {
@@ -1190,6 +1171,12 @@ function formatLimit(limit) {
 }
 
 function updateDownloadState() {
+  const limit = readLimitBytes();
+  el.paperSummary.textContent = [PAPER_NAMES[selectedPaper()], limit ? formatLimit(limit) : ''].filter(Boolean).join(' · ');
+  setToolState(el.dropzone, {
+    hasFile: state.items.length, processing: state.busy || state.reserved,
+    success: state.result, error: state.errors.length || !el.pdfError.hidden || (state.items.length && !settingsValid()),
+  });
   const building = state.busy === 'build';
   el.downloadBtn.classList.toggle('is-busy', building);
   el.downloadBtn.setAttribute('aria-busy', building ? 'true' : 'false');
@@ -1267,6 +1254,7 @@ function clearAll() {
 }
 
 function renderErrors() {
+  updateDownloadState();
   el.fileErrors.replaceChildren();
   if (!state.errors.length) {
     el.fileErrors.hidden = true;

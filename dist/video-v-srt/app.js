@@ -41,7 +41,7 @@ import {
 } from './stt.js';
 import { canDecodeAudioNatively, decodeAudioNatively } from './audio.js';
 import { isActiveView } from '../shared/nav-guard.js';
-import { bindFilePicker } from '../shared/tool-ui.js';
+import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -82,6 +82,7 @@ const STAGE_LABELS = {
 const el = {
   fileInput: $('fileInput'),
   dropzone: $('dropzone'),
+  firstRunHint: $('firstRunHint'),
   dropSub: $('dropSub'),
   clearAll: $('clearAll'),
   selectedFile: $('selectedFile'),
@@ -282,6 +283,7 @@ function selectEntry(entry) {
     state.meta = meta;
     if (isKnownTooLong() && !state.busy) {
       showProcessError(fileErrorMessage('too-long', file));
+      updateButtons();
     }
     renderFileCard();
   });
@@ -428,14 +430,7 @@ async function start() {
     const samples = normalizeAudioLevel(decoded.samples);
 
     setStage('audio', 'done');
-    setStageDetail(
-      'audio',
-      `${formatDuration(duration)} · 16 kHz · mono · ${
-        decoded.source === 'native'
-          ? t('браузер', 'browser')
-          : t('FFmpeg', 'FFmpeg')
-      }`,
-    );
+    setStageDetail('audio', formatDuration(duration));
 
     // Pauses are found without a model; each window is transcribed on its own,
     // so silence between phrases never reaches Whisper.
@@ -602,7 +597,7 @@ async function prepareAudio(file, token, inputName, outputName) {
     }
   }
 
-  setStageDetail('audio', t('Загружаем FFmpeg.wasm…', 'Loading FFmpeg.wasm…'));
+  setStageDetail('audio', t('Подготавливаем чтение звука…', 'Preparing to read audio…'));
   const module = await import(FFMPEG_MODULE_URL).catch(() => {
     throw makeError('engine');
   });
@@ -740,6 +735,7 @@ function transcribeChunk(
           setStage('model', 'active');
           setProgress(null, t('Подготавливаем распознавание…', 'Preparing speech recognition…'));
         } else if (message.stage === 'speech') {
+          el.firstRunHint.hidden = true;
           setStage('model', 'done');
           setStage('speech', 'active');
           const elapsed = Math.max(0, Math.floor(Number(message.elapsed) || 0));
@@ -900,7 +896,7 @@ function downloadResult() {
 
 function downloadZip() {
   const results = state.queue.filter((entry) => entry.status === 'done' && entry.result?.bytes).map((entry) => entry.result);
-  if (results.length < 2) return;
+  if (!results.length) return;
   triggerDownload(new Blob([buildZip(results)], { type: 'application/zip' }), 'subtitles.zip');
 }
 
@@ -1030,7 +1026,7 @@ function renderFileCard() {
   if (state.meta?.duration) {
     parts.push(formatDuration(state.meta.duration));
   } else {
-    parts.push(t('длительность проверим в FFmpeg', 'duration checked by FFmpeg'));
+    parts.push(t('длительность проверим при запуске', 'duration checked when processing starts'));
   }
   if (isKnownTooLong()) {
     parts.push(t('длиннее 10 минут', 'longer than 10 minutes'));
@@ -1222,9 +1218,14 @@ function updateButtons() {
   const pendingCount = state.queue.filter((entry) => entry.status === 'pending').length;
   const readyCount = state.queue.filter((entry) => entry.status === 'done' && entry.result?.bytes).length;
 
+  setToolState(el.dropzone, {
+    hasFile: state.file, processing: running, success: readyCount,
+    partial: readyCount > 0 && readyCount < state.queue.length,
+    error: state.failed || state.errors?.length || !el.processError.hidden || (result && !state.result.bytes),
+  });
   el.downloadBtn.hidden = !result;
   el.downloadBtn.disabled = running || !state.result?.bytes;
-  el.zipBtn.hidden = readyCount < 2;
+  el.zipBtn.hidden = readyCount === 0 || (readyCount === 1 && Boolean(state.result?.bytes));
   el.zipBtn.disabled = el.zipBtn.hidden;
   el.zipBtn.textContent = t(`Скачать готовые SRT в ZIP (${readyCount})`, `Download ready SRTs as ZIP (${readyCount})`);
   el.startBtn.hidden = running;
@@ -1234,18 +1235,21 @@ function updateButtons() {
   el.languageFieldset.disabled = running;
   el.fileInput.disabled = running;
 
-  // Download is the primary action once a result exists; retry becomes a
-  // secondary action in the same stack.
-  el.startBtn.classList.toggle('button--primary', !result || pendingCount > 0);
-  el.startBtn.classList.toggle('button--ghost', result && pendingCount === 0);
+  let primary = el.startBtn;
+  if (!pendingCount && readyCount && (!result || state.result.language === state.language)) {
+    primary = el.zipBtn.hidden ? el.downloadBtn : el.zipBtn;
+  }
+  for (const button of [el.startBtn, el.downloadBtn, el.zipBtn]) {
+    button.classList.toggle('button--primary', !running && button === primary);
+    button.classList.toggle('button--ghost', running || button !== primary);
+  }
 
   if (startWasFocused && running) {
     el.cancelBtn.focus();
   } else if (cancelWasFocused && !running) {
     // Only move focus when cancel owned it at the swap. A background finish
     // must not steal focus from wherever the user is working.
-    if (!el.downloadBtn.disabled) el.downloadBtn.focus();
-    else el.startBtn.focus();
+    primary.focus();
   }
 
   if (running) return;
@@ -1271,7 +1275,11 @@ function setProgress(value, text) {
     : Math.max(0, Math.min(100, Math.round(value)));
   el.progressBar.style.width = indeterminate ? '100%' : `${percent}%`;
   el.progressPercent.textContent = indeterminate ? '' : `${percent}%`;
-  el.progressText.textContent = text || '';
+  const batch = state.queueRun;
+  const position = batch?.indexOf(state.current) ?? -1;
+  el.progressText.textContent = position >= 0 && batch.length > 1
+    ? t(`Видео ${position + 1} из ${batch.length} · ${text}`, `Video ${position + 1} of ${batch.length} · ${text}`)
+    : text || '';
   if (indeterminate) el.progressTrack.removeAttribute('aria-valuenow');
   else el.progressTrack.setAttribute('aria-valuenow', String(percent));
   el.progressTrack.setAttribute('aria-valuetext', text || '');

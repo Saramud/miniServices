@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="./style.css">
       <link rel="stylesheet" href="../refresh.css">
   </head>
-  <body class="tool-page" data-has-file="false">
+  <body class="tool-page" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">К содержимому</a>
 
     <header class="site-header">
@@ -44,9 +44,6 @@
         <nav class="site-nav" aria-label="Основная навигация">
           <a class="key key--icon" href="../index.html" data-tip="Каталог" aria-label="Каталог инструментов">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
-          </a>
-          <a class="key key--icon" href="#guide" data-tip="Помощь" aria-label="Помощь по инструменту">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-help"></use></svg>
           </a>
         </nav>
 
@@ -138,6 +135,7 @@
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <p class="selected-subtitle" data-file-ready><strong id="selectedSubtitleName"></strong><span id="selectedSubtitleMeta"></span></p>
             <p class="error-text" id="fileError" role="alert" hidden></p>
+            <a class="file-error-help" href="#guide">Требования к файлам</a>
             <a class="download-jump" href="#result-title"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg><span class="download-jump__label">К результату</span></a>
           </div>
 
@@ -174,16 +172,14 @@
               <summary><span>Отставание меняется</span></summary>
               <div class="mode-panel" id="twoPointWrap" hidden>
                 <p class="help" style="margin-top:0">
-                  Выберите две разные реплики в хронологическом порядке и введите
-                  правильное время их начала. Приложение применит одну линейную
-                  формулу ко всем началам и концам.
+                  Выберите реплику в начале видео и ещё одну ближе к концу. Укажите время, когда каждая должна появиться на экране.
                 </p>
                 <div class="two-point">
                   <div class="anchor-card">
-                    <h4>Первая точка</h4>
+                    <h4>В начале видео</h4>
                     <label for="anchorA">Реплика</label>
                     <select id="anchorA"></select>
-                    <label for="targetA">Правильное начало</label>
+                    <label for="targetA">Должна появиться в</label>
                     <input
                       id="targetA"
                       type="text"
@@ -195,10 +191,10 @@
                     >
                   </div>
                   <div class="anchor-card">
-                    <h4>Вторая точка</h4>
+                    <h4>Ближе к концу</h4>
                     <label for="anchorB">Реплика</label>
                     <select id="anchorB"></select>
-                    <label for="targetB">Правильное начало</label>
+                    <label for="targetB">Должна появиться в</label>
                     <input
                       id="targetB"
                       type="text"
@@ -275,18 +271,8 @@
               <p class="error-text" id="downloadError" role="alert" hidden></p>
             </div>
 
-            <div class="subtitle-table-wrap" id="tableWrap" hidden>
-              <table class="subtitle-table" role="table">
-                <thead role="rowgroup">
-                  <tr role="row">
-                    <th scope="col" role="columnheader">№</th>
-                    <th scope="col" role="columnheader">До</th>
-                    <th scope="col" role="columnheader">После</th>
-                    <th scope="col" role="columnheader">Текст реплики</th>
-                  </tr>
-                </thead>
-                <tbody id="tableBody" role="rowgroup"></tbody>
-              </table>
+            <div id="tableWrap" hidden>
+              <ol class="cue-preview" id="tableBody" aria-label="Предпросмотр времени реплик"></ol>
             </div>
             <div class="subtitle-pagination" id="tableNote" hidden>
               <span id="tableRange" aria-live="polite"></span>

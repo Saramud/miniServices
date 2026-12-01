@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="../../pechat-na-a4/style.css">
       <link rel="stylesheet" href="../../refresh.css">
   </head>
-  <body class="tool-page" data-has-file="false">
+  <body class="tool-page" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="site-header">
@@ -42,9 +42,6 @@
         <nav class="site-nav" aria-label="Main navigation">
           <a class="key key--icon" href="../index.html" data-tip="All tools" aria-label="All tools">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
-          </a>
-          <a class="key key--icon" href="#guide" data-tip="Help" aria-label="Help for this tool">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-help"></use></svg>
           </a>
         </nav>
 
@@ -145,6 +142,7 @@
 
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <p class="error-text" id="fileError" role="alert" hidden></p>
+            <a class="file-error-help" href="#guide">File requirements</a>
           </div>
 
           <div class="controls__section" data-file-ready>
@@ -176,57 +174,60 @@
               <p class="field-error" id="widthError" hidden></p>
             </div>
 
-            <fieldset class="field field--fieldset" id="fieldPaper">
-              <legend>Paper</legend>
-              <div class="segmented">
-                <label>
-                  <input type="radio" name="paper" value="a4" checked>
-                  <span>A4</span>
-                </label>
-                <label>
-                  <input type="radio" name="paper" value="a3">
-                  <span>A3</span>
-                </label>
-                <label>
-                  <input type="radio" name="paper" value="letter">
-                  <span>US Letter</span>
-                </label>
-              </div>
-              <p class="field-error" id="paperError" hidden></p>
-            </fieldset>
-
-
-            <fieldset class="field field--fieldset" id="fieldOrientation" aria-describedby="orientationError">
-              <legend id="orientationLegend">Orientation: A4</legend>
-              <div class="segmented">
-                <label>
-                  <input type="radio" name="orientation" value="portrait" checked>
-                  <span>
-                    <svg viewBox="0 0 16 20" fill="none" aria-hidden="true">
-                      <rect x="1" y="1" width="14" height="18" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
-                    </svg>
-                    Portrait
-                  </span>
-                </label>
-                <label>
-                  <input type="radio" name="orientation" value="landscape">
-                  <span>
-                    <svg viewBox="0 0 20 16" fill="none" aria-hidden="true">
-                      <rect x="1" y="1" width="18" height="14" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
-                    </svg>
-                    Landscape
-                  </span>
-                </label>
-              </div>
-              <p class="field-error" id="orientationError" hidden></p>
-            </fieldset>
-
             <details class="advanced">
               <summary>
                 <span>More settings</span>
                 <span class="advanced__value" id="advancedSummary"></span>
               </summary>
               <div class="advanced__body">
+                <fieldset class="field field--fieldset" id="fieldPaper">
+                  <legend>Paper</legend>
+                  <div class="segmented">
+                    <label>
+                      <input type="radio" name="paper" value="a4" checked>
+                      <span>A4</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="paper" value="a3">
+                      <span>A3</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="paper" value="letter">
+                      <span>US Letter</span>
+                    </label>
+                  </div>
+                  <p class="field-error" id="paperError" hidden></p>
+                </fieldset>
+
+
+                <fieldset class="field field--fieldset" id="fieldOrientation" aria-describedby="orientationError">
+                  <legend id="orientationLegend">Orientation: A4</legend>
+                  <div class="segmented">
+                    <label>
+                      <input type="radio" name="orientation" value="auto" checked>
+                      <span>Auto</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="orientation" value="portrait">
+                      <span>
+                        <svg viewBox="0 0 16 20" fill="none" aria-hidden="true">
+                          <rect x="1" y="1" width="14" height="18" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+                        </svg>
+                        Portrait
+                      </span>
+                    </label>
+                    <label>
+                      <input type="radio" name="orientation" value="landscape">
+                      <span>
+                        <svg viewBox="0 0 20 16" fill="none" aria-hidden="true">
+                          <rect x="1" y="1" width="18" height="14" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+                        </svg>
+                        Landscape
+                      </span>
+                    </label>
+                  </div>
+                  <p class="field-error" id="orientationError" hidden></p>
+                </fieldset>
                 <fieldset class="field field--fieldset" id="fieldUnit">
                   <legend>Units</legend>
                   <div class="segmented">
@@ -447,8 +448,8 @@
             <span class="guide-card__num" aria-hidden="true">01</span>
             <h3>Download and open the PDF</h3>
             <p>
-              Open the file in a PDF viewer. Choose A4, A3 or US Letter and the same
-              orientation as in the settings. Margins: “None” or “Default”,
+              Open the file in a PDF viewer. Use the paper size and orientation
+              shown in the poster layout. Margins: “None” or “Default”,
               scale: 100%.
             </p>
           </article>

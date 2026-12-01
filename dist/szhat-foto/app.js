@@ -21,7 +21,7 @@ import {
 } from '../shared/image-tools.js';
 import { buildBlobZip } from '../shared/zip.js';
 import { isActiveView } from '../shared/nav-guard.js';
-import { bindAdvancedSettings, bindFilePicker, revealSettingError } from '../shared/tool-ui.js';
+import { bindAdvancedSettings, bindFilePicker, photoQueueRow, revealSettingError, setToolState } from '../shared/tool-ui.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -42,6 +42,7 @@ const el = {
   fileErrors: $('fileErrors'),
   queue: $('queue'),
   limitMb: $('limitMb'),
+  customLimit: $('fieldLimit'),
   presets: document.querySelectorAll('[data-photo-preset]'),
   advancedSummary: $('compressionSummary'),
   notice: $('compressionNotice'),
@@ -129,6 +130,14 @@ function init() {
   el.maxWidth.addEventListener('input', markReady);
   for (const preset of el.presets) {
     preset.addEventListener('click', () => {
+      const custom = preset.dataset.photoPreset === 'custom';
+      el.customLimit.hidden = !custom;
+      if (custom) {
+        el.limitMb.focus();
+        el.limitMb.select();
+        updateButtons();
+        return;
+      }
       el.limitMb.value = IS_EN ? preset.dataset.photoPreset : preset.dataset.photoPreset.replace('.', ',');
       markReady();
     });
@@ -466,36 +475,17 @@ function renderQueue() {
   if (!state.items.length) return;
 
   state.items.forEach((item, index) => {
-    const row = document.createElement('div');
-    row.className = 'queue-item';
-    row.dataset.id = String(item.id);
-    const thumb = document.createElement('div');
-    thumb.className = 'queue-item__thumb';
-    const img = document.createElement('img');
-    img.src = item.thumb;
-    img.alt = '';
-    thumb.append(img);
-
-    const text = document.createElement('div');
-    text.className = 'queue-item__text';
-    const strong = document.createElement('strong');
-    strong.textContent = item.name;
-    strong.title = item.name;
-    const meta = document.createElement('span');
     const sourceLabel =
       item.sourceType === 'image/webp'
         ? 'WebP'
         : item.sourceType === 'image/png'
           ? 'PNG'
           : 'JPG';
-    meta.textContent = `${item.widthPx} × ${item.heightPx} px · ${formatFileSize(
+    const detail = `${item.widthPx} × ${item.heightPx} px · ${formatFileSize(
       item.sizeBytes,
       IS_EN ? 'en' : 'ru',
     )} · ${sourceLabel}${item.animated ? ` · ${t('анимация', 'animated')}` : ''}`;
-    text.append(strong, meta);
-
-    const actions = document.createElement('div');
-    actions.className = 'queue-item__actions';
+    const { row, actions } = photoQueueRow(item, detail);
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'icon-button icon-button--danger';
@@ -507,7 +497,6 @@ function renderQueue() {
     remove.append(makeIcon('icon-trash'));
     actions.append(remove);
 
-    row.append(thumb, text, actions);
     el.queue.append(row);
   });
 }
@@ -627,7 +616,9 @@ function renderResults() {
   el.totalOut.textContent = successful.length
     ? formatFileSize(totalOut, IS_EN ? 'en' : 'ru')
     : '—';
-  el.totalSub.textContent = t('сумма готовых', 'sum of ready files');
+  el.totalSub.textContent = successful.length
+    ? t(`было ${formatFileSize(totalIn, 'ru')}`, `from ${formatFileSize(totalIn, 'en')}`)
+    : t('сумма готовых', 'sum of ready files');
   el.sizeChangeLabel.textContent = delta > 0 ? t('Увеличение', 'Increase') : t('Экономия', 'Savings');
   el.savedOut.textContent = successful.length
     ? `${percentFormat.format(percent)}%`
@@ -815,8 +806,8 @@ async function processAll(token) {
                   'This browser cannot save WebP. Choose JPEG or PNG.',
                 )
               : t(
-                  'Не удалось обработать этот файл. Остальные результаты доступны.',
-                  'This file could not be processed. The other results are still available.',
+                  'Не удалось сжать файл. Выберите другое фото или измените формат и повторите.',
+                  'Could not compress this file. Choose another photo or change the format and try again.',
                 ),
         };
       }
@@ -954,6 +945,12 @@ function updateButtons() {
     (result) => result.status === 'ok',
   );
   const processing = state.busy === 'process';
+  setToolState(el.dropzone, {
+    hasFile: state.items.length, processing: state.busy || state.reserved,
+    success: successful.length, partial: successful.length > 0 && successful.length < state.items.length,
+    error: state.errors.length || (!successful.length && state.results.size) || !el.processError.hidden ||
+      (state.items.length && !settingsValid()),
+  });
   const active = document.activeElement;
   const single = state.items.length === 1 && successful.length === 1;
   el.downloadBtn.hidden = !single || processing;
@@ -981,7 +978,10 @@ function updateButtons() {
 
   const settings = readSettings();
   for (const preset of el.presets) {
-    preset.setAttribute('aria-pressed', String(Number(preset.dataset.photoPreset) === settings.limitMb));
+    const selected = el.customLimit.hidden
+      ? Number(preset.dataset.photoPreset) === settings.limitMb
+      : preset.dataset.photoPreset === 'custom';
+    preset.setAttribute('aria-pressed', String(selected));
   }
   el.advancedSummary.textContent = [
     settings.maxWidth > 0 ? t(`Ширина до ${settings.maxWidth} пкс`, `Up to ${settings.maxWidth} px wide`) : '',
@@ -1053,6 +1053,7 @@ function clearAll() {
 }
 
 function renderErrors() {
+  updateButtons();
   el.fileErrors.replaceChildren();
   if (!state.errors.length) {
     el.fileErrors.hidden = true;

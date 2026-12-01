@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="../../sinhronizaciya-subtitrov/style.css">
       <link rel="stylesheet" href="../../refresh.css">
   </head>
-  <body class="tool-page" data-has-file="false">
+  <body class="tool-page" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="site-header">
@@ -44,9 +44,6 @@
         <nav class="site-nav" aria-label="Main navigation">
           <a class="key key--icon" href="../index.html" data-tip="All tools" aria-label="All tools">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
-          </a>
-          <a class="key key--icon" href="#guide" data-tip="Help" aria-label="Help for this tool">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-help"></use></svg>
           </a>
         </nav>
 
@@ -139,6 +136,7 @@
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <p class="selected-subtitle" data-file-ready><strong id="selectedSubtitleName"></strong><span id="selectedSubtitleMeta"></span></p>
             <p class="error-text" id="fileError" role="alert" hidden></p>
+            <a class="file-error-help" href="#guide">File requirements</a>
             <a class="download-jump" href="#result-title"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg><span class="download-jump__label">View result</span></a>
           </div>
 
@@ -175,16 +173,14 @@
               <summary><span>Timing drifts over time</span></summary>
               <div class="mode-panel" id="twoPointWrap" hidden>
                 <p class="help" style="margin-top:0">
-                  Choose two different cues in chronological order and enter their
-                  correct start times. One linear formula is applied to every start
-                  and end.
+                  Choose a cue near the start and another near the end. Enter the time each should appear in the video.
                 </p>
                 <div class="two-point">
                   <div class="anchor-card">
-                    <h4>First point</h4>
+                    <h4>Near the start</h4>
                     <label for="anchorA">Cue</label>
                     <select id="anchorA"></select>
-                    <label for="targetA">Correct start</label>
+                    <label for="targetA">Should appear at</label>
                     <input
                       id="targetA"
                       type="text"
@@ -196,10 +192,10 @@
                     >
                   </div>
                   <div class="anchor-card">
-                    <h4>Second point</h4>
+                    <h4>Near the end</h4>
                     <label for="anchorB">Cue</label>
                     <select id="anchorB"></select>
-                    <label for="targetB">Correct start</label>
+                    <label for="targetB">Should appear at</label>
                     <input
                       id="targetB"
                       type="text"
@@ -276,18 +272,8 @@
               <p class="error-text" id="downloadError" role="alert" hidden></p>
             </div>
 
-            <div class="subtitle-table-wrap" id="tableWrap" hidden>
-              <table class="subtitle-table" role="table">
-                <thead role="rowgroup">
-                  <tr role="row">
-                    <th scope="col" role="columnheader">#</th>
-                    <th scope="col" role="columnheader">Before</th>
-                    <th scope="col" role="columnheader">After</th>
-                    <th scope="col" role="columnheader">Cue text</th>
-                  </tr>
-                </thead>
-                <tbody id="tableBody" role="rowgroup"></tbody>
-              </table>
+            <div id="tableWrap" hidden>
+              <ol class="cue-preview" id="tableBody" aria-label="Timing preview"></ol>
             </div>
             <div class="subtitle-pagination" id="tableNote" hidden>
               <span id="tableRange" aria-live="polite"></span>

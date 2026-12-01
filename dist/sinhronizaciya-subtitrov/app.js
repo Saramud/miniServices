@@ -12,7 +12,7 @@ import {
   transformSubtitles,
 } from '../shared/subtitles.js';
 import { isActiveView } from '../shared/nav-guard.js';
-import { bindAdvancedSettings, bindFilePicker } from '../shared/tool-ui.js';
+import { bindAdvancedSettings, bindFilePicker, setToolState } from '../shared/tool-ui.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -116,6 +116,7 @@ function init() {
 
 async function readFile(file) {
   const token = ++state.readToken;
+  setToolState(el.dropzone, { processing: true });
   clearFileError();
   clearDownloadError();
   setFileStatus(t('Читаем файл…', 'Reading the file…'));
@@ -408,6 +409,9 @@ function renderAll() {
   const transformed = state.transformed;
   const parsed = state.parsed;
   showSelected(Boolean(parsed));
+  setToolState(el.dropzone, {
+    hasFile: parsed, success: transformed, error: !el.fileError.hidden || (parsed && !transformed),
+  });
   el.selectedName.textContent = parsed ? state.sourceName : '';
   el.selectedMeta.textContent = parsed ? t(
     `${state.sourceFormat.toUpperCase()} · ${parsed.cues.length} ${plural(parsed.cues.length, 'реплика', 'реплики', 'реплик')}`,
@@ -521,40 +525,27 @@ function renderTable(sourceCues, targetCues) {
   for (let index = offset; index < limit; index += 1) {
     const source = sourceCues[index];
     const target = targetById.get(index);
-    const row = document.createElement('tr');
-    row.setAttribute('role', 'row');
-
-    const number = document.createElement('td');
-    number.className = 'time-cell row-index';
-    number.setAttribute('role', 'cell');
-    number.textContent = `#${index + 1}`;
-
-    const before = document.createElement('td');
-    before.className = 'time-cell';
-    before.dataset.label = t('До', 'Before');
-    before.setAttribute('role', 'cell');
-    before.textContent =
-      `${formatTimecode(source.startMs, 'vtt')}\n` +
-      `${formatTimecode(source.endMs, 'vtt')}`;
-
-    const after = document.createElement('td');
-    after.className = 'time-cell new-time';
-    after.dataset.label = t('После', 'After');
-    after.setAttribute('role', 'cell');
-    after.textContent = target
-      ? `${formatTimecode(target.startMs, 'vtt')}\n${formatTimecode(target.endMs, 'vtt')}`
-      : t('исключена', 'excluded');
-
-    const text = document.createElement('td');
-    text.className = 'text-cell';
-    text.dataset.label = t('Текст реплики', 'Cue text');
-    text.setAttribute('role', 'cell');
-    const span = document.createElement('span');
-    span.className = 'cue-text';
-    span.textContent = source.text;
-    text.append(span);
-
-    row.append(number, before, after, text);
+    const row = document.createElement('li');
+    row.value = index + 1;
+    const timings = document.createElement('div');
+    timings.className = 'cue-preview__times';
+    for (const [label, cue] of [[t('Было', 'Before'), source], [t('Станет', 'After'), target]]) {
+      const column = document.createElement('div');
+      const heading = document.createElement('small');
+      heading.textContent = label;
+      const time = document.createElement('strong');
+      time.textContent = cue ? formatTimecode(cue.startMs, 'vtt') : t('Исключена', 'Excluded');
+      column.append(heading, time);
+      if (cue) {
+        const end = document.createElement('small');
+        end.textContent = t('до ', 'until ') + formatTimecode(cue.endMs, 'vtt');
+        column.append(end);
+      }
+      timings.append(column);
+    }
+    const text = document.createElement('p');
+    text.textContent = source.text;
+    row.append(timings, text);
     fragment.append(row);
   }
 
@@ -633,8 +624,8 @@ async function loadExample() {
   if (state.parsed) {
     setFileStatus(
       t(
-        'Открыт демонстрационный SRT: кириллица, CRLF и BOM. Можно сразу менять время.',
-        'The demo SRT is open: Cyrillic, CRLF and a BOM. You can change the timing right away.',
+        'Пример открыт. Измените сдвиг и сравните время реплик.',
+        'The example is open. Adjust the shift to compare the cue times.',
       ),
       'is-success',
     );

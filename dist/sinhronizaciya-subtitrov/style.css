@@ -1,132 +1,22 @@
-/*
- * Subtitle sync tool only.
- *
- * Desktop keeps the semantic before/after table. On narrow screens the same
- * table is reflowed into labelled cards so timings and cue text never require
- * horizontal scrolling. Explicit ARIA roles on the markup keep the table
- * semantics (and column header association) intact when display changes.
- */
-
-/* Keep the two timecodes on separate lines without an inline style. */
-.subtitle-table .time-cell {
-  white-space: pre-line;
+.cue-preview {
+  margin: 16px 0;
+  padding-inline-start: 2em;
+}
+.cue-preview li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cue-preview li::marker, .cue-preview small { color: var(--muted-strong); }
+.cue-preview__times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   font-variant-numeric: tabular-nums;
 }
-
-@media (max-width: 640px) {
-  .subtitle-table-wrap {
-    position: relative;
-    overflow: visible;
-    padding: 0 12px;
-  }
-
-  .subtitle-table {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    border-collapse: separate;
-    border-spacing: 0;
-    font-size: 14px;
-  }
-
-  /* Remain available to screen readers; only visually removed. */
-  .subtitle-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  .subtitle-table tbody {
-    display: block;
-  }
-
-  .subtitle-table tbody tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 5px;
-    min-width: 0;
-    padding: 11px 0 12px;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .subtitle-table tbody tr:last-child {
-    border-bottom: 0;
-    padding-bottom: 10px;
-  }
-
-  .subtitle-table td {
-    display: block;
-    width: auto;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    text-align: left;
-    overflow-wrap: anywhere;
-  }
-
-  .subtitle-table .row-index {
-    color: var(--muted);
-    font-family: var(--font-sans);
-    font-size: 11px;
-    font-weight: 750;
-    letter-spacing: 0.06em;
-    line-height: 1.2;
-    text-transform: uppercase;
-  }
-
-  .subtitle-table .time-cell {
-    width: auto;
-    color: var(--muted-strong);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    line-height: 1.5;
-  }
-
-  .subtitle-table .time-cell[data-label]::before,
-  .subtitle-table .text-cell[data-label]::before {
-    content: attr(data-label);
-    display: block;
-    margin-bottom: 1px;
-    color: var(--muted);
-    font-family: var(--font-sans);
-    font-size: 10px;
-    font-weight: 750;
-    letter-spacing: 0.07em;
-    line-height: 1.3;
-    text-transform: uppercase;
-  }
-
-  .subtitle-table .new-time {
-    color: var(--accent-strong);
-    font-weight: 700;
-  }
-
-  .subtitle-table .new-time[data-label]::before {
-    color: var(--accent-strong);
-  }
-
-  .subtitle-table .text-cell {
-    margin-top: 2px;
-    color: var(--ink-soft);
-    font-size: 14px;
-    line-height: 1.45;
-  }
-
-  .subtitle-table .text-cell .cue-text {
-    display: block;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
-
-}
+.cue-preview__times small, .cue-preview__times strong { display: block; }
+.cue-preview__times strong { font-size: 14px; }
+.cue-preview__times > :last-child strong { color: var(--accent-strong); }
+.cue-preview p { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .subtitle-pagination {
   display: flex;

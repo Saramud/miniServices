@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="./style.css">
       <link rel="stylesheet" href="../refresh.css">
   </head>
-  <body class="tool-page" data-has-file="false">
+  <body class="tool-page" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">К содержимому</a>
 
     <header class="site-header">
@@ -45,9 +45,6 @@
         <nav class="site-nav" aria-label="Основная навигация">
           <a class="key key--icon" href="../index.html" data-tip="Каталог" aria-label="Каталог инструментов">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
-          </a>
-          <a class="key key--icon" href="#guide" data-tip="Помощь" aria-label="Помощь по инструменту">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-help"></use></svg>
           </a>
         </nav>
 
@@ -152,6 +149,7 @@
             <ul class="video-queue" id="fileQueue" aria-label="Очередь видео" hidden></ul>
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+            <a class="file-error-help" href="#guide">Требования к файлам</a>
           </div>
 
           <div class="controls__section" data-file-ready>
@@ -166,14 +164,14 @@
                 <span>Английский</span>
               </label>
             </fieldset>
-            <p class="field-help">Первый запуск загрузит около 68 МБ. Некоторым видео нужны ещё 32 МБ компонентов для звука.</p>
+            <p class="field-help" id="firstRunHint">Первый запуск загрузит около 68 МБ. Некоторым видео нужны ещё 32 МБ компонентов для звука.</p>
             <div class="convert-actions">
               <button class="button button--primary download-button" id="downloadBtn" type="button" hidden disabled data-tip="Скачать SRT">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg>
                 <span>Скачать SRT</span>
               </button>
               <button class="button button--ghost" id="zipBtn" type="button" hidden disabled>Скачать все SRT в ZIP</button>
-              <button class="button button--primary" id="startBtn" type="button" disabled data-tip="Создать субтитры">
+              <button class="button button--primary" id="startBtn" aria-describedby="firstRunHint" type="button" disabled data-tip="Создать субтитры">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-play"></use></svg>
                 <span id="startLabel">Создать субтитры</span>
               </button>

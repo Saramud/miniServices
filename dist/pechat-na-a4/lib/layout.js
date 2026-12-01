@@ -85,6 +85,21 @@ function coverCount(sizeMm, contentMm, stepMm) {
   return Math.max(1, Math.ceil((sizeMm - contentMm) / stepMm - EPSILON) + 1);
 }
 
+function resolveOrientation(input) {
+  if (input.orientation !== 'auto') return input.orientation;
+  const { imageWidthPx, imageHeightPx, targetWidthCm, paper = 'a4', marginMm = 10, overlapMm = 10 } = input;
+  const width = targetWidthCm * 10;
+  const height = width * imageHeightPx / imageWidthPx;
+  function count(orientation) {
+    const page = PAPER_SIZES[paper]?.[orientation];
+    if (!page) return Infinity;
+    const x = page.widthMm - marginMm * 2;
+    const y = page.heightMm - marginMm * 2;
+    return coverCount(width, x, x - overlapMm) * coverCount(height, y, y - overlapMm);
+  }
+  return count('landscape') < count('portrait') ? 'landscape' : 'portrait';
+}
+
 function finitePositive(value) {
   return Number.isFinite(value) && value > 0;
 }
@@ -179,13 +194,13 @@ export function validateSettings(input) {
     imageWidthPx,
     imageHeightPx,
     targetWidthCm,
-    orientation,
     marginMm,
     overlapMm,
     paper = 'a4',
     locale = 'ru',
     unit = 'cm',
   } = input;
+  const orientation = resolveOrientation(input);
   const copy = validationCopy(locale, paper, unit);
 
   if (!finitePositive(imageWidthPx) || !finitePositive(imageHeightPx)) {
@@ -315,13 +330,13 @@ export function computeLayout(input) {
     imageWidthPx,
     imageHeightPx,
     targetWidthCm,
-    orientation = 'portrait',
     marginMm = 10,
     overlapMm = 10,
     calibration = false,
     paper = 'a4',
   } = input;
 
+  const orientation = resolveOrientation(input) ?? 'portrait';
   const page = getPageSize(orientation, paper);
   const imageWidthMm = targetWidthCm * 10;
   const imageHeightMm = imageWidthMm * (imageHeightPx / imageWidthPx);

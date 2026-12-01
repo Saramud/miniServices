@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="../../konvertirovat-video/style.css">
       <link rel="stylesheet" href="../../refresh.css">
   </head>
-  <body class="tool-page" data-has-file="false">
+  <body class="tool-page" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="site-header">
@@ -44,9 +44,6 @@
         <nav class="site-nav" aria-label="Main navigation">
           <a class="key key--icon" href="../index.html" data-tip="All tools" aria-label="All tools">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
-          </a>
-          <a class="key key--icon" href="#guide" data-tip="Help" aria-label="Help for this tool">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-help"></use></svg>
           </a>
         </nav>
 
@@ -151,6 +148,7 @@
 
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+            <a class="file-error-help" href="#guide">File requirements</a>
 
             <fieldset
               class="field field--fieldset format-choice"
@@ -184,13 +182,13 @@
               <p class="field-help" id="formatHelp"></p>
             </fieldset>
 
-            <p class="field-help" data-file-ready>The first run downloads about 32 MB for conversion.</p>
+            <p class="field-help" id="firstRunHint" data-file-ready>The first run downloads about 32 MB for conversion.</p>
             <div class="convert-actions" data-file-ready>
               <button class="button button--primary download-button" id="downloadBtn" type="button" hidden disabled data-tip="Download MP4">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg>
                 <span id="downloadLabel">Download MP4</span>
               </button>
-              <button class="button button--primary" id="convertBtn" type="button" disabled data-tip="Convert to MP4">
+              <button class="button button--primary" id="convertBtn" aria-describedby="firstRunHint" type="button" disabled data-tip="Convert to MP4">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-play"></use></svg>
                 <span id="convertLabel">Convert to MP4</span>
               </button>
