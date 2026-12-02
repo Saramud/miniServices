@@ -1,6 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { recommendedMiB } from '../dist/shared/device-size.js';
 import { bindAdvancedSettings, bindFilePicker, revealSettingError } from '../dist/shared/tool-ui.js';
+
+test('device size advice uses reported memory and respects each tool limit', () => {
+  const videoCap = 200 * 1024 ** 2;
+  assert.equal(recommendedMiB('video', 2, videoCap), 64);
+  assert.equal(recommendedMiB('video', 16, videoCap), 200);
+  assert.equal(recommendedMiB('transcription', 2, videoCap), 32);
+  assert.equal(recommendedMiB('image', 8, 25 * 1024 ** 2), 25);
+  assert.equal(recommendedMiB('subtitles', 4), 4);
+  for (const unavailable of [undefined, 0, NaN, Infinity]) {
+    assert.equal(recommendedMiB('video', unavailable, videoCap), null);
+  }
+});
 
 test('input and drop share delivery, keep same-name files, and ignore cancellation', () => {
   const input = new EventTarget();

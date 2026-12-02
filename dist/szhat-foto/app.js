@@ -88,6 +88,7 @@ const state = {
 };
 
 const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
+  deviceSize: { kind: 'image', maxBytes: MAX_FILE_BYTES },
   limits: t(
     `JPG, PNG или WebP. До ${MAX_FILES} фото, каждое до ${MAX_FILE_BYTES / 1024 ** 2} МиБ и ${MAX_IMAGE_PIXELS / 1e6} Мп.`,
     `JPG, PNG or WebP. Up to ${MAX_FILES} photos, each up to ${MAX_FILE_BYTES / 1024 ** 2} MiB and ${MAX_IMAGE_PIXELS / 1e6} MP.`,

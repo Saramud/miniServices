@@ -113,6 +113,7 @@ const state = {
 let unloading = false;
 
 const showSelected = bindFilePicker(el.fileInput, el.dropzone, selectFiles, {
+  deviceSize: { kind: 'video', maxBytes: MAX_INPUT_BYTES },
   limits: t(
     `MOV, WebM, MKV, AVI или MP4. Один файл до ${MAX_INPUT_BYTES / 1024 ** 2} МиБ.`,
     `MOV, WebM, MKV, AVI or MP4. One file up to ${MAX_INPUT_BYTES / 1024 ** 2} MiB.`,

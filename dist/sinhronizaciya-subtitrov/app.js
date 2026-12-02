@@ -81,7 +81,9 @@ const state = {
   previewOffset: 0,
 };
 
-const showSelected = bindFilePicker(el.fileInput, el.dropzone, ([file]) => readFile(file));
+const showSelected = bindFilePicker(el.fileInput, el.dropzone, ([file]) => readFile(file), {
+  deviceSize: { kind: 'subtitles' },
+});
 
 init();
 

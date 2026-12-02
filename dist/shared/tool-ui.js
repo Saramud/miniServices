@@ -1,9 +1,12 @@
+import { addDeviceSizeHint } from './device-size.js';
+
 /** Keep the native picker and route both input methods to the same handler. */
-export function bindFilePicker(input, dropzone, onFiles, { blocked = () => false, limits } = {}) {
+export function bindFilePicker(input, dropzone, onFiles, { blocked = () => false, limits, deviceSize } = {}) {
   const label = dropzone.querySelector('[data-ready-label]');
   const emptyLabel = label?.textContent;
   const limitsLabel = dropzone.parentElement.querySelector('[data-file-limits]');
   if (limitsLabel && limits) limitsLabel.textContent = limits;
+  if (deviceSize) addDeviceSizeHint(input, deviceSize);
 
   function deliver(files) {
     if (!input.disabled && !blocked() && files?.length) onFiles(Array.from(files));

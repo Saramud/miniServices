@@ -147,6 +147,7 @@ const state = {
 let unloading = false;
 
 const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
+  deviceSize: { kind: 'transcription', maxBytes: MAX_INPUT_BYTES },
   blocked: () => Boolean(state.queueRun),
   limits: t(
     `MP4, MOV, WebM, MKV или AVI. До ${MAX_QUEUE_FILES} видео, каждое до ${MAX_INPUT_BYTES / 1024 ** 2} МиБ и ${MAX_DURATION_SECONDS / 60} минут.`,

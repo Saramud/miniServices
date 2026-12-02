@@ -220,6 +220,7 @@ let exampleCache = null;
 let settingsFrame = 0;
 
 const showSelected = bindFilePicker(el.fileInput, el.dropzone, ([file]) => handleFile(file), {
+  deviceSize: { kind: 'image', maxBytes: MAX_FILE_BYTES },
   blocked: () => state.busy === 'pdf',
   limits: t(
     `JPG, PNG или WebP. До ${MAX_FILE_BYTES / 1024 ** 2} МиБ и ${MAX_IMAGE_PIXELS / 1e6} Мп.`,
