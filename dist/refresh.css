@@ -797,8 +797,6 @@ body:not([data-has-file="true"]) .media-details {
 body:not([data-has-file="true"]) .tool-layout,
 body:not([data-has-file="true"]) .workspace {
   display: block;
-  max-width: 860px;
-  margin-inline: 0;
 }
 
 body:not([data-has-file="true"]) .result-panel,
@@ -840,7 +838,6 @@ body[data-tool-state="ready"] .stages-panel,
 }
 body[data-has-file="true"] .tool-layout:has(#firstRunHint):has(.result-empty:not([hidden])) {
   display: block;
-  max-width: 860px;
 }
 body[data-tool-state="success"] .result-panel .page-badge {
   color: var(--success);
@@ -911,7 +908,6 @@ body[data-has-file="true"] .tool-main .dropzone__title {
 
 body[data-compression-results="false"] .tool-layout {
   display: block;
-  max-width: 860px;
 }
 
 body[data-compression-results="false"] .result-panel { display: none; }
