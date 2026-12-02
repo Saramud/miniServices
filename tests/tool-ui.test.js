@@ -54,6 +54,22 @@ test('input and drop share delivery, keep same-name files, and ignore cancellati
   assert.equal(limits.textContent, '25 MiB');
 });
 
+test('files picked before the tool loads are delivered after initialization', async () => {
+  const input = new EventTarget();
+  const files = [{ name: 'early.png' }];
+  input.files = files;
+  const zone = new EventTarget();
+  zone.querySelector = () => null;
+  zone.parentElement = zone;
+  zone.closest = () => ({ dataset: {} });
+  const calls = [];
+  bindFilePicker(input, zone, (selection) => calls.push(selection));
+  assert.deepEqual(calls, []);
+  await Promise.resolve();
+  assert.deepEqual(calls, [files]);
+  assert.equal(input.value, '');
+});
+
 test('a hidden invalid setting opens its section and receives focus once', () => {
   const details = new EventTarget();
   details.open = false;

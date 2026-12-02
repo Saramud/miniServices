@@ -9,11 +9,15 @@ export function bindFilePicker(input, dropzone, onFiles, { blocked = () => false
     if (!input.disabled && !blocked() && files?.length) onFiles(Array.from(files));
   }
 
-  input.addEventListener('change', () => {
+  function readSelection() {
     const files = Array.from(input.files || []);
     input.value = '';
     deliver(files);
-  });
+  }
+  input.addEventListener('change', readSelection);
+  // A native picker can finish before the tool's module loads. Let the
+  // caller finish initializing its UI before delivering that selection.
+  if (input.files?.length) queueMicrotask(readSelection);
 
   function dragOver(event) {
     if (!Array.from(event.dataTransfer?.types || []).includes('Files')) return;
