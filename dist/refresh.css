@@ -1611,6 +1611,8 @@ body[data-compression-results="false"] .result-panel { display: none; }
   color: var(--muted-strong);
 }
 
+.footer-tool-name { display: none; }
+
 .footer-tools a:hover {
   border-color: var(--line-strong);
   color: var(--accent);
@@ -1660,6 +1662,33 @@ body[data-compression-results="false"] .result-panel { display: none; }
   .container {
     width: min(100% - 24px, var(--content-max));
   }
+
+  .site-nav, .footer-tools { gap: 8px; }
+  .brand, .lang-switch, .key, .job-badge, .footer-tools a,
+  .button, .icon-button, .small-download, .tool-actions .button,
+  .tool-presets .button, .device-size summary {
+    min-height: 48px;
+  }
+  .key--icon, .footer-tools a, .icon-button, .small-download {
+    min-width: 48px;
+  }
+
+  .footer-tools {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  }
+  .footer-tools a {
+    display: flex;
+    width: auto;
+    height: auto;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+  }
+  .footer-tools svg { flex: none; }
+  .footer-tool-name { display: inline; }
+  .footer-tools [data-tip]::after { content: none; }
 
   .site-header__inner {
     min-height: 56px;

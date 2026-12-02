@@ -28,7 +28,7 @@
     <header class="site-header">
       <div class="container site-header__inner">
         <div class="header-identity">
-          <a class="brand" href="../index.html" aria-label="miniServices — all tools">
+          <a class="brand" href="../" aria-label="miniServices — all tools">
             <span class="brand__mark" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
                 <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
@@ -41,7 +41,7 @@
         </div>
 
         <nav class="site-nav" aria-label="Main navigation">
-          <a class="key key--icon" href="../index.html" data-tip="All tools" aria-label="All tools">
+          <a class="key key--icon" href="../" data-tip="All tools" aria-label="All tools">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
           </a>
         </nav>
@@ -112,7 +112,7 @@
                 accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                 multiple
                 aria-labelledby="dropTitle"
-                aria-describedby="fileHelp"
+                aria-describedby="fileHelp deviceSizeLabel deviceSizeValue"
               >
               <span class="dropzone__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
@@ -122,6 +122,14 @@
 
             </label>
               <span class="dropzone__hint" id="fileHelp"><span data-file-limits>JPG, PNG or WebP. Up to 50 photos, each up to 25 MiB and 40 MP.</span><span class="file-privacy">Files stay on your device.</span></span>
+              <details class="device-size">
+                <summary>
+                  <span id="deviceSizeLabel">Service limit per file</span>
+                  <strong id="deviceSizeValue">up to 25 MiB</strong>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg>
+                </summary>
+                <p>The file size you can process depends on available memory and file contents.</p>
+              </details>
               </div>
 
             <div class="inline-actions">
@@ -326,6 +334,7 @@
             </p>
           </article>
         </div>
+        <p class="guide__footnote">To split one large image across several sheets, <a href="../print-image-on-multiple-pages/">prepare a poster for printing</a>.</p>
         </div>
       </details>
     </main>
@@ -334,10 +343,10 @@
       <div class="container site-footer__inner">
         <span>© 2026 miniServices. Tools without an account or cloud.</span>
         <nav class="footer-tools" aria-label="Other tools">
-          <a href="../print-image-on-multiple-pages/" data-tip="Poster" aria-label="Poster"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-poster"></use></svg></a>
-          <a href="../batch-image-compressor/" data-tip="Compress photos" aria-label="Compress photos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-compress"></use></svg></a>
-          <a href="../subtitle-sync/" data-tip="Subtitle sync" aria-label="Subtitle sync"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-sync"></use></svg></a>
-          <a href="../index.html" data-tip="All tools" aria-label="All tools"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg></a>
+          <a href="../print-image-on-multiple-pages/" data-tip="Poster" aria-label="Poster"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-poster"></use></svg><span class="footer-tool-name">Poster</span></a>
+          <a href="../batch-image-compressor/" data-tip="Compress photos" aria-label="Compress photos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-compress"></use></svg><span class="footer-tool-name">Compress photos</span></a>
+          <a href="../subtitle-sync/" data-tip="Subtitle sync" aria-label="Subtitle sync"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-sync"></use></svg><span class="footer-tool-name">Subtitle sync</span></a>
+          <a href="../" data-tip="All tools" aria-label="All tools"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg><span class="footer-tool-name">All tools</span></a>
         </nav>
       </div>
     </footer>

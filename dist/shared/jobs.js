@@ -434,8 +434,7 @@ function renderBadge() {
   if (!badge) return;
   const job = getJob();
   if (!job || sameRoute(job.route)) {
-    badge.hidden = true;
-    badge.removeAttribute('href');
+    badge.remove();
     return;
   }
   const lang = currentLanguage();
@@ -450,6 +449,10 @@ function renderBadge() {
     'aria-label',
     `${TEXT[lang].badge}: ${label}${detail}. ${TEXT[lang].open}`,
   );
+  if (!badge.isConnected) {
+    const header = document.querySelector('.site-header__inner');
+    header?.insertBefore(badge, header.querySelector('.site-nav'));
+  }
 }
 
 let badgeClickBound = false;
@@ -475,10 +478,6 @@ export function initJobBadge() {
   header.querySelectorAll('.job-badge').forEach((old) => old.remove());
 
   badge = createBadge();
-  const nav = header.querySelector('.site-nav');
-  if (nav) header.insertBefore(badge, nav);
-  else header.append(badge);
-
   bindGlobalBadgeListeners();
   badge.addEventListener('click', (event) => {
     // Re-check freshness: an expired job must not navigate anywhere.

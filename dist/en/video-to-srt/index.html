@@ -113,7 +113,7 @@
                 multiple
                 accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,.mp4,.mov,.webm,.mkv,.avi"
                 aria-labelledby="dropTitle"
-                aria-describedby="fileHelp"
+                aria-describedby="fileHelp deviceSizeLabel deviceSizeValue"
               >
               <span class="dropzone__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
@@ -123,6 +123,14 @@
 
             </label>
               <span class="dropzone__hint" id="fileHelp"><span data-file-limits>MP4, MOV, WebM, MKV or AVI. Up to 10 videos, each up to 200 MiB and 10 minutes.</span><span class="file-privacy">Files stay on your device.</span></span>
+              <details class="device-size">
+                <summary>
+                  <span id="deviceSizeLabel">Service limit per file</span>
+                  <strong id="deviceSizeValue">up to 200 MiB</strong>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg>
+                </summary>
+                <p>The file size you can process depends on available memory and file contents.</p>
+              </details>
               </div>
 
             <div class="inline-actions">
@@ -372,12 +380,12 @@
       <div class="container site-footer__inner">
         <span>© 2026 miniServices. Tools without accounts or cloud uploads.</span>
         <nav class="footer-tools" aria-label="Other tools">
-          <a href="../print-image-on-multiple-pages/" data-tip="Poster" aria-label="Poster"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-poster"></use></svg></a>
-          <a href="../photos-to-pdf/" data-tip="Photos to PDF" aria-label="Photos to PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg></a>
-          <a href="../batch-image-compressor/" data-tip="Compress photos" aria-label="Compress photos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-compress"></use></svg></a>
-          <a href="../subtitle-sync/" data-tip="Subtitle sync" aria-label="Subtitle sync"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-sync"></use></svg></a>
-          <a href="../video-converter/" data-tip="Video to MP4/MP3" aria-label="Video to MP4/MP3"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-video-convert"></use></svg></a>
-          <a href="../" data-tip="All tools" aria-label="All tools"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg></a>
+          <a href="../print-image-on-multiple-pages/" data-tip="Poster" aria-label="Poster"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-poster"></use></svg><span class="footer-tool-name">Poster</span></a>
+          <a href="../photos-to-pdf/" data-tip="Photos to PDF" aria-label="Photos to PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg><span class="footer-tool-name">Photos to PDF</span></a>
+          <a href="../batch-image-compressor/" data-tip="Compress photos" aria-label="Compress photos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-compress"></use></svg><span class="footer-tool-name">Compress photos</span></a>
+          <a href="../subtitle-sync/" data-tip="Subtitle sync" aria-label="Subtitle sync"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-sync"></use></svg><span class="footer-tool-name">Subtitle sync</span></a>
+          <a href="../video-converter/" data-tip="Video to MP4/MP3" aria-label="Video to MP4/MP3"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-video-convert"></use></svg><span class="footer-tool-name">Video to MP4/MP3</span></a>
+          <a href="../" data-tip="All tools" aria-label="All tools"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg><span class="footer-tool-name">All tools</span></a>
         </nav>
       </div>
     </footer>

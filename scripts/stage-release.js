@@ -114,14 +114,28 @@ export function injectSeo(html, origin, item) {
     throw new Error(`В ${item.route} нет закрывающего тега </head>.`);
   }
 
-  const cleaned = html.replace(
-    /[ \t]*<link\b[^>]*\brel=(["'])(?:canonical|alternate)\1[^>]*>\s*\n?/gi,
-    '',
-  );
+  const cleaned = html
+    .replace(/[ \t]*<script id="site-schema" type="application\/ld\+json">[^<]*<\/script>\s*/g, '')
+    .replace(/[ \t]*<link\b[^>]*\brel=(["'])(?:canonical|alternate)\1[^>]*>\s*\n?/gi, '');
 
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': item.pair.name === 'catalog' ? 'CollectionPage' : 'WebPage',
+    name: html.match(/<title>([^<]+)<\/title>/i)?.[1],
+    url: absoluteUrl(origin, item.route),
+    inLanguage: item.lang,
+    isPartOf: {
+      '@type': 'WebSite',
+      '@id': origin + '/#website',
+      name: 'miniServices',
+      url: origin + '/',
+      inLanguage: ['ru', 'en'],
+    },
+  };
+  const json = JSON.stringify(schema).replace(/</g, '\\u003c');
   return cleaned.replace(
     /\n?[ \t]*<\/head>/,
-    `\n${seoTags(origin, item)}\n  </head>`,
+    () => `\n${seoTags(origin, item)}\n    <script id="site-schema" type="application/ld+json">${json}</script>\n  </head>`,
   );
 }
 
@@ -230,10 +244,16 @@ function prepareOutputDirectory(destination) {
 
 export function stageRelease({
   origin: rawOrigin,
+  basePath = '',
   distDir = path.resolve('dist'),
   outDir = path.resolve('release/site'),
 } = {}) {
   const origin = normalizeOrigin(rawOrigin);
+  // Pages project sites live under /repository; custom domains use the root.
+  if (!/^(?:\/[\w.-]+)*\/?$/.test(basePath) || basePath.split('/').some(part => part === '.' || part === '..')) {
+    throw new Error('Expected a site path such as /miniServices/.');
+  }
+  const siteUrl = origin + basePath.replace(/\/$/, '');
   const destination = outputDirectory(distDir, outDir);
 
   let distStat;
@@ -252,24 +272,24 @@ export function stageRelease({
 
   for (const { item, relative, html } of pages) {
     const file = path.join(destination, relative);
-    fs.writeFileSync(file, injectSeo(html, origin, item), 'utf8');
+    fs.writeFileSync(file, injectSeo(html, siteUrl, item), 'utf8');
   }
 
   fs.writeFileSync(
     path.join(destination, 'sitemap.xml'),
-    buildSitemap(origin),
+    buildSitemap(siteUrl),
     'utf8',
   );
   fs.writeFileSync(
     path.join(destination, 'robots.txt'),
-    buildRobots(origin),
+    buildRobots(siteUrl),
     'utf8',
   );
 
   return {
     origin,
     destination,
-    routes: allRoutes().map((item) => absoluteUrl(origin, item.route)),
+    routes: allRoutes().map((item) => absoluteUrl(siteUrl, item.route)),
     sitemap: path.join(destination, 'sitemap.xml'),
     robots: path.join(destination, 'robots.txt'),
   };
@@ -278,6 +298,7 @@ export function stageRelease({
 function parseArgs(argv) {
   const args = [...argv];
   let outDir = path.resolve('release/site');
+  let basePath = '';
   const origin = args.shift();
   while (args.length) {
     const arg = args.shift();
@@ -285,6 +306,9 @@ function parseArgs(argv) {
       const value = args.shift();
       if (!value) throw new Error('После --out нужна папка.');
       outDir = path.resolve(value);
+    } else if (arg === '--base-path') {
+      basePath = args.shift();
+      if (basePath === undefined) throw new Error('Missing --base-path value');
     } else {
       throw new Error(`Неизвестный аргумент: ${arg}`);
     }
@@ -294,13 +318,12 @@ function parseArgs(argv) {
       'Укажите реальный HTTPS-origin: npm run release:stage -- https://домен',
     );
   }
-  return { origin, outDir };
+  return { origin, basePath, outDir };
 }
 
 function main() {
   try {
-    const { origin, outDir } = parseArgs(process.argv.slice(2));
-    const result = stageRelease({ origin, outDir });
+    const result = stageRelease(parseArgs(process.argv.slice(2)));
     console.log(`Выпуск подготовлен: ${result.destination}`);
     console.log(`Домен: ${result.origin}`);
     console.log(`Страниц с canonical и hreflang: ${result.routes.length}`);

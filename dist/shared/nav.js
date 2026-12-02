@@ -283,6 +283,8 @@ function onClick(event) {
 
   const url = new URL(href, location.href);
   if (url.origin !== location.origin) return;
+  // Same-origin file links (for example the runtime license) open natively.
+  if (!url.pathname.endsWith('/') && !url.pathname.endsWith('/index.html')) return;
 
   // Same document: anchors and reloads stay native.
   if (

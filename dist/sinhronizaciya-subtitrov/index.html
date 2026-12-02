@@ -29,7 +29,7 @@
     <header class="site-header">
       <div class="container site-header__inner">
         <div class="header-identity">
-          <a class="brand" href="../index.html" aria-label="miniServices — каталог инструментов">
+          <a class="brand" href="../" aria-label="miniServices — каталог инструментов">
             <span class="brand__mark" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
                 <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
@@ -42,7 +42,7 @@
         </div>
 
         <nav class="site-nav" aria-label="Основная навигация">
-          <a class="key key--icon" href="../index.html" data-tip="Каталог" aria-label="Каталог инструментов">
+          <a class="key key--icon" href="../" data-tip="Каталог" aria-label="Каталог инструментов">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
           </a>
         </nav>
@@ -111,7 +111,7 @@
                 type="file"
                 accept=".srt,.vtt,text/vtt,application/x-subrip"
                 aria-labelledby="dropTitle"
-                aria-describedby="fileHelp"
+                aria-describedby="fileHelp deviceSizeLabel deviceSizeValue"
               >
               <span class="dropzone__icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
@@ -121,6 +121,14 @@
 
             </label>
               <span class="dropzone__hint" id="fileHelp"><span data-file-limits>Файлы SRT или VTT.</span><span class="file-privacy">Файлы остаются на вашем устройстве.</span></span>
+              <details class="device-size">
+                <summary>
+                  <span id="deviceSizeLabel">Лимит сервиса на один файл</span>
+                  <strong id="deviceSizeValue">Не задан</strong>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-down"></use></svg>
+                </summary>
+                <p>Размер файла, который удастся обработать, зависит от свободной памяти и содержимого файла.</p>
+              </details>
               </div>
 
             <div class="inline-actions">
@@ -357,10 +365,10 @@
       <div class="container site-footer__inner">
         <span>© 2026 miniServices. Инструменты без аккаунта и облака.</span>
         <nav class="footer-tools" aria-label="Другие инструменты">
-          <a href="../pechat-na-a4/" data-tip="Постер" aria-label="Постер"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-poster"></use></svg></a>
-          <a href="../foto-v-pdf/" data-tip="Фото в PDF" aria-label="Фото в PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg></a>
-          <a href="../szhat-foto/" data-tip="Сжатие фото" aria-label="Сжатие фото"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-compress"></use></svg></a>
-          <a href="../index.html" data-tip="Все инструменты" aria-label="Все инструменты"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg></a>
+          <a href="../pechat-na-a4/" data-tip="Постер" aria-label="Постер"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-poster"></use></svg><span class="footer-tool-name">Постер</span></a>
+          <a href="../foto-v-pdf/" data-tip="Фото в PDF" aria-label="Фото в PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg><span class="footer-tool-name">Фото в PDF</span></a>
+          <a href="../szhat-foto/" data-tip="Сжатие фото" aria-label="Сжатие фото"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-compress"></use></svg><span class="footer-tool-name">Сжатие фото</span></a>
+          <a href="../" data-tip="Все инструменты" aria-label="Все инструменты"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg><span class="footer-tool-name">Все инструменты</span></a>
         </nav>
       </div>
     </footer>

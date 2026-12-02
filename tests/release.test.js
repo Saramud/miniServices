@@ -136,6 +136,28 @@ test('stageRelease keeps an existing non-empty output intact', (t) => {
   assert.deepEqual(fs.readdirSync(outDir), ['keep.txt']);
 });
 
+test('project-site release uses the Pages subpath throughout', (t) => {
+  const root = tempRoot(t);
+  const distDir = path.join(root, 'dist');
+  const outDir = path.join(root, 'out');
+  writeFakeDist(distDir);
+  const base = ORIGIN + '/miniServices';
+  const result = stageRelease({ origin: ORIGIN, basePath: '/miniServices/', distDir, outDir });
+  const sitemap = fs.readFileSync(result.sitemap, 'utf8');
+  assert.ok(fs.readFileSync(result.robots, 'utf8').includes(base + '/sitemap.xml'));
+  for (const { route, lang, pair } of allRoutes()) {
+    const html = fs.readFileSync(path.join(outDir, cleanRouteToHtml(route)), 'utf8');
+    assert.ok(sitemap.includes(`<loc>${base}${route}</loc>`));
+    assert.ok(html.includes(`rel="canonical" href="${base}${route}"`));
+    assert.ok(html.includes(`hreflang="ru" href="${base}${pair.ru}"`));
+    assert.ok(html.includes(`hreflang="en" href="${base}${pair.en}"`));
+    const schema = JSON.parse(html.match(/type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+    assert.equal(schema.url, base + route);
+    assert.equal(schema.isPartOf.url, base + '/');
+    assert.equal(schema.inLanguage, lang);
+  }
+});
+
 test('stageRelease validates all source pages before creating output', (t) => {
   const root = tempRoot(t);
   const distDir = path.join(root, 'dist');

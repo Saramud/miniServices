@@ -48,3 +48,13 @@ jobs:
         run: npm run vendor
 
       - run: npm test
+
+      - name: Exercise the staged project site in Chrome
+        run: |
+          python -m pip install playwright==1.65.2
+          python tests/browser_release.py
+
+      - name: Check mobile SEO, accessibility and loading performance
+        run: |
+          npm exec --yes --package=@lhci/cli@0.16.1 -- lhci collect
+          npm exec --yes --package=@lhci/cli@0.16.1 -- lhci assert

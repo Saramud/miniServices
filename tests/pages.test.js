@@ -84,12 +84,18 @@ test('local pages do not contain a fictional canonical or hreflang tag', () => {
   }
 });
 
-test('every page has a title, description and one H1', () => {
+test('every page has a unique title and description and one H1', () => {
+  const titles = new Set();
+  const descriptions = new Set();
   for (const pair of ROUTE_PAIRS) {
     for (const route of [pair.ru, pair.en]) {
       const html = readPage(route);
-      assert.match(html, /<title>[^<]+<\/title>/, route);
-      assert.match(html, /<meta\s+name="description"/, route);
+      const title = html.match(/<title>([^<]+)<\/title>/)?.[1].trim();
+      const description = html.match(/<meta\s+name="description"\s+content="([^"]+)"/)?.[1].trim();
+      assert.ok(title && !titles.has(title), route);
+      assert.ok(description && !descriptions.has(description), route);
+      titles.add(title);
+      descriptions.add(description);
       assert.equal((html.match(/<h1\b/g) || []).length, 1, route);
     }
   }

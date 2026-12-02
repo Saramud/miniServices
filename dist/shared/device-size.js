@@ -1,5 +1,3 @@
-import { makeIcon } from './icons.js';
-
 const MIB = 1024 ** 2;
 
 // Advisory input size per GiB of reported RAM. Encoded file size doesn't
@@ -19,24 +17,18 @@ export function addDeviceSizeHint(input, { kind, maxBytes }) {
   const estimate = recommendedMiB(kind, memory, maxBytes);
   const cap = maxBytes === undefined ? null : maxBytes / MIB;
   const size = estimate ?? cap;
-  const details = document.createElement('details');
-  details.className = 'device-size';
-  const summary = document.createElement('summary');
-  const label = document.createElement('span');
-  const value = document.createElement('strong');
+  const details = input.closest('.file-pick').querySelector('.device-size');
+  const label = details.querySelector('#deviceSizeLabel');
+  const value = details.querySelector('#deviceSizeValue');
   if (estimate !== null) {
-    label.textContent = ru ? 'Ориентир для одного файла на вашем устройстве' : 'Suggested file size on this device';
+    label.textContent = ru ? 'Ориентир на файл для устройства' : 'Suggested file size on this device';
   } else {
     label.textContent = ru ? 'Лимит сервиса на один файл' : 'Service limit per file';
   }
   value.textContent = size === null
     ? (ru ? 'Не задан' : 'No fixed limit')
     : (ru ? `до ${size} МиБ` : `up to ${size} MiB`);
-  value.id = 'deviceSizeValue';
-  label.id = 'deviceSizeLabel';
-  summary.append(label, value, makeIcon('icon-chevron-down'));
-
-  const note = document.createElement('p');
+  const note = details.querySelector('p');
   if (estimate === null) {
     note.textContent = ru
       ? 'Браузер не сообщает объём оперативной памяти. Размер файла, который удастся обработать, зависит от свободной памяти и содержимого файла.'
@@ -49,7 +41,4 @@ export function addDeviceSizeHint(input, { kind, maxBytes }) {
       ? `Браузер сообщает около ${memory.toLocaleString('ru')} ГиБ оперативной памяти. Ориентир учитывает тип обработки. Фактический размер зависит от свободной памяти и содержимого файла. ${limitText}`
       : `The browser reports about ${memory} GiB of RAM. The estimate accounts for the type of processing. Actual capacity depends on available memory and file contents. ${limitText}`;
   }
-  details.append(summary, note);
-  input.closest('.file-pick').append(details);
-  input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), label.id, value.id].filter(Boolean).join(' '));
 }
