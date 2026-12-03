@@ -55,6 +55,18 @@ test('photo tools offer custom limits and create unrestricted PDFs by default', 
   }
 });
 
+test('the compression result offers a local handoff to photos-to-PDF', () => {
+  for (const [route, target] of [
+    ['/szhat-foto/', '../foto-v-pdf/'],
+    ['/en/batch-image-compressor/', '../photos-to-pdf/'],
+  ]) {
+    const page = readPage(route);
+    const link = page.match(/<a id="continuePdf"[^>]*>/)?.[0] || '';
+    assert.ok(link.includes(`href="${target}"`), route);
+    assert.ok(link.includes('hidden'), route);
+  }
+});
+
 test('both catalogs link to all six same-language tools', () => {
   const ru = readPage('/');
   const en = readPage('/en/');

@@ -14,6 +14,7 @@
  */
 
 import { initJobBadge, clearFinishedJob, getJob, clearJob } from './jobs.js';
+import { cancelTransfer, stageTransfer, receiveTransfer } from './handoff.js';
 
 const NAV_PATH = new URL('./nav.js', import.meta.url).pathname;
 const STYLESHEET = 'link[rel="stylesheet"]';
@@ -280,7 +281,8 @@ function restoreScroll(view, url, restorePreviousFocus) {
   requestAnimationFrame(apply);
 }
 
-async function navigate(url, { push = true } = {}) {
+export async function navigate(url, { push = true, outputs, sourceTool = '' } = {}) {
+  cancelTransfer();
   const targetKey = pageKey(url.href);
   const token = ++navigationToken;
   clearNavigationStatus();
@@ -303,7 +305,7 @@ async function navigate(url, { push = true } = {}) {
     }
     styles = await prepareStyles(view.head, url);
   } catch {
-    if (token === navigationToken) location.assign(url.href);
+    if (token === navigationToken && !outputs) location.assign(url.href);
     return false;
   } finally {
     if (token === navigationToken) clearNavigationStatus();
@@ -324,12 +326,14 @@ async function navigate(url, { push = true } = {}) {
 
   applyView(view, styles);
   currentKey = targetKey;
+  if (outputs) stageTransfer(url, outputs, { sourceTool });
   document.querySelector('.site-header__inner')?.append(navigationStatus);
   runScripts(scripts, url.href, targetKey, view);
 
   const previousFocus = !push && view.focused?.isConnected ? view.focused : null;
   focusDestination(previousFocus || document.querySelector('main h1'));
   restoreScroll(view, url, Boolean(previousFocus));
+  receiveTransfer(document.body);
 
   // The header of the new page has no badge yet (or it belongs to the cached
   // body), so the badge module rebuilds it and re-reads the job state.

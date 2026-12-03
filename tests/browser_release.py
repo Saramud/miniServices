@@ -69,6 +69,12 @@ def check_release(root):
         with ZipFile(result.value.path()) as archive:
             assert len(archive.namelist()) == 3
 
+        # The ready photos move to the PDF tool without a download.
+        page.locator("#continuePdf").tap()
+        page.wait_for_url("**/miniServices/foto-v-pdf/")
+        page.wait_for_function(
+            "document.querySelectorAll('.queue-item').length === 3"
+        )
         page.goto(origin + "/miniServices/")
         page.locator('a.catalog-card[href="./sinhronizaciya-subtitrov/"]').tap()
         page.locator("#exampleBtn").tap()

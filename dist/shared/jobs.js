@@ -338,13 +338,16 @@ const QUEUE_SLOT = 'queue';
 export async function saveQueue(records, tool) {
   if (!Array.isArray(records) || !records.length) return false;
   const plain = records
-    .filter((record) => record && record.blob)
+    .filter((record) => record && record.blob && !record.temporary)
     .map((record) => ({
       blob: record.blob,
       name: record.name || '',
       rotation: Number(record.rotation) || 0,
     }));
-  if (!plain.length) return false;
+  if (!plain.length) {
+    await clearQueue();
+    return false;
+  }
   try {
     await withStore('readwrite', (store) =>
       store.put({ records: plain, tool, savedAt: Date.now() }, QUEUE_SLOT),

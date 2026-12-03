@@ -1650,9 +1650,20 @@ body[data-compression-results="false"] .result-panel { display: none; }
 }
 
 .about h1 {
+  overflow-wrap: anywhere;
   font-size: clamp(26px, 5vw, 38px);
   line-height: 1.15;
 }
+
+.handoff-dialog {
+  max-width: min(32rem, calc(100% - 24px));
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.handoff-dialog button { margin: 4px; }
 
 .about__content {
   padding: clamp(var(--space-4), 4vw, 28px);

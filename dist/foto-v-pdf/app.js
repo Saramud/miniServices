@@ -38,6 +38,7 @@ import {
 } from '../shared/jobs.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindAdvancedSettings, bindFilePicker, photoQueueRow, revealSettingError, setToolState } from '../shared/tool-ui.js';
+import { registerDestination } from '../shared/handoff.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -175,7 +176,12 @@ function init() {
     if (state.busy === 'build') interruptJob(state.jobId);
   });
 
-  restoreInterruptedJob();
+  restoreInterruptedJob().finally(() => registerDestination(pageBody, {
+    hasInputs: () => state.items.length > 0,
+    busy: () => Boolean(state.busy || state.reserved),
+    report: text => setFileStatus(text, 'is-error'),
+    acceptInputs: (files, { mode }) => addFiles(files, { temporary: true, replace: mode === 'replace' }),
+  }));
 }
 
 async function restoreInterruptedJob() {
@@ -262,9 +268,9 @@ function imageErrorText(error) {
   );
 }
 
-async function addFiles(files) {
+async function addFiles(files, { temporary = false, replace = false } = {}) {
   const generation = state.generation;
-  const room = MAX_FILES - state.items.length - state.reserved;
+  const room = MAX_FILES - (replace ? 0 : state.items.length) - state.reserved;
   if (room <= 0) {
     state.errors = [
       t(
@@ -317,6 +323,7 @@ async function addFiles(files) {
         added.push({
           name: file.name || t('фотография', 'photo'),
           blob: file,
+          temporary,
           widthPx: decoded.widthPx,
           heightPx: decoded.heightPx,
           rotation: 0,
@@ -347,6 +354,7 @@ async function addFiles(files) {
       item.id = state.nextId;
       state.nextId += 1;
     }
+    if (replace && added.length) state.items = [];
     state.items.push(...added);
 
     if (skipped > 0) {
@@ -361,7 +369,7 @@ async function addFiles(files) {
     updateFileStatus();
     render();
     renderErrors();
-    invalidateResult();
+    if (added.length) invalidateResult();
     scheduleQueueSave();
   } finally {
     if (generation === state.generation) {

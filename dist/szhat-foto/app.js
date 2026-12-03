@@ -22,6 +22,7 @@ import {
 import { buildBlobZip } from '../shared/zip.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindAdvancedSettings, bindFilePicker, photoQueueRow, revealSettingError, setToolState } from '../shared/tool-ui.js';
+import { bindOutputAction } from '../shared/handoff.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -98,6 +99,9 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
 init();
 
 function init() {
+  bindOutputAction($('continuePdf'), () => state.items.map(item => state.results.get(item.id))
+    .filter(result => result?.status === 'ok')
+    .map(result => ({ blob: result.finalBlob, filename: result.finalName })), showProcessError);
   initLanguage();
   bindAdvancedSettings(pageBody);
   el.exampleBtn.addEventListener('click', loadExample);
@@ -948,6 +952,7 @@ function updateButtons() {
     (result) => result.status === 'ok',
   );
   const processing = state.busy === 'process';
+  pageBody.querySelector('#continuePdf').hidden = !successful.length || Boolean(state.busy || state.reserved);
   setToolState(el.dropzone, {
     hasFile: state.items.length, processing: state.busy || state.reserved,
     success: successful.length, partial: successful.length > 0 && successful.length < state.items.length,

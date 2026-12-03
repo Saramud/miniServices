@@ -1,0 +1,98 @@
+/**
+ * The tools that actually have a page, their language routes and the file
+ * kinds they accept. Handoff UI reads this table instead of hard-coding
+ * per-page links, so a target is never offered unless the page exists.
+ */
+
+export const TOOL_REGISTRY = Object.freeze([
+  Object.freeze({
+    id: 'print',
+    ru: '/pechat-na-a4/',
+    en: '/en/print-image-on-multiple-pages/',
+    accepts: Object.freeze(['image']),
+    produces: Object.freeze(['pdf']),
+    icon: 'catalog-icon-poster',
+  }),
+  Object.freeze({
+    id: 'photos-to-pdf',
+    ru: '/foto-v-pdf/',
+    en: '/en/photos-to-pdf/',
+    accepts: Object.freeze(['image']),
+    produces: Object.freeze(['pdf']),
+    icon: 'catalog-icon-photo-pdf',
+  }),
+  Object.freeze({
+    id: 'compress',
+    ru: '/szhat-foto/',
+    en: '/en/batch-image-compressor/',
+    accepts: Object.freeze(['image']),
+    produces: Object.freeze(['image']),
+    icon: 'catalog-icon-compress',
+  }),
+  Object.freeze({
+    id: 'video-convert',
+    ru: '/konvertirovat-video/',
+    en: '/en/video-converter/',
+    accepts: Object.freeze(['video']),
+    produces: Object.freeze(['video', 'audio']),
+    icon: 'catalog-icon-video-convert',
+  }),
+  Object.freeze({
+    id: 'video-to-srt',
+    ru: '/video-v-srt/',
+    en: '/en/video-to-srt/',
+    accepts: Object.freeze(['video', 'audio']),
+    produces: Object.freeze(['text']),
+    icon: 'catalog-icon-subtitles',
+  }),
+  Object.freeze({
+    id: 'subtitles',
+    ru: '/sinhronizaciya-subtitrov/',
+    en: '/en/subtitle-sync/',
+    accepts: Object.freeze(['text']),
+    produces: Object.freeze(['text']),
+    icon: 'catalog-icon-sync',
+  }),
+]);
+
+export function normalizePath(pathname) {
+  let path = String(pathname || '/');
+  if (!path.startsWith('/')) path = `/${path}`;
+  if (path.length > 1) path = path.replace(/\/+$/, '');
+  return `${path}/`;
+}
+
+export function toolById(id) {
+  return TOOL_REGISTRY.find((tool) => tool.id === id) || null;
+}
+
+export function toolByPath(pathname) {
+  const path = normalizePath(pathname);
+  return TOOL_REGISTRY.find((tool) => tool.ru === path || tool.en === path) || null;
+}
+
+export function routeFor(tool, lang) {
+  if (!tool) return null;
+  return String(lang || 'ru').toLowerCase().startsWith('en') ? tool.en : tool.ru;
+}
+
+/**
+ * A target is offered only when it accepts every produced kind and is not the
+ * tool that produced the files.
+ */
+export function handoffTargets(sourceToolId, kinds) {
+  const unique = [...new Set(kinds || [])];
+  if (!unique.length) return [];
+  return TOOL_REGISTRY.filter((tool) =>
+    tool.id !== sourceToolId && unique.every((kind) => tool.accepts.includes(kind)));
+}
+
+export function artifactKindForMime(mime, fallback = 'file') {
+  const type = String(mime || '').toLowerCase();
+  if (type === 'application/pdf') return 'pdf';
+  if (type.startsWith('image/')) return 'image';
+  if (type.startsWith('video/')) return 'video';
+  if (type.startsWith('audio/')) return 'audio';
+  if (type.startsWith('text/') || type === 'application/x-subrip' || type.endsWith('vtt')) return 'text';
+  return fallback;
+}
