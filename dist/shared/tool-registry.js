@@ -46,6 +46,14 @@ export const TOOL_REGISTRY = Object.freeze([
     icon: 'catalog-icon-resize',
   }),
   Object.freeze({
+    id: 'pdf-to-image',
+    ru: '/pdf-v-jpg/',
+    en: '/en/pdf-to-jpg/',
+    accepts: Object.freeze(['pdf']),
+    produces: Object.freeze(['image']),
+    icon: 'catalog-icon-pdf-jpg',
+  }),
+  Object.freeze({
     id: 'merge-pdf',
     ru: '/obedinit-pdf/',
     en: '/en/merge-pdf/',

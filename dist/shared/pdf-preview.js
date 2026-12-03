@@ -56,7 +56,11 @@ export async function openPdfPreview(blob) {
   let activeTask = null;
   let destroyed = false;
 
-  async function renderPage(pageNumber, canvas, { maxSide = 240, rotation = 0 } = {}) {
+  async function renderPage(pageNumber, canvas, {
+    maxSide = 240,
+    rotation = 0,
+    maxPixels = MAX_PDF_PAGE_PIXELS,
+  } = {}) {
     if (destroyed) throw new Error('preview:destroyed');
     if (activeTask) {
       try {
@@ -69,13 +73,13 @@ export async function openPdfPreview(blob) {
     const page = await document.getPage(pageNumber);
     if (destroyed) throw new Error('preview:destroyed');
     const base = page.getViewport({ scale: 1, rotation: (page.rotate + rotation) % 360 });
-    const side = Math.max(1, Math.min(maxSide, 1600));
+    const side = Math.max(1, Math.min(maxSide, 3200));
     const scale = Math.min(side / base.width, side / base.height);
     let viewport = page.getViewport({ scale, rotation: (page.rotate + rotation) % 360 });
     const pixels = viewport.width * viewport.height;
-    if (pixels > MAX_PDF_PAGE_PIXELS) {
+    if (pixels > maxPixels) {
       viewport = page.getViewport({
-        scale: scale * Math.sqrt(MAX_PDF_PAGE_PIXELS / pixels),
+        scale: scale * Math.sqrt(maxPixels / pixels),
         rotation: (page.rotate + rotation) % 360,
       });
     }

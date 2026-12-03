@@ -55,7 +55,7 @@ def check_release(root):
         assert page.locator('a.catalog-card[href="./obedinit-pdf/"]').is_visible()
         page.locator("#catalogSearchClear").click()
         page.locator('.catalog-filters [data-category="pdf"]').click()
-        assert page.locator(".catalog-card:visible").count() == 4
+        assert page.locator(".catalog-card:visible").count() == 5
         page.locator('.catalog-filters [data-category="all"]').click()
         assert page.locator(".scenario-card").count() == 4
         assert page.locator("#catalogScenarios").is_visible()
@@ -126,6 +126,16 @@ def check_release(root):
             page.locator("#downloadBtn").click()
         assert "-800x400" in result.value.suggested_filename
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+        # Render a PDF page to a real JPG through PDF.js.
+        page.goto(origin + "/miniServices/en/pdf-to-jpg/")
+        page.locator("#fileInput").set_input_files(str(FIXTURES / "merge-a.pdf"))
+        page.locator("#renderBtn").click()
+        page.locator("#downloadBtn").wait_for(state="visible")
+        with page.expect_download() as result:
+            page.locator("#downloadBtn").click()
+        assert result.value.suggested_filename.endswith(".jpg")
+        assert Path(result.value.path()).stat().st_size > 100
 
         page.goto(origin + "/miniServices/")
         page.locator('a.catalog-card[href="./sinhronizaciya-subtitrov/"]').tap()

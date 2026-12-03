@@ -44,6 +44,11 @@ export const ROUTE_PAIRS = Object.freeze([
     en: '/en/resize-image/',
   }),
   Object.freeze({
+    name: 'pdf-to-image',
+    ru: '/pdf-v-jpg/',
+    en: '/en/pdf-to-jpg/',
+  }),
+  Object.freeze({
     name: 'merge-pdf',
     ru: '/obedinit-pdf/',
     en: '/en/merge-pdf/',
