@@ -8,6 +8,7 @@ import tempfile
 import threading
 from urllib.parse import urlsplit
 from xml.etree import ElementTree
+from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
 
@@ -39,6 +40,34 @@ def check_release(root):
             if page.locator("#fileInput").count():
                 page.locator(".device-size summary").tap()
                 assert page.locator(".device-size p").is_visible()
+
+        page.goto(origin + "/miniServices/")
+        page.keyboard.press("Tab")
+        assert page.locator(".skip-link").evaluate("link => link.matches(':focus-visible')")
+        page.keyboard.press("Enter")
+        assert page.evaluate("document.activeElement.id === 'main'")
+
+        privacy = page.locator('.footer-info a[href="./about/"]')
+        privacy.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/miniServices/about/")
+        page.wait_for_function("document.activeElement.matches('main h1')")
+        page.go_back()
+        page.wait_for_function("document.activeElement.matches('.footer-info a')")
+
+        page.locator('a.catalog-card[href="./szhat-foto/"]').tap()
+        page.locator("#fileInput").set_input_files({
+            "name": "broken.jpg", "mimeType": "image/jpeg", "buffer": b"not a photo",
+        })
+        page.locator("#fileErrors li").wait_for()
+        page.locator("#exampleBtn").tap()
+        page.locator("#compressBtn:enabled").wait_for()
+        page.locator("#compressBtn").press("Enter")
+        page.wait_for_function("document.body.dataset.toolState === 'success'")
+        with page.expect_download() as result:
+            page.locator("#zipBtn").press("Enter")
+        with ZipFile(result.value.path()) as archive:
+            assert len(archive.namelist()) == 3
 
         page.goto(origin + "/miniServices/")
         page.locator('a.catalog-card[href="./sinhronizaciya-subtitrov/"]').tap()

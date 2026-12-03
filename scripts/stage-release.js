@@ -48,6 +48,7 @@ export const ROUTE_PAIRS = Object.freeze([
     ru: '/video-v-srt/',
     en: '/en/video-to-srt/',
   }),
+  Object.freeze({ name: 'about', ru: '/about/', en: '/en/about/' }),
 ]);
 
 export function allRoutes() {
@@ -120,7 +121,7 @@ export function injectSeo(html, origin, item) {
 
   const schema = {
     '@context': 'https://schema.org',
-    '@type': item.pair.name === 'catalog' ? 'CollectionPage' : 'WebPage',
+    '@type': { catalog: 'CollectionPage', about: 'AboutPage' }[item.pair.name] || 'WebPage',
     name: html.match(/<title>([^<]+)<\/title>/i)?.[1],
     url: absoluteUrl(origin, item.route),
     inLanguage: item.lang,

@@ -92,8 +92,10 @@ export function setupLanguageSuggestion({
   box.hidden = false;
 
   const dismiss = () => {
+    const hadFocus = box.contains(documentRef.activeElement);
     box.hidden = true;
     safeSet(win, 'sessionStorage', SUGGESTION_KEY, '1');
+    if (hadFocus) documentRef.querySelector('.lang-switch')?.focus();
   };
 
   documentRef.getElementById(dismissId)?.addEventListener('click', dismiss);
@@ -101,7 +103,7 @@ export function setupLanguageSuggestion({
     // Pages that were visited earlier stay alive in the document but detached;
     // their Escape handler must not swallow the key on the visible page.
     if (!box.isConnected) return;
-    if (event.key === 'Escape' && !box.hidden) {
+    if (event.key === 'Escape' && !event.defaultPrevented && !box.hidden) {
       event.preventDefault();
       dismiss();
     }

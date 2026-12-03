@@ -9,12 +9,15 @@ import {
 } from '../scripts/stage-release.js';
 
 const DIST = 'dist';
+const TOOL_PAIRS = ROUTE_PAIRS.filter(
+  ({ name }) => name !== 'catalog' && name !== 'about',
+);
 
 function readPage(route) {
   return fs.readFileSync(`${DIST}/${cleanRouteToHtml(route)}`, 'utf8');
 }
 
-test('all fourteen clean routes exist as static HTML', () => {
+test('all clean routes exist as static HTML', () => {
   for (const pair of ROUTE_PAIRS) {
     assert.ok(fs.existsSync(`${DIST}/${cleanRouteToHtml(pair.ru)}`));
     assert.ok(fs.existsSync(`${DIST}/${cleanRouteToHtml(pair.en)}`));
@@ -26,7 +29,7 @@ test('all fourteen clean routes exist as static HTML', () => {
 test('tool forms expose the picker before revealing settings in both languages', () => {
   const css = fs.readFileSync(`${DIST}/refresh.css`, 'utf8');
   assert.match(css, /body:not\(\[data-has-file="true"\]\) \[data-file-ready\][^{]*\{\s*display: none/);
-  for (const { ru, en } of ROUTE_PAIRS.slice(1)) {
+  for (const { ru, en } of TOOL_PAIRS) {
     for (const route of [ru, en]) {
       const page = readPage(route);
       const picker = page.indexOf('id="fileInput"');
@@ -55,11 +58,22 @@ test('photo tools offer custom limits and create unrestricted PDFs by default', 
 test('both catalogs link to all six same-language tools', () => {
   const ru = readPage('/');
   const en = readPage('/en/');
-  for (const pair of ROUTE_PAIRS.slice(1)) {
+  for (const pair of TOOL_PAIRS) {
     const ruPath = pair.ru.replace(/^\/|\/$/g, '');
     const enPath = pair.en.replace(/^\/en\/|\/$/g, '');
     assert.ok(ru.includes(`href="./${ruPath}/"`), `RU catalogue misses ${ruPath}`);
     assert.ok(en.includes(`href="./${enPath}/"`), `EN catalogue misses ${enPath}`);
+  }
+});
+
+test('catalog and tool footers link to the privacy information in their language', () => {
+  for (const { name, ru, en } of ROUTE_PAIRS) {
+    const href = { catalog: './about/', about: './' }[name] || '../about/';
+    for (const route of [ru, en]) {
+      const footer = readPage(route).split('<footer')[1];
+      assert.ok(footer.includes(`href="${href}"`), route);
+      if (name === 'about') assert.match(footer, /aria-current="page"/);
+    }
   }
 });
 

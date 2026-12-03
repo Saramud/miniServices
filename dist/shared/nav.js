@@ -3,8 +3,8 @@
  *
  * Each URL still returns a complete HTML document, so crawlers, direct links
  * and hard reloads behave exactly as before. Once a document is open, internal
- * links are handled in place: the target HTML is fetched, <head> and <body> are
- * swapped, and the target page's module scripts are executed.
+ * links are handled in place: the target HTML and styles are prepared, then
+ * metadata and <body> are switched and the page's modules run.
  *
  * The current document never unloads, which is the point: long-running work
  * (ffmpeg, Whisper, PDF building) keeps living when the user moves to another
@@ -16,13 +16,24 @@
 import { initJobBadge, clearFinishedJob, getJob, clearJob } from './jobs.js';
 
 const NAV_PATH = new URL('./nav.js', import.meta.url).pathname;
+const STYLESHEET = 'link[rel="stylesheet"]';
 
-/** key -> { head, body, lang, scripts, scrollY } */
+/** key -> { head, body, lang, scripts, scrollY, focused } */
 const views = new Map();
+const styleSets = new Map();
+const initialStyles = [...document.head.querySelectorAll(STYLESHEET)];
 
 let currentKey = pageKey(location.href);
+let activeStyles = null;
 let navigationToken = 0;
 let scriptRunCounter = 0;
+let loadingTimer;
+const navigationStatus = document.createElement('div');
+navigationStatus.className = 'navigation-status';
+navigationStatus.setAttribute('role', 'status');
+const navigationMessage = document.createElement('span');
+navigationMessage.className = 'sr-only';
+navigationStatus.append(navigationMessage);
 
 function pageKey(href) {
   const url = new URL(href, location.href);
@@ -31,7 +42,7 @@ function pageKey(href) {
 
 function captureView() {
   return {
-    head: document.head,
+    head: document.head.cloneNode(true),
     body: document.body,
     lang: document.documentElement.lang || 'ru',
     scripts: null,
@@ -86,15 +97,54 @@ function pauseMedia(root) {
   });
 }
 
-function applyView(view) {
+function prepareStyles(head, url) {
+  const links = [...head.querySelectorAll(STYLESHEET)].map((source) => {
+    const link = document.importNode(source);
+    link.href = new URL(source.getAttribute('href'), url).href;
+    return link;
+  });
+  const key = links.map((link) => link.outerHTML).join('\n');
+  if (styleSets.has(key)) return styleSets.get(key);
+
+  // Keep the target cascade in document order, loaded but inactive, so the
+  // current screen stays styled even when the CSS is slow or uncached.
+  const ready = Promise.all(links.map((link) => new Promise((resolve, reject) => {
+    const media = link.media;
+    link.media = 'not all';
+    link.addEventListener('load', () => resolve({ link, media }), { once: true });
+    link.addEventListener('error', () => reject(new Error(`Could not load ${link.href}`)), { once: true });
+    document.head.append(link);
+  }))).catch((error) => {
+    for (const link of links) link.remove();
+    styleSets.delete(key);
+    throw error;
+  });
+  styleSets.set(key, ready);
+  return ready;
+}
+
+function applyView(view, styles) {
   // Language is read by tool modules at evaluation time.
   document.documentElement.lang = view.lang;
 
   pauseMedia(document);
-  document.documentElement.replaceChild(
-    document.adoptNode(view.head),
-    document.head,
-  );
+  if (activeStyles !== styles) {
+    for (const { link, media } of styles) link.media = media;
+    if (activeStyles) {
+      for (const { link } of activeStyles) link.media = 'not all';
+    } else {
+      for (const link of initialStyles) link.remove();
+    }
+    activeStyles = styles;
+  }
+
+  for (const child of [...document.head.children]) {
+    if (!child.matches(STYLESHEET)) child.remove();
+  }
+  document.head.prepend(...[...view.head.children]
+    .filter((child) => !child.matches(STYLESHEET))
+    .map((child) => document.importNode(child, true)));
+
   document.documentElement.replaceChild(
     document.adoptNode(view.body),
     document.body,
@@ -156,12 +206,16 @@ function runScripts(scripts, pageUrl, targetKey, view) {
   finish();
 }
 
-function focusHeading() {
-  const heading =
-    document.querySelector('main h1') || document.querySelector('h1');
-  if (!(heading instanceof HTMLElement)) return;
-  if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
-  heading.focus({ preventScroll: true });
+function focusDestination(target) {
+  if (!(target instanceof HTMLElement)) return;
+  if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+}
+
+function clearNavigationStatus() {
+  clearTimeout(loadingTimer);
+  navigationStatus.removeAttribute('data-loading');
+  navigationMessage.textContent = '';
 }
 
 /**
@@ -177,14 +231,21 @@ function revealGuideFromHash() {
   if (guide instanceof HTMLDetailsElement) guide.open = true;
 }
 
-function restoreScroll(view, url) {
+function restoreScroll(view, url, restorePreviousFocus) {
   const target = view.scrollY || 0;
-  const hash = url.hash ? decodeURIComponent(url.hash.slice(1)) : '';
+  let hash = restorePreviousFocus ? '' : url.hash.slice(1);
+  try {
+    hash = decodeURIComponent(hash);
+  } catch {
+    // A malformed escape can still be part of an element's literal ID.
+  }
 
   if (hash) {
     revealGuideFromHash();
+    const anchor = document.getElementById(hash);
+    focusDestination(anchor?.matches('details') ? anchor.querySelector('summary') : anchor);
     requestAnimationFrame(() => {
-      document.getElementById(hash)?.scrollIntoView({ behavior: 'instant' });
+      anchor?.scrollIntoView({ behavior: 'instant' });
     });
     return;
   }
@@ -196,9 +257,8 @@ function restoreScroll(view, url) {
     return;
   }
 
-  // A cached page is restored before its stylesheets and fonts are re-applied,
-  // so the document may still be too short for the saved offset. Keep trying
-  // until it fits, but stop immediately if the user starts scrolling.
+  // Media and fonts can still change the page height after styles are applied.
+  // Keep trying until the offset fits or the user starts scrolling.
   let cancelled = false;
   const cancel = () => {
     cancelled = true;
@@ -222,35 +282,54 @@ function restoreScroll(view, url) {
 
 async function navigate(url, { push = true } = {}) {
   const targetKey = pageKey(url.href);
+  const token = ++navigationToken;
+  clearNavigationStatus();
   if (targetKey === currentKey) return false;
 
-  const outgoing = views.get(currentKey);
-  if (outgoing) outgoing.scrollY = window.scrollY;
+  loadingTimer = setTimeout(() => {
+    navigationStatus.setAttribute('data-loading', '');
+    navigationMessage.textContent = document.documentElement.lang === 'en'
+      ? 'Opening page…'
+      : 'Открываем страницу…';
+  }, 180);
 
-  const token = ++navigationToken;
   let view = views.get(targetKey);
-  if (!view) {
-    try {
+  let styles;
+  try {
+    if (!view) {
       view = await fetchView(url);
-    } catch {
-      // Network or parse failure: fall back to a normal, full navigation.
-      location.assign(url.href);
-      return false;
+      if (token !== navigationToken) return false;
+      views.set(targetKey, view);
     }
-    if (token !== navigationToken) return false;
-    views.set(targetKey, view);
+    styles = await prepareStyles(view.head, url);
+  } catch {
+    if (token === navigationToken) location.assign(url.href);
+    return false;
+  } finally {
+    if (token === navigationToken) clearNavigationStatus();
+  }
+  if (token !== navigationToken) return false;
+
+  const outgoing = views.get(currentKey);
+  if (outgoing) {
+    outgoing.scrollY = window.scrollY;
+    outgoing.focused = document.activeElement?.matches(':focus-visible')
+      ? document.activeElement
+      : null;
   }
 
   if (push) history.pushState({ miniNav: targetKey }, '', url.href);
 
   const scripts = view.scripts || [];
 
-  applyView(view);
+  applyView(view, styles);
   currentKey = targetKey;
+  document.querySelector('.site-header__inner')?.append(navigationStatus);
   runScripts(scripts, url.href, targetKey, view);
 
-  restoreScroll(view, url);
-  focusHeading();
+  const previousFocus = !push && view.focused?.isConnected ? view.focused : null;
+  focusDestination(previousFocus || document.querySelector('main h1'));
+  restoreScroll(view, url, Boolean(previousFocus));
 
   // The header of the new page has no badge yet (or it belongs to the cached
   // body), so the badge module rebuilds it and re-reads the job state.
@@ -306,6 +385,7 @@ function init() {
   history.scrollRestoration = 'manual';
   views.set(currentKey, captureView());
   history.replaceState({ miniNav: currentKey }, '', location.href);
+  document.querySelector('.site-header__inner')?.append(navigationStatus);
 
   // A finished job from an earlier visit has no result behind it: the page
   // that produced the file no longer exists in this document.
@@ -332,7 +412,10 @@ function init() {
         : null;
     if (!link) return;
     const guide = document.getElementById('guide');
-    if (guide instanceof HTMLDetailsElement) guide.open = true;
+    if (guide instanceof HTMLDetailsElement) {
+      guide.open = true;
+      if (event.detail === 0) focusDestination(guide.querySelector('summary'));
+    }
   });
 
   clearFinishedJob();

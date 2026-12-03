@@ -6,7 +6,7 @@ import {
   validateSettings,
 } from './lib/layout.js';
 import { composePdf } from './lib/pdf-document.js';
-import { initJobBadge } from '../shared/jobs.js';
+import { initLanguage } from '../shared/lang.js';
 import { setIcon } from '../shared/icons.js';
 import { initMirrorAction } from '../shared/mobile-action.js';
 import {
@@ -21,7 +21,6 @@ import {
   formatInputNumber,
   mmToFine,
   mmToWidth,
-  primaryLanguage,
   resolveFieldMm,
   widthToMm,
   widthUnitSymbol,
@@ -35,8 +34,6 @@ const MAX_PRINT_SIDE = 6000;
 const MAX_PRINT_PIXELS = 24_000_000;
 const LABEL_PX_PER_MM = 10;
 const JPEG_QUALITY = 0.92;
-const LANGUAGE_KEY = 'miniServices.lang';
-const SUGGESTION_KEY = 'miniServices.langSuggestionDismissed';
 
 const LOCALE = String(document.documentElement.lang || 'ru')
   .toLowerCase()
@@ -162,8 +159,6 @@ const el = {
   mobileDownloadLabel: $('mobileDownloadLabel'),
   mobilePdfStatus: $('mobilePdfStatus'),
 
-  langSuggestion: $('langSuggestion'),
-  langSuggestionDismiss: $('langSuggestionDismiss'),
 };
 
 // A client-side navigation swaps document.body. Keep the body this module owns
@@ -284,11 +279,7 @@ function init() {
   el.previewInfo.hidden = true;
   el.previewNote.hidden = true;
   el.calibrationPreviewNote.hidden = true;
-  if (el.langSuggestion) el.langSuggestion.hidden = true;
-
-  setupLanguageLinks();
-  setupLanguageSuggestion();
-  initJobBadge();
+  initLanguage();
 
   renderEmptyPreview('empty');
   resetResult(defaultResult());
@@ -1895,69 +1886,6 @@ function plural(count, one, few, many) {
   if (mod10 === 1 && mod100 !== 11) return one;
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
   return many;
-}
-
-function storage(name) {
-  try {
-    return window[name] || null;
-  } catch {
-    return null;
-  }
-}
-
-function safeGet(name, key) {
-  try {
-    return storage(name)?.getItem(key) || null;
-  } catch {
-    return null;
-  }
-}
-
-function safeSet(name, key, value) {
-  try {
-    storage(name)?.setItem(key, value);
-  } catch {
-    /* Storage can be blocked; language links still work. */
-  }
-}
-
-function setupLanguageLinks() {
-  document.querySelectorAll('[data-set-lang]').forEach((link) => {
-    link.addEventListener('click', () => {
-      safeSet('localStorage', LANGUAGE_KEY, link.dataset.setLang);
-    });
-  });
-}
-
-function setupLanguageSuggestion() {
-  if (!el.langSuggestion) return;
-
-  if (safeGet('sessionStorage', SUGGESTION_KEY)) return;
-
-  const saved = safeGet('localStorage', LANGUAGE_KEY);
-  const browser = primaryLanguage(
-    window.navigator?.languages?.[0] || window.navigator?.language || '',
-  );
-  const preferred =
-    saved === 'ru' || saved === 'en' ? saved : browser;
-  const other = IS_EN ? 'ru' : 'en';
-
-  if (preferred !== other) return;
-
-  el.langSuggestion.hidden = false;
-
-  const dismiss = () => {
-    el.langSuggestion.hidden = true;
-    safeSet('sessionStorage', SUGGESTION_KEY, '1');
-  };
-
-  el.langSuggestionDismiss?.addEventListener('click', dismiss);
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !el.langSuggestion.hidden) {
-      event.preventDefault();
-      dismiss();
-    }
-  });
 }
 
 function nextFrame() {

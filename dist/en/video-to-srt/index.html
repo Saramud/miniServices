@@ -50,6 +50,7 @@
 
         <a
           class="lang-switch"
+          aria-label="RU — по-русски"
           href="../../video-v-srt/"
           hreflang="ru"
           lang="ru"
@@ -61,7 +62,7 @@
       </div>
     </header>
 
-    <main id="main" class="container tool-main">
+    <main id="main" tabindex="-1" class="container tool-main">
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
           <h1 id="tool-title">Create subtitles</h1>
@@ -90,7 +91,7 @@
           type="button"
           aria-label="Dismiss language suggestion"
           title="Dismiss"
-        >×</button>
+        ><span aria-hidden="true">×</span></button>
       </div>
 
       <div class="tool-layout">
@@ -224,12 +225,12 @@
 
         <section class="panel result-panel" aria-labelledby="result-title">
           <div class="panel__head">
-            <h2 id="result-title">Cues and SRT</h2>
+            <h2 id="result-title" tabindex="-1">Cues and SRT</h2>
             <span class="page-badge" id="resultBadge">Local</span>
           </div>
 
           <div class="result-panel__body">
-            <div class="stats stats--four" aria-label="Result details">
+            <div class="stats stats--four" role="group" aria-label="Result details">
               <div class="stat">
                 <span>Cues</span>
                 <strong id="outCues">—</strong>
@@ -378,7 +379,10 @@
 
     <footer class="site-footer">
       <div class="container site-footer__inner">
-        <span>© 2026 miniServices. Tools without accounts or cloud uploads.</span>
+        <div class="footer-info">
+          <span>© 2026 miniServices</span>
+          <a href="../about/">About and privacy</a>
+        </div>
         <nav class="footer-tools" aria-label="Other tools">
           <a href="../print-image-on-multiple-pages/" data-tip="Poster" aria-label="Poster"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-poster"></use></svg><span class="footer-tool-name">Poster</span></a>
           <a href="../photos-to-pdf/" data-tip="Photos to PDF" aria-label="Photos to PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg><span class="footer-tool-name">Photos to PDF</span></a>

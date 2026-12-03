@@ -84,12 +84,30 @@ legend,
 }
 
 .site-header__inner {
+  position: relative;
   display: flex;
   min-height: 60px;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: var(--space-2) 10px;
   padding-block: 7px;
+}
+
+.navigation-status[data-loading]::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  content: "";
+  background: var(--accent);
+  animation: navigation-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes navigation-pulse {
+  from { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigation-status[data-loading]::after { animation: none; }
 }
 
 .header-identity {
@@ -686,7 +704,7 @@ input:disabled {
 
 .dropzone.is-busy {
   cursor: progress;
-  opacity: 0.7;
+  opacity: 1;
 }
 
 .dropzone__icon {
@@ -814,8 +832,8 @@ body:not([data-has-file="true"]) .media-details {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .notice:empty,
@@ -929,8 +947,8 @@ body[data-has-file="true"] .tool-main .dropzone__title {
 .tool-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 8px 0 12px;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
 }
 
 .tool-presets .button,
@@ -1099,6 +1117,12 @@ body[data-compression-results="false"] .result-panel { display: none; }
 #downloadStatus,
 #processStatus {
   margin-top: 8px;
+}
+
+#controls #processStatus:empty {
+  display: block;
+  min-height: 0;
+  margin: 0;
 }
 
 /* ---------------------------------------------------------- file cards */
@@ -1599,9 +1623,54 @@ body[data-compression-results="false"] .result-panel { display: none; }
 }
 
 .site-footer__inner {
-  padding-block: 20px;
+  padding-block: var(--space-5);
   color: var(--muted);
   font-size: 12.5px;
+}
+
+.footer-info {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.footer-info a {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.about {
+  max-width: 75ch;
+  padding-block: var(--space-6) 40px;
+}
+
+.about h1 {
+  font-size: clamp(26px, 5vw, 38px);
+  line-height: 1.15;
+}
+
+.about__content {
+  padding: clamp(var(--space-4), 4vw, 28px);
+}
+
+.about__content h2 {
+  margin-bottom: 6px;
+  font-size: 19px;
+}
+
+.about__content p {
+  margin-bottom: var(--space-5);
+  color: var(--ink-soft);
+}
+
+.about__content p a {
+  color: var(--accent);
+  text-underline-offset: 0.18em;
 }
 
 .footer-tools a {

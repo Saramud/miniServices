@@ -24,6 +24,12 @@
   --warning-bg: #fff7e6;
 
   --content-max: 1120px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
   --radius: 12px;
   --radius-md: 10px;
   --radius-sm: 8px;

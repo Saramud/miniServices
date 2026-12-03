@@ -41,6 +41,7 @@
 
         <a
           class="lang-switch"
+          aria-label="EN — in English"
           href="./en/"
           hreflang="en"
           lang="en"
@@ -52,7 +53,7 @@
       </div>
     </header>
 
-    <main id="main">
+    <main id="main" tabindex="-1">
       <section class="container catalog" id="tools" aria-labelledby="tools-title">
         <div class="catalog__intro">
           <h1 id="tools-title">Что хотите сделать?</h1>
@@ -125,7 +126,10 @@
 
     <footer class="site-footer">
       <div class="container site-footer__inner">
-        <span>© 2026 miniServices. Инструменты для работы с файлами.</span>
+        <div class="footer-info">
+          <span>© 2026 miniServices</span>
+          <a href="./about/">О сервисе и конфиденциальности</a>
+        </div>
       </div>
     </footer>
 

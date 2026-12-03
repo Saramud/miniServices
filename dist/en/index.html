@@ -41,6 +41,7 @@
 
         <a
           class="lang-switch"
+          aria-label="RU — по-русски"
           href="../"
           hreflang="ru"
           lang="ru"
@@ -52,7 +53,7 @@
       </div>
     </header>
 
-    <main id="main">
+    <main id="main" tabindex="-1">
       <section class="container catalog" id="tools" aria-labelledby="tools-title">
         <div class="catalog__intro">
           <h1 id="tools-title">What would you like to do?</h1>
@@ -125,7 +126,10 @@
 
     <footer class="site-footer">
       <div class="container site-footer__inner">
-        <span>© 2026 miniServices. Small tools for clear tasks.</span>
+        <div class="footer-info">
+          <span>© 2026 miniServices</span>
+          <a href="./about/">About and privacy</a>
+        </div>
       </div>
     </footer>
 

@@ -42,12 +42,12 @@ test('release origin must be a clean HTTPS origin', () => {
   assert.throws(() => normalizeOrigin('not a url'), /HTTPS/);
 });
 
-test('fourteen pages form seven mutual RU/EN pairs', () => {
-  assert.equal(ROUTE_PAIRS.length, 7);
+test('sixteen pages form eight mutual RU/EN pairs', () => {
+  assert.equal(ROUTE_PAIRS.length, 8);
   const routes = allRoutes();
-  assert.equal(routes.length, 14);
-  assert.equal(routes.filter((item) => item.lang === 'ru').length, 7);
-  assert.equal(routes.filter((item) => item.lang === 'en').length, 7);
+  assert.equal(routes.length, 16);
+  assert.equal(routes.filter((item) => item.lang === 'ru').length, 8);
+  assert.equal(routes.filter((item) => item.lang === 'en').length, 8);
   assert.equal(cleanRouteToHtml('/'), 'index.html');
   assert.equal(cleanRouteToHtml('/en/'), 'en/index.html');
   assert.equal(
@@ -100,9 +100,10 @@ test('sitemap and robots use the real origin and all clean URLs', () => {
   const sitemap = buildSitemap(ORIGIN);
   const robots = buildRobots(ORIGIN);
 
-  assert.equal((sitemap.match(/<loc>/g) || []).length, 14);
+  assert.equal((sitemap.match(/<loc>/g) || []).length, 16);
   assert.match(sitemap, /<loc>https:\/\/example\.test\/<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/example\.test\/en\/subtitle-sync\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/example\.test\/en\/about\/<\/loc>/);
   assert.match(
     sitemap,
     /<loc>https:\/\/example\.test\/en\/video-converter\/<\/loc>/,

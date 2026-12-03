@@ -5,8 +5,21 @@
       "numberOfRuns": 1,
       "url": [
         "http://localhost/",
+        "http://localhost/pechat-na-a4/",
+        "http://localhost/foto-v-pdf/",
+        "http://localhost/szhat-foto/",
+        "http://localhost/konvertirovat-video/",
+        "http://localhost/video-v-srt/",
+        "http://localhost/sinhronizaciya-subtitrov/",
+        "http://localhost/about/",
+        "http://localhost/en/",
+        "http://localhost/en/print-image-on-multiple-pages/",
         "http://localhost/en/photos-to-pdf/",
-        "http://localhost/konvertirovat-video/"
+        "http://localhost/en/batch-image-compressor/",
+        "http://localhost/en/video-converter/",
+        "http://localhost/en/video-to-srt/",
+        "http://localhost/en/subtitle-sync/",
+        "http://localhost/en/about/"
       ],
       "settings": { "onlyCategories": ["performance", "accessibility", "seo"] }
     },

@@ -790,6 +790,8 @@ async function processAll(token) {
         ),
       );
       renderResults();
+      if (index === 0) await nextFrame();
+      if (token !== state.token) return;
       let result;
       try {
         result = await processItem(item, settings, token);
@@ -823,13 +825,13 @@ async function processAll(token) {
         'Обработка завершена. Проверьте строки и скачайте нужные файлы.',
         'Processing finished. Check the rows and download the files you need.',
       ) : t('Исправьте настройки и попробуйте снова.', 'Adjust the settings and try again.'), succeeded ? 'is-success' : '');
-  } catch (error) {
+  } catch {
     if (token !== state.token) return;
-    showProcessError(
-      error instanceof Error && error.message
-        ? error.message
-        : t('Не удалось обработать файлы.', 'The files could not be processed.'),
-    );
+    setProcessStatus('');
+    showProcessError(t(
+      'Не удалось завершить сжатие. Попробуйте обработать меньше фотографий за один раз.',
+      'Compression could not finish. Try fewer photos at a time.',
+    ));
   } finally {
     if (token === state.token) {
       state.busy = null;

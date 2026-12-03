@@ -47,6 +47,7 @@
 
         <a
           class="lang-switch"
+          aria-label="RU — по-русски"
           href="../../pechat-na-a4/"
           hreflang="ru"
           lang="ru"
@@ -58,7 +59,7 @@
       </div>
     </header>
 
-    <main id="main" class="container tool-main">
+    <main id="main" tabindex="-1" class="container tool-main">
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
           <h1 id="tool-title">Print a large poster</h1>
@@ -88,7 +89,7 @@
           type="button"
           aria-label="Dismiss language suggestion"
           title="Dismiss"
-        >×</button>
+        ><span aria-hidden="true">×</span></button>
       </div>
 
       <div class="workspace">
@@ -142,7 +143,7 @@
             </div>
 
             <div class="inline-actions">
-              <button class="button button--ghost button--small" id="exampleBtn" type="button" data-tip="Try the example" aria-label="Try the example">
+              <button class="button button--ghost button--small" id="exampleBtn" type="button">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-picture"></use></svg>
               <span>Try an example</span></button>
             </div>
@@ -350,7 +351,7 @@
             <p class="preview-order" id="previewOrder">
               Sheets run left to right and top to bottom.
             </p>
-            <div class="legend" aria-label="Legend">
+            <div class="legend" role="group" aria-label="Legend">
               <span><i class="legend__seam"></i> Sheet seams</span>
               <span><i class="legend__overlap"></i> Overlap</span>
               <span><i class="legend__number"></i> Sheet numbers</span>
@@ -369,12 +370,12 @@
 
         <section class="panel result-panel" aria-labelledby="result-title">
           <div class="panel__head">
-            <h2 id="result-title">Your PDF</h2>
+            <h2 id="result-title" tabindex="-1">Your PDF</h2>
             <span class="page-badge" id="resultBadge">Local</span>
           </div>
 
           <div class="result-panel__body" id="poster-download" tabindex="-1">
-            <div class="stats" aria-label="Result details">
+            <div class="stats" role="group" aria-label="Result details">
               <div class="stat">
                 <span id="sheetCountLabel">A4 sheets</span>
                 <strong id="sheetCount">—</strong>
@@ -495,7 +496,10 @@
 
     <footer class="site-footer">
       <div class="container site-footer__inner">
-        <span>© 2026 miniServices. Tools without an account or cloud.</span>
+        <div class="footer-info">
+          <span>© 2026 miniServices</span>
+          <a href="../about/">About and privacy</a>
+        </div>
         <nav class="footer-tools" aria-label="Other tools">
           <a href="../photos-to-pdf/" data-tip="Photos to PDF" aria-label="Photos to PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg><span class="footer-tool-name">Photos to PDF</span></a>
           <a href="../batch-image-compressor/" data-tip="Compress photos" aria-label="Compress photos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-compress"></use></svg><span class="footer-tool-name">Compress photos</span></a>
