@@ -46,6 +46,14 @@ export const TOOL_REGISTRY = Object.freeze([
     icon: 'catalog-icon-resize',
   }),
   Object.freeze({
+    id: 'compress-pdf',
+    ru: '/szhat-pdf/',
+    en: '/en/compress-pdf/',
+    accepts: Object.freeze(['pdf']),
+    produces: Object.freeze(['pdf']),
+    icon: 'catalog-icon-compress-pdf',
+  }),
+  Object.freeze({
     id: 'remove-exif',
     ru: '/udalit-exif/',
     en: '/en/remove-exif/',

@@ -55,7 +55,7 @@ def check_release(root):
         assert page.locator('a.catalog-card[href="./obedinit-pdf/"]').is_visible()
         page.locator("#catalogSearchClear").click()
         page.locator('.catalog-filters [data-category="pdf"]').click()
-        assert page.locator(".catalog-card:visible").count() == 5
+        assert page.locator(".catalog-card:visible").count() == 6
         page.locator('.catalog-filters [data-category="all"]').click()
         assert page.locator(".scenario-card").count() == 4
         assert page.locator("#catalogScenarios").is_visible()
@@ -136,6 +136,15 @@ def check_release(root):
             page.locator("#downloadBtn").click()
         assert result.value.suggested_filename.endswith(".jpg")
         assert Path(result.value.path()).stat().st_size > 100
+
+        # Structural PDF compression must still produce a valid download.
+        page.goto(origin + "/miniServices/en/compress-pdf/")
+        page.locator("#fileInput").set_input_files(str(FIXTURES / "merge-a.pdf"))
+        page.locator("#compressBtn").click()
+        page.locator("#downloadBtn").wait_for(state="visible")
+        with page.expect_download() as result:
+            page.locator("#downloadBtn").click()
+        assert result.value.suggested_filename.endswith("-compressed.pdf")
 
         # Strip a real PNG text/GPS chunk and verify the downloaded bytes.
         page.goto(origin + "/miniServices/en/remove-exif/")

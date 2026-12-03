@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Compress a PDF without hiding the result — miniServices</title>
+    <meta name="description" content="Reduce PDF size in structure mode or explicitly convert scans to images. The actual result and target are always shown. Files stay local.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="miniServices">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="Compress a PDF without hiding the result — miniServices">
+    <meta property="og:description" content="Reduce PDF size in structure mode or explicitly convert scans to images. The actual result and target are always shown. Files stay local.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Compress a PDF without hiding the result — miniServices">
+    <meta name="twitter:description" content="Reduce PDF size in structure mode or explicitly convert scans to images. The actual result and target are always shown. Files stay local.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../pechat-na-a4/style.css">
+    <link rel="stylesheet" href="../../tools.css">
+    <link rel="stylesheet" href="../../refresh.css">
+  </head>
+  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header"><div class="container site-header__inner"><div class="header-identity"><a class="brand" href="../../en/" aria-label="miniServices — tools catalogue"><span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/><rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2451cc" stroke="currentColor" stroke-width="1.5"/><path d="M11 11h6M11 14h6M11 17h4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/></svg></span><span class="brand__name">mini<span>Services</span></span></a></div><nav class="site-nav" aria-label="Main navigation"><a class="key key--icon" href="../../en/" data-tip="Tools catalogue" aria-label="Tools catalogue"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg></a></nav><a class="lang-switch" aria-label="RU — на русском" href="../../szhat-pdf/" hreflang="ru" lang="ru" data-set-lang="ru"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-globe"></use></svg><span>RU</span></a></div></header>
+
+    <main id="main" tabindex="-1" class="container tool-main">
+      <section class="tool-hero" aria-labelledby="tool-title"><div><h1 id="tool-title">Compress a PDF</h1><p class="tool-hero__lead">Choose structure preservation or an explicit scan mode. If the target is not reached, you see the real size and options, not a false success.</p></div></section>
+      <div class="tool-layout">
+        <section class="panel controls" id="controls" aria-labelledby="controls-title">
+          <div class="panel__head"><h2 id="controls-title">PDF and compression</h2></div>
+          <div class="controls__section">
+            <div class="section-head"><h3>PDF file</h3></div>
+            <div class="file-pick">
+              <label class="dropzone" id="dropzone" for="fileInput">
+                <input class="sr-only" id="fileInput" type="file" accept="application/pdf,.pdf" aria-labelledby="dropTitle" aria-describedby="fileHelp">
+                <span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg></span>
+                <span class="dropzone__title" id="dropTitle" data-ready-label="Replace PDF">Choose or drop a PDF</span>
+                <span class="dropzone__sub">One PDF at a time</span>
+              </label>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>One PDF up to 100 MiB and 200 pages.</span><span class="file-privacy">Files stay on your device.</span></span>
+              <details class="device-size"><summary><span>Service limit per file</span><strong>up to 100 MiB</strong><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg></summary><p>The size that can be processed depends on free memory and the PDF contents.</p></details>
+            </div>
+            <div class="inline-actions"><button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Clear" aria-label="Clear"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg></button></div>
+            <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
+            <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+          </div>
+          <div class="controls__section" data-file-ready>
+            <fieldset class="field field--fieldset"><legend>Mode</legend><div class="segmented segmented--stack">
+              <label><input type="radio" name="compressMode" value="structure" checked><span>Keep structure: text, links and forms</span></label>
+              <label><input type="radio" name="compressMode" value="scan"><span>Scan mode: render pages as images</span></label>
+            </div></fieldset>
+            <div class="field"><label for="target">Target size</label><select id="target"><option value="">No target</option><option value="2">Up to 2 MB</option><option value="5">Up to 5 MB</option><option value="10">Up to 10 MB</option></select></div>
+            <p class="notice" id="modeNotice">Structure mode does not rasterise pages, but it may not reduce a scan. Scan mode loses selectable text, links, forms, accessibility and signatures; it is never automatic.</p>
+            <div class="tool-actions"><button class="button button--primary" id="compressBtn" type="button" disabled>Compress PDF</button></div>
+            <progress class="tool-progress" id="progress" aria-label="Compressing PDF" hidden></progress>
+            <p class="status" id="processStatus" role="status" aria-live="polite"></p>
+            <p class="error-text" id="processError" role="alert" hidden></p>
+          </div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="result-title">
+          <div class="panel__head"><h2 id="result-title" tabindex="-1">Result</h2><span class="page-badge" id="resultBadge">Local</span></div>
+          <div class="result-panel__body">
+            <div id="resultEmpty" class="result-empty"><strong>The result will appear here</strong><p>You will see the real before/after size and whether the target was reached.</p></div>
+            <div id="resultBody" class="pdf-result" hidden>
+              <div class="stats stats--three" role="group" aria-label="Compression result">
+                <div class="stat"><span>Before</span><strong id="beforeOut">—</strong><small id="beforeSub"></small></div>
+                <div class="stat"><span>After</span><strong id="afterOut">—</strong><small id="afterSub"></small></div>
+                <div class="stat"><span id="changeLabel">Change</span><strong id="changeOut">—</strong><small id="changeSub"></small></div>
+              </div>
+              <p class="notice" id="resultNotice" hidden></p>
+              <div class="download-stack">
+                <button class="button button--primary download-button" id="downloadBtn" type="button">Download PDF</button>
+                <a id="continueMerge" class="button button--ghost" href="../merge-pdf/" hidden>Merge with another PDF</a>
+                <a id="continueSplit" class="button button--ghost" href="../split-pdf/" hidden>Split PDF</a>
+                <a id="continueOrganize" class="button button--ghost" href="../organize-pdf/" hidden>Organize pages</a>
+                <a id="continuePdfToImage" class="button button--ghost" href="../pdf-to-jpg/" hidden>PDF to JPG</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <details class="guide" id="guide">
+        <summary><span class="guide__summary-title"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-help"></use></svg>Help: PDF compression</span><span class="guide__summary-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg></span></summary>
+        <div class="guide__body">
+          <div class="guide__head"><div><p class="eyebrow">How it works</p><h2 id="guide-title">Two honest modes</h2></div><p>No hidden rasterisation or invented success.</p></div>
+          <div class="guide__callout"><span class="guide__callout-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5v5.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><p><strong>Important:</strong> structure mode re-saves objects and may leave the file almost unchanged. Scan mode rebuilds pages as JPEG and loses selectable text, links, forms and signatures. If the target is not reached, the actual size is shown and no success is claimed.</p></div>
+          <div class="guide__grid">
+            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">01</span><h3>Add a PDF</h3><p>One file up to 100 MiB and 200 pages. Password-protected and damaged files are rejected.</p></article>
+            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">02</span><h3>Choose a mode</h3><p>Keep structure when text must stay selectable. Use scan mode only when you accept images instead of text.</p></article>
+            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">03</span><h3>Check the bytes</h3><p>The saved PDF is parsed again. The shown size is the real output, and a missed target is marked as a warning.</p></article>
+          </div>
+        </div>
+      </details>
+    </main>
+
+    <footer class="site-footer"><div class="container site-footer__inner"><div class="footer-info"><span>© 2026 miniServices</span><a href="../about/">About and privacy</a></div><nav class="footer-tools" aria-label="Other tools">
+          <a href="../../en/merge-pdf/" data-tip="Merge PDF" aria-label="Merge PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-merge-pdf"></use></svg><span class="footer-tool-name">Merge PDF</span></a>
+          <a href="../../en/split-pdf/" data-tip="Split PDF" aria-label="Split PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-split-pdf"></use></svg><span class="footer-tool-name">Split PDF</span></a>
+          <a href="../../en/organize-pdf/" data-tip="Pages" aria-label="Pages"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-organize-pdf"></use></svg><span class="footer-tool-name">Pages</span></a>
+          <a href="../../en/pdf-to-jpg/" data-tip="PDF to JPG" aria-label="PDF to JPG"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-pdf-jpg"></use></svg><span class="footer-tool-name">PDF to JPG</span></a>
+          <a href="../../en/photos-to-pdf/" data-tip="Photos to PDF" aria-label="Photos to PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg><span class="footer-tool-name">Photos to PDF</span></a>
+          <a href="../../en/video-converter/" data-tip="Video" aria-label="Video"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-video-convert"></use></svg><span class="footer-tool-name">Video</span></a>
+        </nav></div></footer>
+
+    <script type="module" src="../../szhat-pdf/app.js"></script>
+    <script type="module" src="../../shared/nav.js"></script>
+  </body>
+</html>
