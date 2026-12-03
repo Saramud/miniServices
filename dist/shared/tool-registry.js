@@ -30,6 +30,22 @@ export const TOOL_REGISTRY = Object.freeze([
     icon: 'catalog-icon-compress',
   }),
   Object.freeze({
+    id: 'image-converter',
+    ru: '/konverter-izobrazheniy/',
+    en: '/en/image-converter/',
+    accepts: Object.freeze(['image']),
+    produces: Object.freeze(['image']),
+    icon: 'catalog-icon-convert-image',
+  }),
+  Object.freeze({
+    id: 'resize-image',
+    ru: '/izmenit-razmer-foto/',
+    en: '/en/resize-image/',
+    accepts: Object.freeze(['image']),
+    produces: Object.freeze(['image']),
+    icon: 'catalog-icon-resize',
+  }),
+  Object.freeze({
     id: 'merge-pdf',
     ru: '/obedinit-pdf/',
     en: '/en/merge-pdf/',

@@ -430,6 +430,136 @@ export async function renderImageBlob(
   }
 }
 
+/**
+ * Pure resize planning shared by the resize page and node tests.
+ * Modes: long-side, width, exact. Proportions are kept unless lockAspect=false.
+ */
+export function computeResizeSize(widthPx, heightPx, {
+  mode = 'long-side',
+  longSide = 1920,
+  width = null,
+  height = null,
+  lockAspect = true,
+  allowUpscale = false,
+} = {}) {
+  const sourceWidth = Math.max(1, Math.round(widthPx));
+  const sourceHeight = Math.max(1, Math.round(heightPx));
+  const maxSide = Math.max(sourceWidth, sourceHeight);
+  const unchanged = { width: sourceWidth, height: sourceHeight, changed: false };
+
+  if (mode === 'long-side') {
+    const target = Number(longSide);
+    if (!(target > 0)) throw new ImageToolError('size');
+    if (!allowUpscale && target >= maxSide) return unchanged;
+    const scale = target / maxSide;
+    return {
+      width: Math.max(1, Math.round(sourceWidth * scale)),
+      height: Math.max(1, Math.round(sourceHeight * scale)),
+      changed: true,
+    };
+  }
+
+  if (mode === 'width') {
+    const target = Number(width);
+    if (!(target > 0)) throw new ImageToolError('size');
+    if (!allowUpscale && target >= sourceWidth) return unchanged;
+    const scale = target / sourceWidth;
+    return {
+      width: Math.max(1, Math.round(sourceWidth * scale)),
+      height: Math.max(1, Math.round(sourceHeight * scale)),
+      changed: true,
+    };
+  }
+
+  if (mode === 'exact') {
+    let targetWidth = Number(width);
+    let targetHeight = Number(height);
+    if (lockAspect) {
+      if (targetWidth > 0 && targetHeight > 0) {
+        const scale = Math.min(targetWidth / sourceWidth, targetHeight / sourceHeight);
+        targetWidth = sourceWidth * scale;
+        targetHeight = sourceHeight * scale;
+      } else if (targetWidth > 0) {
+        targetHeight = sourceHeight * (targetWidth / sourceWidth);
+      } else if (targetHeight > 0) {
+        targetWidth = sourceWidth * (targetHeight / sourceHeight);
+      }
+    }
+    if (!(targetWidth > 0) || !(targetHeight > 0)) throw new ImageToolError('size');
+    if (!allowUpscale) {
+      targetWidth = Math.min(targetWidth, sourceWidth);
+      targetHeight = Math.min(targetHeight, sourceHeight);
+    }
+    const next = {
+      width: Math.max(1, Math.round(targetWidth)),
+      height: Math.max(1, Math.round(targetHeight)),
+    };
+    return { ...next, changed: next.width !== sourceWidth || next.height !== sourceHeight };
+  }
+
+  throw new ImageToolError('mode');
+}
+
+/**
+ * Draws a decoded image into an exact output size. The caller decides the
+ * dimensions through computeResizeSize; this function owns the canvas and
+ * releases the decoded bitmap even when encoding fails.
+ */
+export async function resizeImageBlob(blob, {
+  width,
+  height,
+  format = 'jpeg',
+  quality = 0.9,
+  allowWebp = false,
+} = {}) {
+  const mime = mimeForFormat(format);
+  if (format === 'webp' && !supportsWebpEncoding()) {
+    throw new ImageToolError('webp-unsupported');
+  }
+  const targetWidth = Math.max(1, Math.round(Number(width)));
+  const targetHeight = Math.max(1, Math.round(Number(height)));
+  if (!Number.isFinite(targetWidth) || !Number.isFinite(targetHeight) ||
+      targetWidth * targetHeight > MAX_IMAGE_PIXELS) {
+    throw new ImageToolError('pixels');
+  }
+  const decoded = await decodeImageBlob(blob, {
+    allowWebp: allowWebp || format === 'webp',
+  });
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const keepsAlpha = format === 'png' || format === 'webp';
+    const context = canvas.getContext('2d', { alpha: keepsAlpha });
+    if (!context) throw new ImageToolError('canvas');
+    if (!keepsAlpha) {
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, targetWidth, targetHeight);
+    }
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(decoded.source, 0, 0, targetWidth, targetHeight);
+    const outBlob = await canvasToBlob(canvas, mime, quality);
+    const bytes = await blobToBytes(outBlob);
+    const actualType = typeFromBytes(bytes) || outBlob.type || mime;
+    if (format === 'webp' && actualType !== 'image/webp') {
+      throw new ImageToolError('webp-unsupported');
+    }
+    const finalBlob = outBlob.type === actualType
+      ? outBlob
+      : new Blob([outBlob], { type: actualType });
+    return {
+      blob: finalBlob,
+      bytes,
+      widthPx: targetWidth,
+      heightPx: targetHeight,
+      type: actualType,
+    };
+  } finally {
+    closeSource(decoded.source);
+  }
+}
+
 function typeFromBytes(bytes) {
   if (
     bytes.length >= 3 &&

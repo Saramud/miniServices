@@ -1,0 +1,201 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>JPG, PNG and WebP image converter вЂ” miniServices</title>
+    <meta name="description" content="Convert up to 50 photos to JPG, PNG or WebP on your device. Transparency, quality and a batch ZIP. No registration or upload.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="miniServices">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="JPG, PNG and WebP image converter вЂ” miniServices">
+    <meta property="og:description" content="Convert up to 50 photos to JPG, PNG or WebP on your device. Transparency, quality and a batch ZIP. No registration or upload.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="JPG, PNG and WebP image converter вЂ” miniServices">
+    <meta name="twitter:description" content="Convert up to 50 photos to JPG, PNG or WebP on your device. Transparency, quality and a batch ZIP. No registration or upload.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../pechat-na-a4/style.css">
+    <link rel="stylesheet" href="../../tools.css">
+    <link rel="stylesheet" href="../../refresh.css">
+  </head>
+  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <div class="header-identity">
+          <a class="brand" href="../../en/" aria-label="miniServices вЂ” tools catalogue">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2451cc" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11h6M11 14h6M11 17h4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="brand__name">mini<span>Services</span></span>
+          </a>
+        </div>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a class="key key--icon" href="../../en/" data-tip="Tools catalogue" aria-label="Tools catalogue">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
+          </a>
+        </nav>
+        <a class="lang-switch" aria-label="RU вЂ” РЅР° СЂСѓСЃСЃРєРѕРј" href="../../konverter-izobrazheniy/" hreflang="ru" lang="ru" data-set-lang="ru">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-globe"></use></svg>
+          <span>RU</span>
+        </a>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1" class="container tool-main">
+      <section class="tool-hero" aria-labelledby="tool-title">
+        <div>
+          <h1 id="tool-title">Convert images</h1>
+          <p class="tool-hero__lead">Convert JPG, PNG or WebP to the format you need. When the format already matches, the original is kept without re-encoding.</p>
+        </div>
+      </section>
+
+      <div class="tool-layout">
+        <section class="panel controls" id="controls" aria-labelledby="controls-title">
+          <div class="panel__head">
+            <h2 id="controls-title">Photos and settings</h2>
+          </div>
+          <div class="controls__section">
+            <div class="section-head"><h3>Photos</h3></div>
+            <div class="file-pick">
+              <label class="dropzone" id="dropzone" for="fileInput">
+                <input class="sr-only" id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple aria-labelledby="dropTitle" aria-describedby="fileHelp">
+                <span class="dropzone__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
+                </span>
+                <span class="dropzone__title" id="dropTitle" data-ready-label="Add photos">Choose or drop photos</span>
+                <span class="dropzone__sub">JPG, PNG or WebP, several at once</span>
+              </label>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>Up to 50 photos, 25 MiB and 40 MP each.</span><span class="file-privacy">Files stay on your device.</span></span>
+              <details class="device-size">
+                <summary>
+                  <span>Service limit per file</span>
+                  <strong>up to 25 MiB</strong>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg>
+                </summary>
+                <p>The size that can be processed depends on free memory and image content.</p>
+              </details>
+            </div>
+            <div class="inline-actions">
+              <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Clear" aria-label="Clear">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg>
+              </button>
+            </div>
+            <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
+            <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+            <div class="queue" id="queue" aria-live="polite"></div>
+          </div>
+          <div class="controls__section" data-file-ready>
+            <div class="section-head"><h3>Format</h3></div>
+            <fieldset class="field field--fieldset">
+              <legend>Save as</legend>
+              <div class="segmented">
+                <label><input type="radio" name="format" value="jpeg" checked><span>JPG</span></label>
+                <label><input type="radio" name="format" value="png"><span>PNG</span></label>
+                <label><input type="radio" name="format" value="webp"><span>WebP</span></label>
+              </div>
+            </fieldset>
+            <div class="field">
+              <label for="quality">JPEG/WebP quality, 30вЂ“100</label>
+              <input id="quality" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="90" aria-describedby="qualityHelp qualityError">
+              <p class="help" id="qualityHelp">Used only when the format changes. PNG stays lossless.</p>
+              <p class="field-error" id="qualityError" hidden></p>
+            </div>
+            <label class="check-row"><input id="allowAnimated" type="checkbox">Keep the first frame of animated PNG/WebP</label>
+            <p class="notice" id="formatNotice" hidden></p>
+            <div class="tool-actions"><button class="button button--primary" id="convertBtn" type="button" disabled>Convert photos</button></div>
+            <progress class="tool-progress" id="convertProgress" aria-label="Photo conversion" hidden></progress>
+            <p class="status" id="processStatus" role="status" aria-live="polite"></p>
+            <p class="error-text" id="processError" role="alert" hidden></p>
+          </div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="result-title">
+          <div class="panel__head">
+            <h2 id="result-title" tabindex="-1">Result</h2>
+            <span class="page-badge" id="resultBadge">Local</span>
+          </div>
+          <div class="result-panel__body">
+            <div id="resultEmpty" class="result-empty">
+              <strong>The result will appear here</strong>
+              <p>Before and after sizes and the final format will be shown before download.</p>
+            </div>
+            <div id="resultBody" class="pdf-result" hidden>
+              <div class="pdf-result__facts">
+                <strong id="resultName"></strong>
+                <span id="resultMeta"></span>
+              </div>
+              <div class="batch-list" id="resultList" hidden style="margin-top:14px"></div>
+              <div class="download-stack">
+                <button class="button button--primary download-button" id="downloadBtn" type="button">Download</button>
+                <button class="button button--ghost" id="zipBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg><span id="zipLabel">Download ZIP (0)</span></button>
+                
+                <a id="continueResize" class="button button--ghost" href="../resize-image/" hidden>Resize images</a>
+                <a id="continueCompress" class="button button--ghost" href="../batch-image-compressor/" hidden>Compress to a size limit</a>
+                <a id="continuePdf" class="button button--ghost" href="../photos-to-pdf/" hidden>Make a PDF</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <details class="guide" id="guide">
+        <summary>
+          <span class="guide__summary-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-help"></use></svg>
+            Help: image conversion
+          </span>
+          <span class="guide__summary-chevron" aria-hidden="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg>
+          </span>
+        </summary>
+        <div class="guide__body">
+          <div class="guide__head">
+            <div>
+              <p class="eyebrow">How it works</p>
+              <h2 id="guide-title">On your device</h2>
+            </div>
+            <p>No registration or upload.</p>
+          </div>
+          <div class="guide__callout">
+            <span class="guide__callout-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5v5.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <p><strong>Important:</strong> conversion does not deliberately strip metadata and does not replace compression. For an exact size limit use Compress photos.</p>
+          </div>
+          <div class="guide__grid">
+            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">01</span><h3>Add photos</h3><p>Up to 50 JPG, PNG or WebP files, each up to 25 MiB and 40 MP. Every file is checked by signature and decoded; a broken file is not skipped silently.</p></article>
+            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">02</span><h3>Choose a format</h3><p>JPG has no transparency, so it becomes white. PNG and WebP keep it. Animated files keep only the first frame when re-encoded, and that needs confirmation.</p></article>
+            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">03</span><h3>Download</h3><p>One result downloads alone; several are packed into a ZIP. If the format already matches, the file is copied byte for byte.</p></article>
+          </div>
+        </div>
+      </details>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <div class="footer-info">
+          <span>В© 2026 miniServices</span>
+          <a href="../about/">About and privacy</a>
+        </div>
+        <nav class="footer-tools" aria-label="Other tools">
+          <a href="../../en/print-image-on-multiple-pages/" data-tip="Print" aria-label="Print"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-poster"></use></svg><span class="footer-tool-name">Print</span></a>
+          <a href="../../en/photos-to-pdf/" data-tip="Photos to PDF" aria-label="Photos to PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg><span class="footer-tool-name">Photos to PDF</span></a>
+          <a href="../../en/batch-image-compressor/" data-tip="Compress" aria-label="Compress"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-compress"></use></svg><span class="footer-tool-name">Compress</span></a>
+          <a href="../../en/merge-pdf/" data-tip="Merge PDF" aria-label="Merge PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-merge-pdf"></use></svg><span class="footer-tool-name">Merge PDF</span></a>
+          <a href="../../en/video-converter/" data-tip="Video" aria-label="Video"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-video-convert"></use></svg><span class="footer-tool-name">Video</span></a>
+          <a href="../../en/video-to-srt/" data-tip="Subtitles" aria-label="Subtitles"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-subtitles"></use></svg><span class="footer-tool-name">Subtitles</span></a>
+        </nav>
+      </div>
+    </footer>
+
+    <script type="module" src="../../konverter-izobrazheniy/app.js"></script>
+    <script type="module" src="../../shared/nav.js"></script>
+  </body>
+</html>

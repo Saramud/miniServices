@@ -100,6 +100,22 @@ def check_release(root):
             assert all(archive.getinfo(name).file_size > 100 for name in names)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
+        # Convert a PNG to JPG, hand it to resize and apply the 800 px preset.
+        page.goto(origin + "/miniServices/en/image-converter/")
+        page.locator("#fileInput").set_input_files(str(FIXTURES / "photo-1000x500.png"))
+        page.locator("#convertBtn").click()
+        page.locator("#continueResize").wait_for(state="visible")
+        page.locator("#continueResize").click()
+        page.wait_for_url("**/miniServices/en/resize-image/")
+        page.locator(".queue-item").first.wait_for()
+        page.locator('[data-resize-preset="800"]').click()
+        page.locator("#resizeBtn").click()
+        page.locator("#downloadBtn").wait_for(state="visible")
+        with page.expect_download() as result:
+            page.locator("#downloadBtn").click()
+        assert "-800x400" in result.value.suggested_filename
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
         page.goto(origin + "/miniServices/")
         page.locator('a.catalog-card[href="./sinhronizaciya-subtitrov/"]').tap()
         page.locator("#exampleBtn").tap()

@@ -34,6 +34,16 @@ export const ROUTE_PAIRS = Object.freeze([
     en: '/en/batch-image-compressor/',
   }),
   Object.freeze({
+    name: 'image-converter',
+    ru: '/konverter-izobrazheniy/',
+    en: '/en/image-converter/',
+  }),
+  Object.freeze({
+    name: 'resize-image',
+    ru: '/izmenit-razmer-foto/',
+    en: '/en/resize-image/',
+  }),
+  Object.freeze({
     name: 'merge-pdf',
     ru: '/obedinit-pdf/',
     en: '/en/merge-pdf/',
