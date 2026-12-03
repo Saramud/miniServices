@@ -12,6 +12,8 @@ from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
 
+FIXTURES = Path(__file__).parent / "fixtures"
+
 
 def check_release(root):
     site = root / "miniServices"
@@ -75,6 +77,29 @@ def check_release(root):
         page.wait_for_function(
             "document.querySelectorAll('.queue-item').length === 3"
         )
+        # PDF merge -> organize -> split -> ZIP, all without leaving the tab.
+        page.goto(origin + "/miniServices/en/merge-pdf/")
+        page.locator("#fileInput").set_input_files([
+            str(FIXTURES / "merge-a.pdf"), str(FIXTURES / "merge-b.pdf"),
+        ])
+        page.locator("#mergeBtn").click()
+        page.locator("#continueOrganize").click()
+        page.wait_for_url("**/miniServices/en/organize-pdf/")
+        page.locator(".pdf-page input[type=checkbox]").first.check()
+        page.locator("#rotateBtn").click()
+        page.locator("#exportBtn").click()
+        page.locator("#continueSplit").click()
+        page.wait_for_url("**/miniServices/en/split-pdf/")
+        page.locator("#splitBtn").click()
+        with page.expect_download() as result:
+            page.locator("#downloadBtn").click()
+        with ZipFile(result.value.path()) as archive:
+            names = archive.namelist()
+            assert len(names) == 2, names
+            assert all(name.endswith(".pdf") for name in names), names
+            assert all(archive.getinfo(name).file_size > 100 for name in names)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
         page.goto(origin + "/miniServices/")
         page.locator('a.catalog-card[href="./sinhronizaciya-subtitrov/"]').tap()
         page.locator("#exampleBtn").tap()

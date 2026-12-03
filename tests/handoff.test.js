@@ -81,6 +81,10 @@ test('routes and handoff targets are read from the real tool table', () => {
     ['photos-to-pdf', 'print'],
   );
   assert.deepEqual(handoffTargets('compress', ['pdf']), []);
+  assert.deepEqual(
+    handoffTargets('organize-pdf', ['pdf']).map((tool) => tool.id).sort(),
+    ['merge-pdf', 'split-pdf'],
+  );
   assert.deepEqual(handoffTargets('video-to-srt', ['text']).map((tool) => tool.id), ['subtitles']);
 });
 

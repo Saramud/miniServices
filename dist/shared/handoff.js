@@ -123,9 +123,10 @@ export function receiveTransfer(body) {
     ? `Incoming files: ${transfer.artifacts.length}. Keep both sets, replace the current files, or cancel.`
     : `Файлов для передачи: ${transfer.artifacts.length}. Добавьте их к текущим, замените текущие или отмените.`;
   dialog.append(detail);
-  for (const [mode, label] of [['cancel', en ? 'Cancel' : 'Отмена'],
-    ['add', en ? 'Add files' : 'Добавить'],
-    ['replace', en ? 'Replace files' : 'Заменить']]) {
+  const choices = [['cancel', en ? 'Cancel' : 'Отмена']];
+  if (adapter.canAdd !== false) choices.push(['add', en ? 'Add files' : 'Добавить']);
+  choices.push(['replace', en ? 'Replace files' : 'Заменить']);
+  for (const [mode, label] of choices) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'button button--ghost';

@@ -67,7 +67,7 @@ test('the compression result offers a local handoff to photos-to-PDF', () => {
   }
 });
 
-test('both catalogs link to all six same-language tools', () => {
+test('both catalogs link to every same-language tool', () => {
   const ru = readPage('/');
   const en = readPage('/en/');
   for (const pair of TOOL_PAIRS) {

@@ -34,6 +34,21 @@ export const ROUTE_PAIRS = Object.freeze([
     en: '/en/batch-image-compressor/',
   }),
   Object.freeze({
+    name: 'merge-pdf',
+    ru: '/obedinit-pdf/',
+    en: '/en/merge-pdf/',
+  }),
+  Object.freeze({
+    name: 'split-pdf',
+    ru: '/razdelit-pdf/',
+    en: '/en/split-pdf/',
+  }),
+  Object.freeze({
+    name: 'organize-pdf',
+    ru: '/stranicy-pdf/',
+    en: '/en/organize-pdf/',
+  }),
+  Object.freeze({
     name: 'subtitles',
     ru: '/sinhronizaciya-subtitrov/',
     en: '/en/subtitle-sync/',

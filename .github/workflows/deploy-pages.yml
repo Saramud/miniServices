@@ -38,7 +38,8 @@ jobs:
           path: |
             dist/konvertirovat-video/vendor
             dist/video-v-srt/vendor
-          key: vendor-${{ hashFiles('package-lock.json', 'scripts/vendor-video.js', 'scripts/vendor-stt.js') }}
+            dist/shared/vendor/pdf
+          key: vendor-${{ hashFiles('package-lock.json', 'scripts/vendor-video.js', 'scripts/vendor-stt.js', 'scripts/vendor-pdf.js') }}
 
       - name: Vendor FFmpeg.wasm and Whisper tiny
         if: steps.vendor.outputs.cache-hit != 'true'

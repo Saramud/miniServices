@@ -6,6 +6,7 @@ release/
 # Vendored browser runtimes: rebuilt with `npm run vendor`
 dist/konvertirovat-video/vendor/
 dist/video-v-srt/vendor/
+dist/shared/vendor/pdf/
 
 *.log
 .DS_Store
