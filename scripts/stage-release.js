@@ -44,6 +44,11 @@ export const ROUTE_PAIRS = Object.freeze([
     en: '/en/resize-image/',
   }),
   Object.freeze({
+    name: 'remove-exif',
+    ru: '/udalit-exif/',
+    en: '/en/remove-exif/',
+  }),
+  Object.freeze({
     name: 'pdf-to-image',
     ru: '/pdf-v-jpg/',
     en: '/en/pdf-to-jpg/',

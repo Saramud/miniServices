@@ -137,6 +137,17 @@ def check_release(root):
         assert result.value.suggested_filename.endswith(".jpg")
         assert Path(result.value.path()).stat().st_size > 100
 
+        # Strip a real PNG text/GPS chunk and verify the downloaded bytes.
+        page.goto(origin + "/miniServices/en/remove-exif/")
+        page.locator("#fileInput").set_input_files(str(FIXTURES / "photo-with-metadata.png"))
+        page.locator("#cleanBtn").click()
+        page.locator("#downloadBtn").wait_for(state="visible")
+        with page.expect_download() as result:
+            page.locator("#downloadBtn").click()
+        cleaned = Path(result.value.path()).read_bytes()
+        assert cleaned.startswith(b"\x89PNG\r\n\x1a\n")
+        assert b"GPS" not in cleaned and b"Author" not in cleaned
+
         page.goto(origin + "/miniServices/")
         page.locator('a.catalog-card[href="./sinhronizaciya-subtitrov/"]').tap()
         page.locator("#exampleBtn").tap()

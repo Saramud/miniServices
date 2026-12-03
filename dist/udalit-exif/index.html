@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Удалить EXIF и GPS из фото — miniServices</title>
+    <meta name="description" content="Удалите EXIF, GPS, комментарии и текстовые метаданные из JPG, PNG и WebP на устройстве. Результат проверяется перед скачиванием.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="miniServices">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:title" content="Удалить EXIF и GPS из фото — miniServices">
+    <meta property="og:description" content="Удалите EXIF, GPS, комментарии и текстовые метаданные из JPG, PNG и WebP на устройстве. Результат проверяется перед скачиванием.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Удалить EXIF и GPS из фото — miniServices">
+    <meta name="twitter:description" content="Удалите EXIF, GPS, комментарии и текстовые метаданные из JPG, PNG и WebP на устройстве. Результат проверяется перед скачиванием.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../pechat-na-a4/style.css">
+    <link rel="stylesheet" href="../tools.css">
+    <link rel="stylesheet" href="../refresh.css">
+  </head>
+  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+    <a class="skip-link" href="#main">К содержимому</a>
+    <header class="site-header"><div class="container site-header__inner"><div class="header-identity"><a class="brand" href="../" aria-label="miniServices — каталог инструментов"><span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/><rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2451cc" stroke="currentColor" stroke-width="1.5"/><path d="M11 11h6M11 14h6M11 17h4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/></svg></span><span class="brand__name">mini<span>Services</span></span></a></div><nav class="site-nav" aria-label="Основная навигация"><a class="key key--icon" href="../" data-tip="Каталог инструментов" aria-label="Каталог инструментов"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg></a></nav><a class="lang-switch" aria-label="EN — in English" href="../en/remove-exif/" hreflang="en" lang="en" data-set-lang="en"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-globe"></use></svg><span>EN</span></a></div></header>
+
+    <main id="main" tabindex="-1" class="container tool-main">
+      <section class="tool-hero" aria-labelledby="tool-title"><div><h1 id="tool-title">Удалить метаданные фото</h1><p class="tool-hero__lead">Удалите EXIF, GPS и текстовые метаданные из JPG, PNG или WebP. Пиксели не перекодируются, кроме случая, когда нужно закрепить поворот из EXIF.</p></div></section>
+      <div class="tool-layout">
+        <section class="panel controls" id="controls" aria-labelledby="controls-title">
+          <div class="panel__head"><h2 id="controls-title">Фотографии</h2></div>
+          <div class="controls__section">
+            <div class="section-head"><h3>Фотографии</h3></div>
+            <div class="file-pick">
+              <label class="dropzone" id="dropzone" for="fileInput">
+                <input class="sr-only" id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple aria-labelledby="dropTitle" aria-describedby="fileHelp">
+                <span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg></span>
+                <span class="dropzone__title" id="dropTitle" data-ready-label="Добавить фото">Выбрать или перетащить фото</span>
+                <span class="dropzone__sub">JPG, PNG или WebP, можно несколько сразу</span>
+              </label>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>До 50 фото, каждое до 25 МиБ и 40 Мп.</span><span class="file-privacy">Файлы остаются на вашем устройстве.</span></span>
+              <details class="device-size"><summary><span>Лимит сервиса на один файл</span><strong>до 25 МиБ</strong><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-down"></use></svg></summary><p>Размер файла, который удастся обработать, зависит от свободной памяти и содержимого фото.</p></details>
+            </div>
+            <div class="inline-actions"><button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Очистить" aria-label="Очистить"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-trash"></use></svg></button></div>
+            <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
+            <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+            <div class="queue" id="queue" aria-live="polite"></div>
+          </div>
+          <div class="controls__section" data-file-ready>
+            <p class="notice">Инструмент удаляет EXIF, GPS, IPTC, комментарии и текстовые чанки. После удаления он проверяет байты и не заявляет успех, если маркер остался.</p>
+            <div class="tool-actions"><button class="button button--primary" id="cleanBtn" type="button" disabled>Удалить метаданные</button></div>
+            <progress class="tool-progress" id="progress" aria-label="Удаление метаданных" hidden></progress>
+            <p class="status" id="processStatus" role="status" aria-live="polite"></p>
+            <p class="error-text" id="processError" role="alert" hidden></p>
+          </div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="result-title">
+          <div class="panel__head"><h2 id="result-title" tabindex="-1">Результат</h2><span class="page-badge" id="resultBadge">Локально</span></div>
+          <div class="result-panel__body">
+            <div id="resultEmpty" class="result-empty"><strong>Здесь появятся очищенные фото</strong><p>Перед скачиванием будут видны найденные метаданные и итоговый размер.</p></div>
+            <div id="resultBody" class="pdf-result" hidden>
+              <div class="pdf-result__facts"><strong id="resultName"></strong><span id="resultMeta"></span></div>
+              <div class="batch-list" id="resultList" style="margin-top:8px"></div>
+              <div class="download-stack">
+                <button class="button button--primary download-button" id="downloadBtn" type="button">Скачать фото</button>
+                <button class="button button--ghost" id="zipBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg><span id="zipLabel">Скачать ZIP (0)</span></button>
+                <a id="continueConvert" class="button button--ghost" href="../konverter-izobrazheniy/" hidden>Конвертировать формат</a>
+                <a id="continueResize" class="button button--ghost" href="../izmenit-razmer-foto/" hidden>Изменить размер</a>
+                <a id="continueCompress" class="button button--ghost" href="../szhat-foto/" hidden>Сжать до нужного веса</a>
+                <a id="continuePdf" class="button button--ghost" href="../foto-v-pdf/" hidden>Собрать в PDF</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <details class="guide" id="guide">
+        <summary><span class="guide__summary-title"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-help"></use></svg>Помощь: удаление метаданных</span><span class="guide__summary-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-down"></use></svg></span></summary>
+        <div class="guide__body">
+          <div class="guide__head"><div><p class="eyebrow">Как это работает</p><h2 id="guide-title">На вашем устройстве</h2></div><p>Без загрузки и регистрации.</p></div>
+          <div class="guide__callout"><span class="guide__callout-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5v5.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><p><strong>Важно:</strong> удаление метаданных не убирает данные, которые уже стали частью пикселей. Оно также не гарантирует то, что добавит другая программа после обработки. Результат проверяется по известным маркерам JPEG/PNG/WebP, а не по всем возможным скрытым полям.</p></div>
+          <div class="guide__grid">
+            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">01</span><h3>Добавьте фото</h3><p>JPG, PNG или WebP до 25 МиБ и 40 Мп. Инструмент проверяет сигнатуру и декодирует файл.</p></article>
+            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">02</span><h3>Удалите и проверьте</h3><p>EXIF, GPS, IPTC, комментарии и текстовые/временные чанки удаляются на уровне байтов. JPEG с поворотом EXIF один раз перекодируется, чтобы изображение не перевернулось.</p></article>
+            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">03</span><h3>Скачайте</h3><p>Одно фото скачивается отдельно, несколько — ZIP. Если известный маркер остался, файл показывается как ошибка, а не как очищенный результат.</p></article>
+          </div>
+        </div>
+      </details>
+    </main>
+
+    <footer class="site-footer"><div class="container site-footer__inner"><div class="footer-info"><span>© 2026 miniServices</span><a href="../about/">О сервисе и конфиденциальности</a></div><nav class="footer-tools" aria-label="Другие инструменты">
+          <a href="../szhat-foto/" data-tip="Сжать фото" aria-label="Сжать фото"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-compress"></use></svg><span class="footer-tool-name">Сжать фото</span></a>
+          <a href="../konverter-izobrazheniy/" data-tip="Конвертер" aria-label="Конвертер"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-convert-image"></use></svg><span class="footer-tool-name">Конвертер</span></a>
+          <a href="../izmenit-razmer-foto/" data-tip="Размер фото" aria-label="Размер фото"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-resize"></use></svg><span class="footer-tool-name">Размер фото</span></a>
+          <a href="../foto-v-pdf/" data-tip="Фото в PDF" aria-label="Фото в PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg><span class="footer-tool-name">Фото в PDF</span></a>
+          <a href="../obedinit-pdf/" data-tip="Объединить PDF" aria-label="Объединить PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-merge-pdf"></use></svg><span class="footer-tool-name">Объединить PDF</span></a>
+          <a href="../konvertirovat-video/" data-tip="Видео" aria-label="Видео"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg><span class="footer-tool-name">Видео</span></a>
+        </nav></div></footer>
+
+    <script type="module" src="./app.js"></script>
+    <script type="module" src="../shared/nav.js"></script>
+  </body>
+</html>
