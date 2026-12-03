@@ -55,7 +55,7 @@ def check_release(root):
         assert page.locator('a.catalog-card[href="./obedinit-pdf/"]').is_visible()
         page.locator("#catalogSearchClear").click()
         page.locator('.catalog-filters [data-category="pdf"]').click()
-        assert page.locator(".catalog-card:visible").count() == 6
+        assert page.locator(".catalog-card:visible").count() == 7
         page.locator('.catalog-filters [data-category="all"]').click()
         assert page.locator(".scenario-card").count() == 4
         assert page.locator("#catalogScenarios").is_visible()
@@ -145,6 +145,29 @@ def check_release(root):
         with page.expect_download() as result:
             page.locator("#downloadBtn").click()
         assert result.value.suggested_filename.endswith("-compressed.pdf")
+
+        # Draw a signature, place it on the rendered page and save a copy.
+        page.goto(origin + "/miniServices/en/sign-pdf/")
+        page.locator("#fileInput").set_input_files(str(FIXTURES / "merge-a.pdf"))
+        page.wait_for_function(
+            "document.querySelector('#pageCanvas').width > 0 && document.body.dataset.hasFile === 'true'"
+        )
+        page.locator("#signPad").wait_for(state="visible")
+        pad = page.locator("#signPad").bounding_box()
+        page.mouse.move(pad["x"] + 30, pad["y"] + pad["height"] / 2)
+        page.mouse.down()
+        page.mouse.move(pad["x"] + 160, pad["y"] + pad["height"] / 2 - 25, steps=8)
+        page.mouse.move(pad["x"] + 260, pad["y"] + pad["height"] / 2 + 20, steps=8)
+        page.mouse.up()
+        page.locator("#pageCanvas").scroll_into_view_if_needed()
+        page.wait_for_timeout(200)
+        stage = page.locator("#pageCanvas").bounding_box()
+        page.mouse.click(stage["x"] + stage["width"] / 2, stage["y"] + stage["height"] / 2)
+        page.locator("#saveBtn").click()
+        page.locator("#downloadBtn").wait_for(state="visible")
+        with page.expect_download() as result:
+            page.locator("#downloadBtn").click()
+        assert result.value.suggested_filename.endswith("-signed.pdf")
 
         # Strip a real PNG text/GPS chunk and verify the downloaded bytes.
         page.goto(origin + "/miniServices/en/remove-exif/")

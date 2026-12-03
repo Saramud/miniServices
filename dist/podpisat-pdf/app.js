@@ -1,0 +1,503 @@
+import { initLanguage } from '../shared/lang.js';
+import { isActiveView } from '../shared/nav-guard.js';
+import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
+import { registerDestination, bindOutputAction } from '../shared/handoff.js';
+import {
+  MAX_PDF_BYTES,
+  MAX_PDF_PAGES,
+  PdfToolError,
+  inspectPdf,
+} from '../shared/pdf-tools.js';
+import { runPdfOperation } from '../shared/pdf-worker.js';
+import { openPdfPreview } from '../shared/pdf-preview.js';
+import { dataUrlToBytes, placementPdfRect, signedPdfName } from '../shared/sign-pdf.js';
+import { pdfErrorMessage, setStatus } from '../shared/pdf-ui.js';
+import { PDFDocument } from '../shared/vendor/pdf/pdf-lib.esm.min.js';
+import { triggerDownload } from '../shared/image-tools.js';
+
+if (isActiveView(import.meta.url)) {
+
+const IS_EN = String(document.documentElement.lang || 'ru').toLowerCase().startsWith('en');
+const t = (ru, en) => (IS_EN ? en : ru);
+const $ = (id) => document.getElementById(id);
+
+const el = {
+  fileInput: $('fileInput'),
+  dropzone: $('dropzone'),
+  clearAll: $('clearAll'),
+  fileStatus: $('fileStatus'),
+  fileErrors: $('fileErrors'),
+  signPad: $('signPad'),
+  signClear: $('signClear'),
+  signFileInput: $('signFileInput'),
+  scaleRange: $('scaleRange'),
+  scaleValue: $('scaleValue'),
+  prevPage: $('prevPage'),
+  nextPage: $('nextPage'),
+  pageLabel: $('pageLabel'),
+  undoBtn: $('undoBtn'),
+  saveBtn: $('saveBtn'),
+  processStatus: $('processStatus'),
+  processError: $('processError'),
+  previewStage: $('previewStage'),
+  pageCanvas: $('pageCanvas'),
+  overlay: $('overlay'),
+  resultEmpty: $('resultEmpty'),
+  resultBody: $('resultBody'),
+  resultBadge: $('resultBadge'),
+  resultName: $('resultName'),
+  resultMeta: $('resultMeta'),
+  downloadBtn: $('downloadBtn'),
+  continueMerge: $('continueMerge'),
+  continueSplit: $('continueSplit'),
+  continueOrganize: $('continueOrganize'),
+  continueCompress: $('continueCompress'),
+};
+const pageBody = el.dropzone.closest('body');
+const state = {
+  file: null,
+  info: null,
+  preview: null,
+  pageIndex: 0,
+  placements: [],
+  nextPlacement: 1,
+  signatureDataUrl: '',
+  selectedId: null,
+  drag: null,
+  view: null,
+  result: null,
+  busy: false,
+  generation: 0,
+  renderToken: 0,
+};
+
+const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFile, {
+  blocked: () => state.busy,
+  limits: t(
+    `Один PDF до ${MAX_PDF_BYTES / 1024 ** 2} МиБ и ${MAX_PDF_PAGES} страниц.`,
+    `One PDF up to ${MAX_PDF_BYTES / 1024 ** 2} MiB and ${MAX_PDF_PAGES} pages.`,
+  ),
+});
+
+init();
+
+function init() {
+  initSignaturePad();
+  el.clearAll.addEventListener('click', () => {
+    clearAll();
+    el.fileInput.focus();
+  });
+  el.signClear.addEventListener('click', () => {
+    const ctx = el.signPad.getContext('2d');
+    ctx.clearRect(0, 0, el.signPad.width, el.signPad.height);
+    state.signatureDataUrl = '';
+    state.placements = [];
+    state.selectedId = null;
+    updateOverlay();
+    render();
+  });
+  el.signFileInput.addEventListener('change', () => {
+    const file = el.signFileInput.files?.[0];
+    el.signFileInput.value = '';
+    if (!file) return;
+    loadSignatureFile(file);
+  });
+  el.scaleRange.addEventListener('input', () => {
+    el.scaleValue.textContent = `${el.scaleRange.value}%`;
+    if (state.selectedId) {
+      const placement = state.placements.find((item) => item.id === state.selectedId);
+      if (placement) {
+        placement.widthRatio = Number(el.scaleRange.value) / 100;
+        updateOverlay();
+      }
+    }
+    render();
+  });
+  el.prevPage.addEventListener('click', () => goPage(state.pageIndex - 1));
+  el.nextPage.addEventListener('click', () => goPage(state.pageIndex + 1));
+  el.undoBtn.addEventListener('click', () => {
+    if (!state.placements.length || state.busy) return;
+    state.placements.pop();
+    state.selectedId = null;
+    updateOverlay();
+    render();
+  });
+  el.saveBtn.addEventListener('click', saveSigned);
+  el.downloadBtn.addEventListener('click', () => {
+    if (state.result) triggerDownload(state.result.blob, state.result.filename);
+  });
+  el.previewStage.addEventListener('click', placeSignature);
+  el.overlay.addEventListener('pointerdown', startDrag);
+  window.addEventListener('pointermove', moveDrag);
+  window.addEventListener('pointerup', endDrag);
+  bindOutputAction(el.continueMerge, getOutputs, showProcessError);
+  bindOutputAction(el.continueSplit, getOutputs, showProcessError);
+  bindOutputAction(el.continueOrganize, getOutputs, showProcessError);
+  bindOutputAction(el.continueCompress, getOutputs, showProcessError);
+  registerDestination(pageBody, {
+    hasInputs: () => Boolean(state.file),
+    busy: () => state.busy,
+    canAdd: false,
+    report: (text) => setStatus(el.fileStatus, text, 'is-error'),
+    acceptInputs: (files) => addFile(files, { replace: true }),
+  });
+  initLanguage();
+  render();
+}
+
+function initSignaturePad() {
+  const pad = el.signPad;
+  const context = pad.getContext('2d');
+  context.fillStyle = 'rgba(0,0,0,0)';
+  context.lineWidth = 3;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.strokeStyle = '#111111';
+  let drawing = false;
+
+  const point = (event) => {
+    const rect = pad.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) * (pad.width / rect.width),
+      y: (event.clientY - rect.top) * (pad.height / rect.height),
+    };
+  };
+  pad.addEventListener('pointerdown', (event) => {
+    if (event.button && event.button !== 0) return;
+    drawing = true;
+    pad.setPointerCapture(event.pointerId);
+    const p = point(event);
+    context.beginPath();
+    context.moveTo(p.x, p.y);
+    event.preventDefault();
+  });
+  pad.addEventListener('pointermove', (event) => {
+    if (!drawing) return;
+    const p = point(event);
+    context.lineTo(p.x, p.y);
+    context.stroke();
+    event.preventDefault();
+  });
+  const finish = () => {
+    if (!drawing) return;
+    drawing = false;
+    state.signatureDataUrl = pad.toDataURL('image/png');
+    updateOverlay();
+    render();
+  };
+  pad.addEventListener('pointerup', finish);
+  pad.addEventListener('pointercancel', finish);
+}
+
+async function loadSignatureFile(file) {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const pad = el.signPad;
+    const context = pad.getContext('2d');
+    context.clearRect(0, 0, pad.width, pad.height);
+    const scale = Math.min(pad.width / bitmap.width, pad.height / bitmap.height);
+    const width = bitmap.width * scale;
+    const height = bitmap.height * scale;
+    context.drawImage(bitmap, (pad.width - width) / 2, (pad.height - height) / 2, width, height);
+    bitmap.close?.();
+    state.signatureDataUrl = pad.toDataURL('image/png');
+    updateOverlay();
+    render();
+  } catch {
+    showProcessError(t('Не удалось открыть изображение подписи.', 'The signature image could not be opened.'));
+  }
+}
+
+async function addFile(files, { replace = false } = {}) {
+  if (state.busy) return;
+  const file = files[0];
+  if (!file) return;
+  if (!replace && state.file) {
+    setStatus(el.fileStatus, t('Сначала начните заново, чтобы выбрать другой PDF.', 'Start over to choose another PDF.'), 'is-error');
+    return;
+  }
+  const generation = state.generation;
+  setStatus(el.fileStatus, t('Проверяем PDF…', 'Checking PDF…'));
+  el.fileErrors.replaceChildren();
+  el.fileErrors.hidden = true;
+  try {
+    if (file.size > MAX_PDF_BYTES) throw new PdfToolError('size');
+    const info = await inspectPdf(file);
+    if (generation !== state.generation) return;
+    if (info.pageCount > MAX_PDF_PAGES) throw new PdfToolError('pages');
+    await state.preview?.destroy();
+    state.preview = null;
+    state.file = file;
+    state.info = info;
+    state.pageIndex = 0;
+    state.placements = [];
+    state.selectedId = null;
+    state.result = null;
+    state.preview = await openPdfPreview(file);
+    if (generation !== state.generation) return;
+    setStatus(el.fileStatus, t(
+      `Открыт PDF: ${info.pageCount} страниц.`,
+      `PDF opened: ${info.pageCount} pages.`,
+    ), 'is-success');
+    await renderPage();
+    render();
+  } catch (error) {
+    if (generation !== state.generation) return;
+    setStatus(el.fileStatus, '');
+    const item = document.createElement('li');
+    item.textContent = `${file.name}: ${pdfErrorMessage(error, IS_EN)}.`;
+    el.fileErrors.append(item);
+    el.fileErrors.hidden = false;
+    render();
+  }
+}
+
+function goPage(index) {
+  if (!state.info || index < 0 || index >= state.info.pageCount || state.busy) return;
+  state.pageIndex = index;
+  state.selectedId = null;
+  renderPage();
+  render();
+}
+
+async function renderPage() {
+  if (!state.preview || !state.file) return;
+  el.resultBadge.textContent = t('Показываем', 'Rendering');
+  const token = ++state.renderToken;
+  try {
+    const size = await state.preview.renderPage(state.pageIndex + 1, el.pageCanvas, { maxSide: 1400 });
+    if (token !== state.renderToken) return;
+    state.view = size;
+    el.pageLabel.textContent = t(`Страница ${state.pageIndex + 1} из ${state.info.pageCount}`, `Page ${state.pageIndex + 1} of ${state.info.pageCount}`);
+    updateOverlay();
+  } catch (error) {
+    if (token !== state.renderToken) return;
+    showProcessError(pdfErrorMessage(error, IS_EN));
+  } finally {
+    if (token === state.renderToken) render();
+  }
+}
+
+function placementAspect() {
+  return el.signPad.width / el.signPad.height;
+}
+
+function positionPlacement(node, placement) {
+  if (!state.view) return;
+  const widthRatio = placement.widthRatio;
+  const heightRatio = widthRatio * (state.view.width / state.view.height) / placementAspect();
+  node.style.width = `${widthRatio * 100}%`;
+  node.style.left = `${(placement.xRatio - widthRatio / 2) * 100}%`;
+  node.style.top = `${(placement.yRatio - heightRatio / 2) * 100}%`;
+}
+
+function updateOverlay() {
+  el.overlay.replaceChildren();
+  if (!state.view || !state.signatureDataUrl) return;
+  for (const placement of state.placements) {
+    if (placement.pageIndex !== state.pageIndex) continue;
+    const image = document.createElement('img');
+    image.className = `sign-placement${placement.id === state.selectedId ? ' is-selected' : ''}`;
+    image.src = state.signatureDataUrl;
+    image.alt = '';
+    image.dataset.id = String(placement.id);
+    image.draggable = false;
+    positionPlacement(image, placement);
+    el.overlay.append(image);
+  }
+}
+
+function placeSignature(event) {
+  if (!state.file || state.busy || event.target.closest('.sign-placement')) return;
+  if (!state.signatureDataUrl) {
+    showProcessError(t('Сначала нарисуйте или загрузите подпись.', 'Draw or upload a signature first.'));
+    return;
+  }
+  const rect = el.pageCanvas.getBoundingClientRect();
+  const xRatio = (event.clientX - rect.left) / rect.width;
+  const yRatio = (event.clientY - rect.top) / rect.height;
+  if (xRatio < 0 || xRatio > 1 || yRatio < 0 || yRatio > 1) return;
+  const placement = {
+    id: state.nextPlacement++,
+    pageIndex: state.pageIndex,
+    xRatio,
+    yRatio,
+    widthRatio: Number(el.scaleRange.value) / 100,
+  };
+  state.placements.push(placement);
+  state.selectedId = placement.id;
+  updateOverlay();
+  render();
+}
+
+function startDrag(event) {
+  const image = event.target.closest('.sign-placement');
+  if (!image || state.busy) return;
+  const placement = state.placements.find((item) => item.id === Number(image.dataset.id));
+  if (!placement) return;
+  state.drag = { id: placement.id, pointerId: event.pointerId };
+  state.selectedId = placement.id;
+  updateOverlay();
+  event.preventDefault();
+}
+
+function moveDrag(event) {
+  if (!state.drag || event.pointerId !== state.drag.pointerId) return;
+  const placement = state.placements.find((item) => item.id === state.drag.id);
+  if (!placement) return;
+  const rect = el.pageCanvas.getBoundingClientRect();
+  placement.xRatio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+  placement.yRatio = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+  const image = el.overlay.querySelector(`.sign-placement[data-id="${placement.id}"]`);
+  if (image) positionPlacement(image, placement);
+  event.preventDefault();
+}
+
+function endDrag(event) {
+  if (!state.drag || event.pointerId !== state.drag.pointerId) return;
+  state.drag = null;
+  render();
+}
+
+function getOutputs() {
+  return state.result ? [{
+    blob: state.result.blob,
+    filename: state.result.filename,
+    kind: 'pdf',
+    mime: 'application/pdf',
+    metadata: { pageCount: state.result.pageCount },
+  }] : [];
+}
+
+function showProcessError(text) {
+  el.processError.textContent = text;
+  el.processError.hidden = false;
+}
+
+function clearProcessError() {
+  el.processError.textContent = '';
+  el.processError.hidden = true;
+}
+
+function render() {
+  showSelected(Boolean(state.file));
+  const valid = Boolean(state.file) && Boolean(state.signatureDataUrl) && state.placements.length > 0;
+  el.saveBtn.disabled = !valid || state.busy;
+  el.saveBtn.hidden = state.busy;
+  el.undoBtn.disabled = !state.placements.length || state.busy;
+  el.prevPage.disabled = !state.info || state.pageIndex <= 0 || state.busy;
+  el.nextPage.disabled = !state.info || state.pageIndex >= state.info.pageCount - 1 || state.busy;
+  el.signClear.disabled = state.busy;
+  el.signFileInput.disabled = state.busy;
+  el.scaleValue.textContent = `${el.scaleRange.value}%`;
+  el.resultEmpty.hidden = Boolean(state.result);
+  el.resultBody.hidden = !state.result;
+  el.resultBadge.textContent = state.busy
+    ? t('Обрабатываем', 'Processing')
+    : state.result
+      ? t('Готово', 'Ready')
+      : state.file
+        ? t('Локально', 'Local')
+        : t('Локально', 'Local');
+  setToolState(el.dropzone, {
+    hasFile: Boolean(state.file),
+    processing: state.busy,
+    success: Boolean(state.result),
+    error: !el.fileErrors.hidden || !el.processError.hidden,
+  });
+  if (!state.result) {
+    for (const link of [el.continueMerge, el.continueSplit, el.continueOrganize, el.continueCompress]) {
+      link.hidden = true;
+    }
+    return;
+  }
+  el.resultName.textContent = state.result.filename;
+  el.resultMeta.textContent = t(
+    `${state.result.pageCount} страниц · ${state.result.placements} подписей`,
+    `${state.result.pageCount} pages · ${state.result.placements} signatures`,
+  );
+  for (const link of [el.continueMerge, el.continueSplit, el.continueOrganize, el.continueCompress]) {
+    link.hidden = state.busy;
+  }
+}
+
+async function saveSigned() {
+  if (state.busy || !state.file || !state.signatureDataUrl || !state.placements.length) return;
+  state.busy = true;
+  state.result = null;
+  clearProcessError();
+  setStatus(el.processStatus, t('Ставим подпись в PDF…', 'Placing the signature in the PDF…'));
+  render();
+  try {
+    const bytes = new Uint8Array(await state.file.arrayBuffer());
+    const output = await runPdfOperation('sign', async () => {
+      const pdf = await PDFDocument.load(bytes, {
+        ignoreEncryption: false,
+        updateMetadata: false,
+      });
+      const signature = await pdf.embedPng(dataUrlToBytes(state.signatureDataUrl));
+      const aspect = placementAspect();
+      for (const placement of state.placements) {
+        const preview = state.preview;
+        const canvas = document.createElement('canvas');
+        const viewport = await preview.renderPage(placement.pageIndex + 1, canvas, { maxSide: 1400 });
+        const rect = placementPdfRect(placement, {
+          width: viewport.width,
+          height: viewport.height,
+          toPdfPoint: viewport.toPdfPoint,
+        }, aspect);
+        const page = pdf.getPage(placement.pageIndex);
+        page.drawImage(signature, rect);
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+      return pdf.save({ useObjectStreams: false });
+    });
+    const check = await inspectPdf(output);
+    if (check.pageCount !== state.info.pageCount) throw new PdfToolError('broken');
+    state.result = {
+      blob: new Blob([output], { type: 'application/pdf' }),
+      filename: signedPdfName(state.file.name),
+      pageCount: check.pageCount,
+      placements: state.placements.length,
+    };
+    setStatus(el.processStatus, t('Подписанный PDF готов.', 'The signed PDF is ready.'), 'is-success');
+    await renderPage();
+  } catch (error) {
+    state.result = null;
+    setStatus(el.processStatus, '');
+    showProcessError(pdfErrorMessage(error, IS_EN));
+  } finally {
+    state.busy = false;
+    render();
+  }
+}
+
+function clearAll() {
+  state.generation += 1;
+  state.preview?.destroy();
+  state.preview = null;
+  state.file = null;
+  state.info = null;
+  state.pageIndex = 0;
+  state.placements = [];
+  state.selectedId = null;
+  state.signatureDataUrl = '';
+  state.result = null;
+  state.busy = false;
+  state.view = null;
+  el.fileInput.value = '';
+  el.pageCanvas.width = 0;
+  el.pageCanvas.height = 0;
+  el.overlay.replaceChildren();
+  const context = el.signPad.getContext('2d');
+  context.clearRect(0, 0, el.signPad.width, el.signPad.height);
+  el.fileErrors.replaceChildren();
+  el.fileErrors.hidden = true;
+  setStatus(el.fileStatus, '');
+  setStatus(el.processStatus, '');
+  clearProcessError();
+  render();
+}
+
+}

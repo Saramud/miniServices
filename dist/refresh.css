@@ -2139,6 +2139,59 @@ body[data-compression-results="false"] .result-panel { display: none; }
 }
 
 /* ---------------------------------------------------------- PDF tools */
+.sign-pad {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 4px 0 8px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  background: #fff;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.sign-preview {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  margin-bottom: 12px;
+}
+
+.sign-preview > canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.sign-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sign-placement {
+  position: absolute;
+  height: auto;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  outline: 1px dashed transparent;
+  outline-offset: 2px;
+}
+
+.sign-placement.is-selected {
+  outline-color: var(--accent);
+}
+
+#scaleRange {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
 .pdf-file-row__icon {
   display: grid;
   place-items: center;

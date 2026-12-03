@@ -98,7 +98,11 @@ export async function openPdfPreview(blob) {
       if (activeTask === task) activeTask = null;
       page.cleanup();
     }
-    return { width: canvas.width, height: canvas.height };
+    return {
+      width: canvas.width,
+      height: canvas.height,
+      toPdfPoint: (x, y) => viewport.convertToPdfPoint(x, y),
+    };
   }
 
   async function getText(pageNumber) {
