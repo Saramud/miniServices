@@ -1,9 +1,9 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Photo, PDF, video and subtitle tools — miniServices</title>
+    <title>Photo, PDF, video and subtitle tools вЂ” miniServices</title>
     <meta
       name="description"
       content="Eleven free browser tools: PDF editing, image conversion and resizing, photos, A4 posters, subtitles and video. Files stay local."
@@ -11,10 +11,10 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="miniServices">
     <meta property="og:locale" content="en_US">
-    <meta property="og:title" content="Photo, PDF, video and subtitle tools — miniServices">
+    <meta property="og:title" content="Photo, PDF, video and subtitle tools вЂ” miniServices">
     <meta property="og:description" content="Eleven free browser tools: PDF editing, image conversion and resizing, photos, A4 posters, subtitles and video. Files stay local.">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Photo, PDF, video and subtitle tools — miniServices">
+    <meta name="twitter:title" content="Photo, PDF, video and subtitle tools вЂ” miniServices">
     <meta name="twitter:description" content="Eleven free browser tools: PDF editing, image conversion and resizing, photos, A4 posters, subtitles and video. Files stay local.">
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../styles.css">
@@ -27,7 +27,7 @@
     <header class="site-header">
       <div class="container site-header__inner">
         <div class="header-identity">
-          <a class="brand" href="./" aria-label="miniServices — all tools">
+          <a class="brand" href="./" aria-label="miniServices вЂ” all tools">
             <span class="brand__mark" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
                 <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
@@ -41,7 +41,7 @@
 
         <a
           class="lang-switch"
-          aria-label="RU — по-русски"
+          aria-label="RU вЂ” РїРѕ-СЂСѓСЃСЃРєРё"
           href="../"
           hreflang="ru"
           lang="ru"
@@ -59,8 +59,62 @@
           <h1 id="tools-title">What would you like to do?</h1>
           <p class="catalog__lead">Simple tools for your files.<span class="file-privacy">Files stay on your device.</span></p>
         </div>
+        <div class="catalog-search">
+          <label for="catalogSearch">Find a tool</label>
+          <div class="catalog-search__field">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
+            <input id="catalogSearch" type="search" placeholder="For example, merge PDF" autocomplete="off" aria-describedby="catalogSearchHelp">
+            <button id="catalogSearchClear" type="button" hidden aria-label="Clear search">Г—</button>
+          </div>
+          <p class="help" id="catalogSearchHelp">Search by task and synonym. Files stay on your device.</p>
+          <p class="sr-only" id="catalogSearchStatus" role="status" aria-live="polite"></p>
+        </div>
+        
+        <section class="catalog-scenarios" id="catalogScenarios" aria-labelledby="scenarios-title">
+          <div class="section-heading">
+            <h2 id="scenarios-title">Ready-made scenarios</h2>
+            <p>Only working tools in a short chain. You can stop or skip any step.</p>
+          </div>
+          <div class="scenario-grid">
+          <a class="scenario-card" href="./photos-to-pdf/">
+            <span class="scenario-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg></span>
+            <span class="scenario-card__title">Prepare documents</span>
+            <span class="scenario-card__desc">Photos в†’ PDF в†’ merge в†’ pages.</span>
+            <span class="scenario-card__steps">Photos to PDF В· Merge PDF В· Organize pages</span>
+          </a>
+          <a class="scenario-card" href="./resize-image/">
+            <span class="scenario-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-resize"></use></svg></span>
+            <span class="scenario-card__title">Send photos</span>
+            <span class="scenario-card__desc">Resize в†’ format в†’ compress в†’ ZIP.</span>
+            <span class="scenario-card__steps">Resize В· Convert В· Compress</span>
+          </a>
+          <a class="scenario-card" href="./merge-pdf/">
+            <span class="scenario-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-merge-pdf"></use></svg></span>
+            <span class="scenario-card__title">Prepare a PDF</span>
+            <span class="scenario-card__desc">Merge в†’ pages в†’ split.</span>
+            <span class="scenario-card__steps">Merge В· Organize В· Split</span>
+          </a>
+          <a class="scenario-card" href="./print-image-on-multiple-pages/">
+            <span class="scenario-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-poster"></use></svg></span>
+            <span class="scenario-card__title">Print a poster</span>
+            <span class="scenario-card__desc">Size в†’ A4/A3 в†’ PDF with a test square.</span>
+            <span class="scenario-card__steps">Print on A4</span>
+          </a>
+          </div>
+        </section>
+        <div class="catalog-toolbar">
+          <h2 id="all-tools-title">All tools</h2>
+          <div class="catalog-filters" role="group" aria-label="Categories">
+            <button type="button" data-category="all" aria-pressed="true">All</button>
+            <button type="button" data-category="pdf" aria-pressed="false">PDF</button>
+            <button type="button" data-category="image" aria-pressed="false">Images</button>
+            <button type="button" data-category="video" aria-pressed="false">Video and audio</button>
+            <button type="button" data-category="text" aria-pressed="false">Text and subtitles</button>
+          </div>
+        </div>
+
         <div class="catalog-grid">
-          <a class="catalog-card" id="photo-tools" href="./print-image-on-multiple-pages/">
+          <a class="catalog-card" data-category="image" data-tags="poster print a4 a3 sheets large image" id="photo-tools" href="./print-image-on-multiple-pages/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-poster"></use></svg>
             </span>
@@ -70,7 +124,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./photos-to-pdf/">
+          <a class="catalog-card" data-category="pdf" data-tags="photos pdf document combine" href="./photos-to-pdf/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg>
             </span>
@@ -80,7 +134,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./batch-image-compressor/">
+          <a class="catalog-card" data-category="image" data-tags="compress reduce size kb mb photo" href="./batch-image-compressor/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-compress"></use></svg>
             </span>
@@ -90,7 +144,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./image-converter/">
+          <a class="catalog-card" data-category="image" data-tags="convert jpg png webp format image" href="./image-converter/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-convert-image"></use></svg>
             </span>
@@ -100,7 +154,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./resize-image/">
+          <a class="catalog-card" data-category="image" data-tags="resize reduce width height pixels" href="./resize-image/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-resize"></use></svg>
             </span>
@@ -110,7 +164,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./merge-pdf/">
+          <a class="catalog-card" data-category="pdf" data-tags="merge join combine pdf" href="./merge-pdf/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-merge-pdf"></use></svg>
             </span>
@@ -120,7 +174,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./split-pdf/">
+          <a class="catalog-card" data-category="pdf" data-tags="split cut separate pdf pages" href="./split-pdf/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-split-pdf"></use></svg>
             </span>
@@ -130,7 +184,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./organize-pdf/">
+          <a class="catalog-card" data-category="pdf" data-tags="organize pages rotate delete reorder" href="./organize-pdf/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-organize-pdf"></use></svg>
             </span>
@@ -140,7 +194,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" id="video-tools" href="./video-converter/">
+          <a class="catalog-card" data-category="video" data-tags="video mp4 mp3 convert extract audio" id="video-tools" href="./video-converter/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg>
             </span>
@@ -150,7 +204,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./video-to-srt/">
+          <a class="catalog-card" data-category="text" data-tags="subtitles speech text srt video transcript" href="./video-to-srt/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-subtitles"></use></svg>
             </span>
@@ -160,7 +214,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./subtitle-sync/">
+          <a class="catalog-card" data-category="text" data-tags="sync subtitle srt vtt timing shift" href="./subtitle-sync/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-sync"></use></svg>
             </span>
@@ -171,13 +225,19 @@
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
         </div>
+      
+        <div id="catalogEmpty" class="result-empty" hidden>
+          <strong>Nothing found</strong>
+          <p>Reset the filter or choose a category.</p>
+          <button class="button button--ghost" id="catalogReset" type="button">Reset filter</button>
+        </div>
       </section>
     </main>
 
     <footer class="site-footer">
       <div class="container site-footer__inner">
         <div class="footer-info">
-          <span>© 2026 miniServices</span>
+          <span>В© 2026 miniServices</span>
           <a href="./about/">About and privacy</a>
         </div>
       </div>
@@ -187,6 +247,7 @@
       import { initLanguage } from '../shared/lang.js';
       initLanguage();
     </script>
+    <script type="module" src="../shared/catalog.js"></script>
     <script type="module" src="../shared/nav.js"></script>
   </body>
 </html>

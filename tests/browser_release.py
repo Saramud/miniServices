@@ -49,6 +49,17 @@ def check_release(root):
         page.keyboard.press("Enter")
         assert page.evaluate("document.activeElement.id === 'main'")
 
+        # Local task search and category filter, without a reload.
+        page.locator("#catalogSearch").fill("склеить")
+        assert page.locator(".catalog-card:visible").count() == 1
+        assert page.locator('a.catalog-card[href="./obedinit-pdf/"]').is_visible()
+        page.locator("#catalogSearchClear").click()
+        page.locator('.catalog-filters [data-category="pdf"]').click()
+        assert page.locator(".catalog-card:visible").count() == 4
+        page.locator('.catalog-filters [data-category="all"]').click()
+        assert page.locator(".scenario-card").count() == 4
+        assert page.locator("#catalogScenarios").is_visible()
+
         privacy = page.locator('.footer-info a[href="./about/"]')
         privacy.focus()
         page.keyboard.press("Enter")

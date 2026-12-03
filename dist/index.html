@@ -59,8 +59,62 @@
           <h1 id="tools-title">Что хотите сделать?</h1>
           <p class="catalog__lead">Простые инструменты для ваших файлов.<span class="file-privacy">Файлы остаются на вашем устройстве.</span></p>
         </div>
+        <div class="catalog-search">
+          <label for="catalogSearch">Найти инструмент</label>
+          <div class="catalog-search__field">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-catalog"></use></svg>
+            <input id="catalogSearch" type="search" placeholder="Например, объединить PDF" autocomplete="off" aria-describedby="catalogSearchHelp">
+            <button id="catalogSearchClear" type="button" hidden aria-label="Очистить поиск">×</button>
+          </div>
+          <p class="help" id="catalogSearchHelp">Поиск по задачам и синонимам. Файлы остаются на устройстве.</p>
+          <p class="sr-only" id="catalogSearchStatus" role="status" aria-live="polite"></p>
+        </div>
+        
+        <section class="catalog-scenarios" id="catalogScenarios" aria-labelledby="scenarios-title">
+          <div class="section-heading">
+            <h2 id="scenarios-title">Готовые сценарии</h2>
+            <p>Короткая цепочка из работающих инструментов. Любой шаг можно пропустить.</p>
+          </div>
+          <div class="scenario-grid">
+          <a class="scenario-card" href="./foto-v-pdf/">
+            <span class="scenario-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#catalog-icon-photo-pdf"></use></svg></span>
+            <span class="scenario-card__title">Подготовить документы</span>
+            <span class="scenario-card__desc">Фото → PDF → объединить → страницы.</span>
+            <span class="scenario-card__steps">Фото в PDF · Объединить PDF · Страницы PDF</span>
+          </a>
+          <a class="scenario-card" href="./izmenit-razmer-foto/">
+            <span class="scenario-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#catalog-icon-resize"></use></svg></span>
+            <span class="scenario-card__title">Отправить фотографии</span>
+            <span class="scenario-card__desc">Размер → формат → сжатие → ZIP.</span>
+            <span class="scenario-card__steps">Изменить размер · Конвертировать · Сжать</span>
+          </a>
+          <a class="scenario-card" href="./obedinit-pdf/">
+            <span class="scenario-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#catalog-icon-merge-pdf"></use></svg></span>
+            <span class="scenario-card__title">Подготовить PDF</span>
+            <span class="scenario-card__desc">Объединить → страницы → разделить.</span>
+            <span class="scenario-card__steps">Объединить · Страницы · Разделить</span>
+          </a>
+          <a class="scenario-card" href="./pechat-na-a4/">
+            <span class="scenario-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#catalog-icon-poster"></use></svg></span>
+            <span class="scenario-card__title">Распечатать постер</span>
+            <span class="scenario-card__desc">Размер → A4/A3 → PDF с контрольным квадратом.</span>
+            <span class="scenario-card__steps">Печать на A4</span>
+          </a>
+          </div>
+        </section>
+        <div class="catalog-toolbar">
+          <h2 id="all-tools-title">Все инструменты</h2>
+          <div class="catalog-filters" role="group" aria-label="Категории">
+            <button type="button" data-category="all" aria-pressed="true">Все</button>
+            <button type="button" data-category="pdf" aria-pressed="false">PDF</button>
+            <button type="button" data-category="image" aria-pressed="false">Фото</button>
+            <button type="button" data-category="video" aria-pressed="false">Видео и аудио</button>
+            <button type="button" data-category="text" aria-pressed="false">Текст и субтитры</button>
+          </div>
+        </div>
+
         <div class="catalog-grid">
-          <a class="catalog-card" id="photo-tools" href="./pechat-na-a4/">
+          <a class="catalog-card" data-category="image" data-tags="постер плакат печать a4 a3 листы большое изображение print poster" id="photo-tools" href="./pechat-na-a4/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#catalog-icon-poster"></use></svg>
             </span>
@@ -70,7 +124,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./foto-v-pdf/">
+          <a class="catalog-card" data-category="pdf" data-tags="фото pdf собрать документ фотографии photos to pdf" href="./foto-v-pdf/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#catalog-icon-photo-pdf"></use></svg>
             </span>
@@ -80,7 +134,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./szhat-foto/">
+          <a class="catalog-card" data-category="image" data-tags="сжать сжать фото уменьшить вес размер кб мб compress" href="./szhat-foto/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#catalog-icon-compress"></use></svg>
             </span>
@@ -90,7 +144,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./konverter-izobrazheniy/">
+          <a class="catalog-card" data-category="image" data-tags="конвертировать перевести jpg png webp формат изображения convert" href="./konverter-izobrazheniy/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#catalog-icon-convert-image"></use></svg>
             </span>
@@ -100,7 +154,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./izmenit-razmer-foto/">
+          <a class="catalog-card" data-category="image" data-tags="изменить размер уменьшить ширину высоту пиксели resize" href="./izmenit-razmer-foto/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#catalog-icon-resize"></use></svg>
             </span>
@@ -110,7 +164,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./obedinit-pdf/">
+          <a class="catalog-card" data-category="pdf" data-tags="объединить склеить соединить merge pdf" href="./obedinit-pdf/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#catalog-icon-merge-pdf"></use></svg>
             </span>
@@ -120,7 +174,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./razdelit-pdf/">
+          <a class="catalog-card" data-category="pdf" data-tags="разделить разбить разрезать split pdf страницы" href="./razdelit-pdf/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#catalog-icon-split-pdf"></use></svg>
             </span>
@@ -130,7 +184,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./stranicy-pdf/">
+          <a class="catalog-card" data-category="pdf" data-tags="страницы повернуть удалить переставить organize rotate delete" href="./stranicy-pdf/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#catalog-icon-organize-pdf"></use></svg>
             </span>
@@ -140,7 +194,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" id="video-tools" href="./konvertirovat-video/">
+          <a class="catalog-card" data-category="video" data-tags="видео mp4 mp3 конвертировать извлечь звук video" id="video-tools" href="./konvertirovat-video/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#catalog-icon-video-convert"></use></svg>
             </span>
@@ -150,7 +204,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./video-v-srt/">
+          <a class="catalog-card" data-category="text" data-tags="субтитры распознать речь текст srt видео whisper speech" href="./video-v-srt/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#catalog-icon-subtitles"></use></svg>
             </span>
@@ -160,7 +214,7 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
-          <a class="catalog-card" href="./sinhronizaciya-subtitrov/">
+          <a class="catalog-card" data-category="text" data-tags="синхронизировать субтитры srt vtt сдвиг sync subtitles" href="./sinhronizaciya-subtitrov/">
             <span class="catalog-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#catalog-icon-sync"></use></svg>
             </span>
@@ -170,6 +224,12 @@
             </span>
             <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-chevron-right"></use></svg>
           </a>
+        </div>
+      
+        <div id="catalogEmpty" class="result-empty" hidden>
+          <strong>Ничего не найдено</strong>
+          <p>Сбросьте фильтр или выберите категорию.</p>
+          <button class="button button--ghost" id="catalogReset" type="button">Сбросить фильтр</button>
         </div>
       </section>
     </main>
@@ -187,6 +247,7 @@
       import { initLanguage } from './shared/lang.js';
       initLanguage();
     </script>
+    <script type="module" src="./shared/catalog.js"></script>
     <script type="module" src="./shared/nav.js"></script>
   </body>
 </html>

@@ -99,9 +99,9 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
 init();
 
 function init() {
-  bindOutputAction($('continuePdf'), () => state.items.map(item => state.results.get(item.id))
-    .filter(result => result?.status === 'ok')
-    .map(result => ({ blob: result.finalBlob, filename: result.finalName })), showProcessError);
+  bindOutputAction($('continuePdf'), getOutputs, showProcessError);
+  bindOutputAction($('continueResize'), getOutputs, showProcessError);
+  bindOutputAction($('continueConvert'), getOutputs, showProcessError);
   initLanguage();
   bindAdvancedSettings(pageBody);
   el.exampleBtn.addEventListener('click', loadExample);
@@ -153,6 +153,18 @@ function init() {
 
   render();
   clearProcessError();
+}
+
+function getOutputs() {
+  return state.items
+    .map((item) => state.results.get(item.id))
+    .filter((result) => result?.status === 'ok')
+    .map((result) => ({
+      blob: result.finalBlob,
+      filename: result.finalName,
+      kind: 'image',
+      mime: result.finalBlob.type,
+    }));
 }
 
 function imageErrorText(error) {
@@ -952,7 +964,10 @@ function updateButtons() {
     (result) => result.status === 'ok',
   );
   const processing = state.busy === 'process';
-  pageBody.querySelector('#continuePdf').hidden = !successful.length || Boolean(state.busy || state.reserved);
+  for (const id of ['#continuePdf', '#continueResize', '#continueConvert']) {
+    const link = pageBody.querySelector(id);
+    if (link) link.hidden = !successful.length || Boolean(state.busy || state.reserved);
+  }
   setToolState(el.dropzone, {
     hasFile: state.items.length, processing: state.busy || state.reserved,
     success: successful.length, partial: successful.length > 0 && successful.length < state.items.length,

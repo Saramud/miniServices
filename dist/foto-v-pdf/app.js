@@ -38,7 +38,7 @@ import {
 } from '../shared/jobs.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindAdvancedSettings, bindFilePicker, photoQueueRow, revealSettingError, setToolState } from '../shared/tool-ui.js';
-import { registerDestination } from '../shared/handoff.js';
+import { registerDestination, bindOutputAction } from '../shared/handoff.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -96,6 +96,9 @@ const el = {
   mobileDownloadBtn: $('mobileDownloadBtn'),
   mobileDownloadLabel: $('mobileDownloadLabel'),
   mobilePdfStatus: $('mobilePdfStatus'),
+  continueMerge: $('continueMerge'),
+  continueSplit: $('continueSplit'),
+  continueOrganize: $('continueOrganize'),
   paperInputs: document.querySelectorAll('input[name="paper"]'),
   weightModeInputs: document.querySelectorAll('input[name="weightMode"]'),
 };
@@ -176,6 +179,9 @@ function init() {
     if (state.busy === 'build') interruptJob(state.jobId);
   });
 
+  bindOutputAction(el.continueMerge, getPdfOutputs, showPdfError);
+  bindOutputAction(el.continueSplit, getPdfOutputs, showPdfError);
+  bindOutputAction(el.continueOrganize, getPdfOutputs, showPdfError);
   restoreInterruptedJob().finally(() => registerDestination(pageBody, {
     hasInputs: () => state.items.length > 0,
     busy: () => Boolean(state.busy || state.reserved),
@@ -1179,7 +1185,21 @@ function formatLimit(limit) {
   )}`;
 }
 
+function getPdfOutputs() {
+  return state.result ? [{
+    blob: state.result.blob,
+    filename: state.result.filename,
+    kind: 'pdf',
+    mime: 'application/pdf',
+    metadata: { pageCount: state.result.pages },
+  }] : [];
+}
+
 function updateDownloadState() {
+  const hasResult = Boolean(state.result);
+  for (const link of [el.continueMerge, el.continueSplit, el.continueOrganize]) {
+    if (link) link.hidden = !hasResult || state.busy === 'build';
+  }
   const limit = readLimitBytes();
   el.paperSummary.textContent = [PAPER_NAMES[selectedPaper()], limit ? formatLimit(limit) : ''].filter(Boolean).join(' · ');
   setToolState(el.dropzone, {

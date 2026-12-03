@@ -7,6 +7,7 @@ import {
 } from './lib/layout.js';
 import { composePdf } from './lib/pdf-document.js';
 import { initLanguage } from '../shared/lang.js';
+import { bindOutputAction } from '../shared/handoff.js';
 import { setIcon } from '../shared/icons.js';
 import { initMirrorAction } from '../shared/mobile-action.js';
 import {
@@ -158,6 +159,8 @@ const el = {
   mobileDownloadBtn: $('mobileDownloadBtn'),
   mobileDownloadLabel: $('mobileDownloadLabel'),
   mobilePdfStatus: $('mobilePdfStatus'),
+  continueMerge: $('continueMerge'),
+  continueSplit: $('continueSplit'),
 
 };
 
@@ -251,6 +254,14 @@ function init() {
   el.exampleBtn.addEventListener('click', handleExample);
   el.removeImage.addEventListener('click', removeImage);
   el.downloadBtn.addEventListener('click', handleDownload);
+  bindOutputAction(el.continueMerge, getPdfOutputs, (text) => {
+    el.pdfError.textContent = text;
+    el.pdfError.hidden = false;
+  });
+  bindOutputAction(el.continueSplit, getPdfOutputs, (text) => {
+    el.pdfError.textContent = text;
+    el.pdfError.hidden = false;
+  });
 
   el.controls.addEventListener('input', (event) => {
     if (event.target === el.fileInput) return;
@@ -1374,7 +1385,20 @@ function setBusy(kind) {
   updateDownloadState();
 }
 
+function getPdfOutputs() {
+  return state.pdf ? [{
+    blob: state.pdf.blob,
+    filename: state.pdf.filename,
+    kind: 'pdf',
+    mime: 'application/pdf',
+    metadata: { pageCount: state.pdf.pageCount },
+  }] : [];
+}
+
 function updateDownloadState() {
+  for (const link of [el.continueMerge, el.continueSplit]) {
+    if (link) link.hidden = !state.pdf || Boolean(state.busy);
+  }
   setToolState(el.dropzone, {
     hasFile: state.image, processing: state.busy, success: state.pdf,
     error: state.pdfError || state.fileError || state.settingsInvalid,
