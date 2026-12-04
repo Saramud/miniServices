@@ -54,6 +54,12 @@
     </g>
   </symbol>
 
+  <symbol id="catalog-icon-crop" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 2v16a2 2 0 0 0 2 2h14"/><path d="M2 6h16a2 2 0 0 1 2 2v14"/>
+    </g>
+  </symbol>
+
   <symbol id="catalog-icon-resize" viewBox="0 0 24 24">
     <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <rect x="3" y="3" width="14" height="14" rx="2"/><path d="M9 21h12V9"/><path d="m21 9-4 4"/><path d="m13 17 4-4"/><path d="M7 7h6M7 11h4"/>

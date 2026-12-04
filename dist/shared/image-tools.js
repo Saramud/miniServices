@@ -560,6 +560,142 @@ export async function resizeImageBlob(blob, {
   }
 }
 
+export function clampCropRect(rect, imageWidth, imageHeight) {
+  const width = Math.min(Math.max(1, Math.round(Number(rect.width) || 1)), imageWidth);
+  const height = Math.min(Math.max(1, Math.round(Number(rect.height) || 1)), imageHeight);
+  return {
+    x: Math.min(Math.max(0, Math.round(Number(rect.x) || 0)), imageWidth - width),
+    y: Math.min(Math.max(0, Math.round(Number(rect.y) || 0)), imageHeight - height),
+    width,
+    height,
+  };
+}
+
+export function fitCropToAspect(rect, aspect, imageWidth, imageHeight) {
+  const clamped = clampCropRect(rect, imageWidth, imageHeight);
+  if (!aspect || !Number.isFinite(aspect) || aspect <= 0) return clamped;
+  let width = clamped.width;
+  let height = clamped.height;
+  if (width / height > aspect) width = height * aspect;
+  else height = width / aspect;
+  const scale = Math.min(1, imageWidth / width, imageHeight / height);
+  width *= scale;
+  height *= scale;
+  const centerX = clamped.x + clamped.width / 2;
+  const centerY = clamped.y + clamped.height / 2;
+  return clampCropRect({
+    x: centerX - width / 2,
+    y: centerY - height / 2,
+    width,
+    height,
+  }, imageWidth, imageHeight);
+}
+
+/** Rotates a crop rectangle clockwise by quarter turns. */
+export function rotateCropRect(rect, quarterTurns, imageWidth, imageHeight) {
+  let current = clampCropRect(rect, imageWidth, imageHeight);
+  let width = imageWidth;
+  let height = imageHeight;
+  const turns = ((Math.round(quarterTurns) % 4) + 4) % 4;
+  for (let index = 0; index < turns; index += 1) {
+    current = {
+      x: height - (current.y + current.height),
+      y: current.x,
+      width: current.height,
+      height: current.width,
+    };
+    [width, height] = [height, width];
+  }
+  return clampCropRect(current, width, height);
+}
+
+/** Scaled, rotated preview. The caller owns the returned canvas. */
+export function drawCropPreview(source, widthPx, heightPx, rotation = 0, maxSide = 1000) {
+  const oriented = orientedSize(widthPx, heightPx, rotation);
+  const scale = Math.min(1, maxSide / Math.max(oriented.widthPx, oriented.heightPx));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(oriented.widthPx * scale));
+  canvas.height = Math.max(1, Math.round(oriented.heightPx * scale));
+  const context = canvas.getContext('2d', { alpha: false });
+  if (!context) throw new ImageToolError('canvas');
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.translate(canvas.width / 2, canvas.height / 2);
+  context.rotate((rotation * Math.PI) / 180);
+  context.drawImage(
+    source,
+    -(widthPx * scale) / 2,
+    -(heightPx * scale) / 2,
+    widthPx * scale,
+    heightPx * scale,
+  );
+  return { canvas, scale };
+}
+
+/**
+ * Crops a rotated image. x/y/width/height are in the rotated image's pixel
+ * space, so the numeric fields match what the user sees in the preview.
+ */
+export async function cropImageBlob(blob, {
+  x,
+  y,
+  width,
+  height,
+  rotation = 0,
+  format = 'jpeg',
+  quality = 0.95,
+  allowWebp = false,
+} = {}) {
+  const mime = mimeForFormat(format);
+  if (format === 'webp' && !supportsWebpEncoding()) {
+    throw new ImageToolError('webp-unsupported');
+  }
+  const decoded = await decodeImageBlob(blob, {
+    allowWebp: allowWebp || format === 'webp',
+  });
+  try {
+    const oriented = orientedSize(decoded.widthPx, decoded.heightPx, rotation);
+    const crop = clampCropRect({ x, y, width, height }, oriented.widthPx, oriented.heightPx);
+    if (!crop.width || !crop.height) throw new ImageToolError('crop');
+    const canvas = document.createElement('canvas');
+    canvas.width = crop.width;
+    canvas.height = crop.height;
+    const keepsAlpha = format === 'png' || format === 'webp';
+    const context = canvas.getContext('2d', { alpha: keepsAlpha });
+    if (!context) throw new ImageToolError('canvas');
+    if (!keepsAlpha) {
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, crop.width, crop.height);
+    }
+    context.translate(-crop.x, -crop.y);
+    context.translate(oriented.widthPx / 2, oriented.heightPx / 2);
+    context.rotate((rotation * Math.PI) / 180);
+    context.drawImage(
+      decoded.source,
+      -decoded.widthPx / 2,
+      -decoded.heightPx / 2,
+      decoded.widthPx,
+      decoded.heightPx,
+    );
+    const outBlob = await canvasToBlob(canvas, mime, quality);
+    const bytes = await blobToBytes(outBlob);
+    const actualType = typeFromBytes(bytes) || outBlob.type || mime;
+    if (actualType !== mime) throw new ImageToolError('encoder-mismatch');
+    const finalBlob = outBlob.type === actualType
+      ? outBlob
+      : new Blob([outBlob], { type: actualType });
+    return {
+      blob: finalBlob,
+      bytes,
+      widthPx: crop.width,
+      heightPx: crop.height,
+      type: actualType,
+    };
+  } finally {
+    closeSource(decoded.source);
+  }
+}
+
 function typeFromBytes(bytes) {
   if (
     bytes.length >= 3 &&

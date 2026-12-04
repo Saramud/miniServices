@@ -2139,6 +2139,168 @@ body[data-compression-results="false"] .result-panel { display: none; }
 }
 
 /* ---------------------------------------------------------- PDF tools */
+.scenario-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  margin: 0 0 16px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent-pale);
+}
+
+.scenario-bar__meta {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.scenario-bar__meta strong {
+  font-size: 14px;
+}
+
+.scenario-bar__meta span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.scenario-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.scenario-bar__actions .button {
+  min-height: 40px;
+}
+
+.scenario-bar__status {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.scenario-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.scenario-step {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.scenario-step[data-status="current"] {
+  border-color: var(--accent);
+  background: var(--accent-pale);
+}
+
+.scenario-step[data-status="done"] {
+  border-color: var(--line-strong);
+  background: var(--surface-secondary);
+}
+
+.scenario-step[data-status="skipped"] {
+  opacity: 0.72;
+}
+
+.scenario-step__num {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.scenario-step__text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.scenario-step__text strong {
+  font-size: 13.5px;
+}
+
+.scenario-step__text span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.crop-stage {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  margin-bottom: 10px;
+}
+
+.crop-stage > canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  touch-action: none;
+}
+
+.crop-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.crop-box {
+  position: absolute;
+  min-width: 2px;
+  min-height: 2px;
+  border: 2px solid var(--accent);
+  background: rgba(36, 81, 204, 0.12);
+  cursor: move;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.crop-handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.crop-handle[data-handle="nw"] { left: -8px; top: -8px; cursor: nwse-resize; }
+.crop-handle[data-handle="ne"] { right: -8px; top: -8px; cursor: nesw-resize; }
+.crop-handle[data-handle="sw"] { left: -8px; bottom: -8px; cursor: nesw-resize; }
+.crop-handle[data-handle="se"] { right: -8px; bottom: -8px; cursor: nwse-resize; }
+
+.crop-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
 .sign-pad {
   display: block;
   width: 100%;

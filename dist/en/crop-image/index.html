@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Crop a photo in pixels — miniServices</title>
+    <meta name="description" content="Crop JPG, PNG or WebP precisely in pixels, choose an aspect ratio, rotate and download. Files stay on your device.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="miniServices">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="Crop a photo in pixels — miniServices">
+    <meta property="og:description" content="Crop JPG, PNG or WebP precisely in pixels, choose an aspect ratio, rotate and download. Files stay on your device.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Crop a photo in pixels — miniServices">
+    <meta name="twitter:description" content="Crop JPG, PNG or WebP precisely in pixels, choose an aspect ratio, rotate and download. Files stay on your device.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../pechat-na-a4/style.css">
+    <link rel="stylesheet" href="../../tools.css">
+    <link rel="stylesheet" href="../../refresh.css">
+  </head>
+  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header"><div class="container site-header__inner"><div class="header-identity"><a class="brand" href="../../en/" aria-label="miniServices — tools catalogue"><span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/><rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2451cc" stroke="currentColor" stroke-width="1.5"/><path d="M11 11h6M11 14h6M11 17h4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/></svg></span><span class="brand__name">mini<span>Services</span></span></a></div><nav class="site-nav" aria-label="Main navigation"><a class="key key--icon" href="../../en/" data-tip="Tools catalogue" aria-label="Tools catalogue"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg></a></nav><a class="lang-switch" aria-label="RU — на русском" href="../../obrezat-foto/" hreflang="ru" lang="ru" data-set-lang="ru"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-globe"></use></svg><span>RU</span></a></div></header>
+
+    <main id="main" tabindex="-1" class="container tool-main">
+      <section class="tool-hero" aria-labelledby="tool-title"><div><h1 id="tool-title">Crop a photo</h1><p class="tool-hero__lead">Drag a crop on the preview or enter exact pixels. Rotation is applied before the crop.</p></div></section>
+      <div class="tool-layout">
+        <section class="panel controls" id="controls" aria-labelledby="controls-title">
+          <div class="panel__head"><h2 id="controls-title">Photo and crop</h2></div>
+          <div class="controls__section">
+            <div class="section-head"><h3>Photo</h3></div>
+            <div class="file-pick">
+              <label class="dropzone" id="dropzone" for="fileInput">
+                <input class="sr-only" id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-labelledby="dropTitle" aria-describedby="fileHelp">
+                <span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg></span>
+                <span class="dropzone__title" id="dropTitle" data-ready-label="Replace photo">Choose or drop a photo</span>
+                <span class="dropzone__sub">One photo at a time</span>
+              </label>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>One JPG, PNG or WebP up to 25 MiB and 40 MP.</span><span class="file-privacy">Files stay on your device.</span></span>
+              <details class="device-size"><summary><span>Service limit per file</span><strong>up to 25 MiB</strong><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg></summary><p>The size that can be processed depends on free memory and image content.</p></details>
+            </div>
+            <div class="inline-actions"><button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Clear" aria-label="Clear"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg></button></div>
+            <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
+            <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+          </div>
+          <div class="controls__section" data-file-ready>
+            <div class="section-head"><h3>Crop settings</h3></div>
+            <div class="pdf-toolbar">
+              <div class="inline-actions">
+                <button class="button button--ghost button--small" id="rotateLeft" type="button">Rotate left</button>
+                <button class="button button--ghost button--small" id="rotateRight" type="button">Rotate right</button>
+                <button class="button button--ghost button--small" id="resetBtn" type="button">Reset</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="aspect">Aspect ratio</label>
+              <select id="aspect">
+                <option value="free">Free</option>
+                <option value="1">1 : 1</option>
+                <option value="1.3333333">4 : 3</option>
+                <option value="1.5">3 : 2</option>
+                <option value="1.7777778">16 : 9</option>
+                <option value="0.75">3 : 4</option>
+                <option value="0.6666667">2 : 3</option>
+                <option value="0.5625">9 : 16</option>
+              </select>
+            </div>
+            <div class="crop-fields">
+              <div class="field"><label for="cropX">X, px</label><input id="cropX" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="0"></div>
+              <div class="field"><label for="cropY">Y, px</label><input id="cropY" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="0"></div>
+              <div class="field"><label for="cropW">Width, px</label><input id="cropW" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+              <div class="field"><label for="cropH">Height, px</label><input id="cropH" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+            </div>
+            <p class="field-error" id="cropError" hidden></p>
+            <p class="help" id="cropHelp">The crop is measured after rotation. Drag on the preview or edit the numbers.</p>
+            <div class="tool-actions"><button class="button button--primary" id="cropBtn" type="button" disabled>Crop photo</button></div>
+            <p class="status" id="processStatus" role="status" aria-live="polite"></p>
+            <p class="error-text" id="processError" role="alert" hidden></p>
+          </div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="result-title">
+          <div class="panel__head"><h2 id="result-title" tabindex="-1">Preview</h2><span class="page-badge" id="resultBadge">Local</span></div>
+          <div class="result-panel__body">
+            <div id="cropStage" class="crop-stage">
+              <canvas id="cropCanvas"></canvas>
+              <div id="cropOverlay" class="crop-overlay">
+                <div id="cropBox" class="crop-box" tabindex="0" role="group" aria-label="Crop area">
+                  <span class="crop-handle" data-handle="nw"></span><span class="crop-handle" data-handle="ne"></span><span class="crop-handle" data-handle="sw"></span><span class="crop-handle" data-handle="se"></span>
+                </div>
+              </div>
+            </div>
+            <p class="status status--file" id="sourceInfo" role="status"></p>
+            <div id="resultEmpty" class="result-empty"><strong>The result will appear here</strong><p>The exact output size will be shown before download.</p></div>
+            <div id="resultBody" class="pdf-result" hidden>
+              <div class="pdf-result__facts"><strong id="resultName"></strong><span id="resultMeta"></span></div>
+              <div class="download-stack">
+                <button class="button button--primary download-button" id="downloadBtn" type="button">Download photo</button>
+                <a id="continueResize" class="button button--ghost" href="../resize-image/" hidden>Resize image</a>
+                <a id="continueConvert" class="button button--ghost" href="../image-converter/" hidden>Convert format</a>
+                <a id="continueCompress" class="button button--ghost" href="../batch-image-compressor/" hidden>Compress to a size limit</a>
+                <a id="continuePdf" class="button button--ghost" href="../photos-to-pdf/" hidden>Make a PDF</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <details class="guide" id="guide">
+        <summary><span class="guide__summary-title"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-help"></use></svg>Help: cropping</span><span class="guide__summary-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg></span></summary>
+        <div class="guide__body">
+          <div class="guide__head"><div><p class="eyebrow">How it works</p><h2 id="guide-title">Exact pixels</h2></div><p>The preview and the numbers use the rotated image.</p></div>
+          <div class="guide__callout"><span class="guide__callout-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5v5.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><p><strong>Important:</strong> JPEG is re-encoded when the crop or rotation changes, so quality may change slightly. PNG and WebP keep transparency. The original file is not modified.</p></div>
+          <div class="guide__grid">
+            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">01</span><h3>Add a photo</h3><p>JPG, PNG or WebP up to 25 MiB and 40 MP. The file is checked by signature and decoded.</p></article>
+            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">02</span><h3>Choose the area</h3><p>Drag a rectangle, move it, resize from a corner or type exact X/Y/width/height. An aspect ratio can be free or fixed.</p></article>
+            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">03</span><h3>Download</h3><p>The result keeps the source format. Continue to resize, convert, compress or make a PDF without a download.</p></article>
+          </div>
+        </div>
+      </details>
+    </main>
+
+    <footer class="site-footer"><div class="container site-footer__inner"><div class="footer-info"><span>© 2026 miniServices</span><a href="../about/">About and privacy</a></div><nav class="footer-tools" aria-label="Other tools">
+          <a href="../../en/resize-image/" data-tip="Resize" aria-label="Resize"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-resize"></use></svg><span class="footer-tool-name">Resize</span></a>
+          <a href="../../en/image-converter/" data-tip="Convert" aria-label="Convert"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-convert-image"></use></svg><span class="footer-tool-name">Convert</span></a>
+          <a href="../../en/batch-image-compressor/" data-tip="Compress" aria-label="Compress"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-compress"></use></svg><span class="footer-tool-name">Compress</span></a>
+          <a href="../../en/remove-exif/" data-tip="Metadata" aria-label="Metadata"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-clean-metadata"></use></svg><span class="footer-tool-name">Metadata</span></a>
+          <a href="../../en/photos-to-pdf/" data-tip="Photos to PDF" aria-label="Photos to PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg><span class="footer-tool-name">Photos to PDF</span></a>
+          <a href="../../en/merge-pdf/" data-tip="Merge PDF" aria-label="Merge PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-merge-pdf"></use></svg><span class="footer-tool-name">Merge PDF</span></a>
+        </nav></div></footer>
+
+    <script type="module" src="../../obrezat-foto/app.js"></script>
+    <script type="module" src="../../shared/nav.js"></script>
+  </body>
+</html>
