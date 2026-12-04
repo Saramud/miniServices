@@ -432,7 +432,7 @@ scripts/vendor-video.js            копирование pinned FFmpeg.wasm в 
 scripts/vendor-stt.js              модель и ONNX/Transformers runtime в dist
 third_party/ffmpeg/                лицензии для vendor-video
 third_party/whisper/               лицензии OpenAI Whisper и ONNX Runtime
-tests/                             node:test: 163 теста, включая исходные
+tests/                             node:test: 164 теста, включая исходные
 ```
 
 Английские страницы используют те же модули, что и русские. Язык интерфейса
