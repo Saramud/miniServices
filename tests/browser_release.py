@@ -1,4 +1,4 @@
-"""Exercise the staged Pages project site in an installed Chrome browser."""
+﻿"""Exercise the staged Pages project site in an installed Chrome browser."""
 from contextlib import ExitStack
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -59,12 +59,19 @@ def check_release(root):
 
         # Local task search and category filter, without a reload.
         page.locator("#catalogSearch").fill("склеить")
-        assert page.locator(".catalog-card:visible").count() == 1
+        page.wait_for_function(
+            "document.querySelectorAll('.catalog-card:not([hidden])').length === 1"
+        )
         assert page.locator('a.catalog-card[href="./obedinit-pdf/"]').is_visible()
         page.locator("#catalogSearchClear").click()
         page.locator('.catalog-filters [data-category="pdf"]').click()
-        assert page.locator(".catalog-card:visible").count() == 7
+        page.wait_for_function(
+            "document.querySelectorAll('.catalog-card:not([hidden])').length === 7"
+        )
         page.locator('.catalog-filters [data-category="all"]').click()
+        page.wait_for_function(
+            "document.querySelectorAll('.catalog-card:not([hidden])').length === 16"
+        )
         assert page.locator(".scenario-card").count() == 3
         assert page.locator("#catalogScenarios").is_visible()
 
@@ -211,6 +218,40 @@ def check_release(root):
         cleaned = Path(result.value.path()).read_bytes()
         assert cleaned.startswith(b"\x89PNG\r\n\x1a\n")
         assert b"GPS" not in cleaned and b"Author" not in cleaned
+
+        # A ready result must survive more than eight client-side visits.
+        page.goto(origin + "/miniServices/en/batch-image-compressor/")
+        page.locator("#exampleBtn").click()
+        page.locator("#compressBtn:enabled").wait_for()
+        page.locator("#compressBtn").click()
+        page.wait_for_function("document.body.dataset.toolState === 'success'")
+        page.locator('.site-nav a.key').click()
+        page.wait_for_url("**/miniServices/en/")
+        page.evaluate("""async () => {
+          const jobs = await import('../shared/jobs.js');
+          jobs.startJob({tool: 'video-convert', route: '/miniServices/en/video-converter/'});
+        }""")
+        for href in [
+            "./print-image-on-multiple-pages/", "./photos-to-pdf/", "./image-converter/",
+            "./resize-image/", "./crop-image/", "./merge-pdf/", "./split-pdf/",
+            "./organize-pdf/", "./video-converter/",
+        ]:
+            page.locator(f'a.catalog-card[href="{href}"]').click()
+            slug = href.removeprefix("./").removesuffix("/")
+            page.wait_for_url(f"**/miniServices/en/{slug}/")
+            page.locator('.site-nav a.key').click()
+            page.wait_for_url("**/miniServices/en/")
+        page.locator('a.catalog-card[href="./batch-image-compressor/"]').click()
+        page.wait_for_url("**/miniServices/en/batch-image-compressor/")
+        page.locator("#zipBtn").wait_for(state="visible")
+        with page.expect_download() as result:
+            page.locator("#zipBtn").click()
+        with ZipFile(result.value.path()) as archive:
+            assert len(archive.namelist()) == 3
+        page.evaluate("""async () => {
+          const jobs = await import('/miniServices/shared/jobs.js');
+          jobs.clearJob();
+        }""")
 
         # Guided photo scenario: complete crop, test back cancel/confirm,
         # skip optional steps and finish with the current compression result.

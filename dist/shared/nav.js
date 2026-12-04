@@ -53,6 +53,7 @@ function evictViews() {
       scripts: view.scripts,
       toolState: view.body?.dataset?.toolState || '',
       activeJobRoute: job?.status === 'running' ? job.route : '',
+      cachePolicy: view.body?.dataset?.cachePolicy || '',
     })) continue;
     views.delete(key);
   }
