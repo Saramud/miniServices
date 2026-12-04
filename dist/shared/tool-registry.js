@@ -38,6 +38,14 @@ export const TOOL_REGISTRY = Object.freeze([
     icon: 'catalog-icon-convert-image',
   }),
   Object.freeze({
+    id: 'crop-image',
+    ru: '/obrezat-foto/',
+    en: '/en/crop-image/',
+    accepts: Object.freeze(['image']),
+    produces: Object.freeze(['image']),
+    icon: 'catalog-icon-crop',
+  }),
+  Object.freeze({
     id: 'resize-image',
     ru: '/izmenit-razmer-foto/',
     en: '/en/resize-image/',

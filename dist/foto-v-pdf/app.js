@@ -39,6 +39,7 @@ import {
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindAdvancedSettings, bindFilePicker, photoQueueRow, revealSettingError, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
+import { bindScenarioBar } from '../shared/scenario-bar.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -182,6 +183,7 @@ function init() {
   bindOutputAction(el.continueMerge, getPdfOutputs, showPdfError);
   bindOutputAction(el.continueSplit, getPdfOutputs, showPdfError);
   bindOutputAction(el.continueOrganize, getPdfOutputs, showPdfError);
+  bindScenarioBar(pageBody, { toolId: 'photos-to-pdf', getOutputs: getPdfOutputs });
   restoreInterruptedJob().finally(() => registerDestination(pageBody, {
     hasInputs: () => state.items.length > 0,
     busy: () => Boolean(state.busy || state.reserved),

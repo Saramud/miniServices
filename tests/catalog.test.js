@@ -58,6 +58,7 @@ test('both catalogs contain one card per tool with category and search tags', ()
     'szhat-foto': 'image',
     'konverter-izobrazheniy': 'image',
     'izmenit-razmer-foto': 'image',
+    'obrezat-foto': 'image',
     'udalit-exif': 'image',
     'pdf-v-jpg': 'pdf',
     'szhat-pdf': 'pdf',
@@ -75,6 +76,7 @@ test('both catalogs contain one card per tool with category and search tags', ()
     'batch-image-compressor': 'image',
     'image-converter': 'image',
     'resize-image': 'image',
+    'crop-image': 'image',
     'remove-exif': 'image',
     'pdf-to-jpg': 'pdf',
     'compress-pdf': 'pdf',
@@ -94,7 +96,9 @@ test('both catalogs contain one card per tool with category and search tags', ()
     assert.match(html, /id="catalogSearch"/, file);
     assert.match(html, /shared\/catalog\.js/, file);
     assert.match(html, /id="catalogScenarios"/, file);
-    assert.equal((html.match(/class="scenario-card"/g) || []).length, 4, file);
+    assert.ok(html.includes(file.includes('/en/') ? './prepare-photos/' : './podgotovit-fotografii/'), file);
+    assert.ok(html.includes(file.includes('/en/') ? './prepare-documents/' : './podgotovit-dokumenty/'), file);
+    assert.equal((html.match(/class="scenario-card"/g) || []).length, 3, file);
     for (const [slug, category] of Object.entries(expected)) {
       const block = html.match(new RegExp(`<a class="catalog-card"[^>]*href="\\${prefix}${slug}/"[^>]*>`))?.[0];
       assert.ok(block, `${file}: ${slug}`);

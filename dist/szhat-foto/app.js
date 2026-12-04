@@ -22,7 +22,8 @@ import {
 import { buildBlobZip } from '../shared/zip.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindAdvancedSettings, bindFilePicker, photoQueueRow, revealSettingError, setToolState } from '../shared/tool-ui.js';
-import { bindOutputAction } from '../shared/handoff.js';
+import { bindOutputAction, registerDestination } from '../shared/handoff.js';
+import { bindScenarioBar } from '../shared/scenario-bar.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -102,6 +103,13 @@ function init() {
   bindOutputAction($('continuePdf'), getOutputs, showProcessError);
   bindOutputAction($('continueResize'), getOutputs, showProcessError);
   bindOutputAction($('continueConvert'), getOutputs, showProcessError);
+  registerDestination(pageBody, {
+    hasInputs: () => state.items.length > 0,
+    busy: () => Boolean(state.busy || state.reserved || state.zipRun),
+    report: (text) => setFileStatus(text, 'is-error'),
+    acceptInputs: (files, { mode }) => addFiles(files, { replace: mode === 'replace' }),
+  });
+  bindScenarioBar(pageBody, { toolId: 'compress', getOutputs });
   initLanguage();
   bindAdvancedSettings(pageBody);
   el.exampleBtn.addEventListener('click', loadExample);
@@ -200,9 +208,9 @@ function imageErrorText(error) {
   );
 }
 
-async function addFiles(files) {
+async function addFiles(files, { replace = false } = {}) {
   const generation = state.generation;
-  const room = MAX_FILES - state.items.length - state.reserved;
+  const room = MAX_FILES - (replace ? 0 : state.items.length) - state.reserved;
   if (room <= 0) {
     state.errors = [
       t(
@@ -285,6 +293,7 @@ async function addFiles(files) {
       item.id = state.nextId;
       state.nextId += 1;
     }
+    if (replace && added.length) state.items = [];
     state.items.push(...added);
 
     for (const file of files.slice(completed)) {

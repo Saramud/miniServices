@@ -2,6 +2,7 @@ import { initLanguage } from '../shared/lang.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
+import { bindScenarioBar } from '../shared/scenario-bar.js';
 import {
   MAX_PDF_BYTES,
   MAX_PDF_PAGES,
@@ -141,6 +142,7 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files) => addFile(files, { replace: true }),
   });
+  bindScenarioBar(pageBody, { toolId: 'sign-pdf', getOutputs });
   initLanguage();
   render();
 }
