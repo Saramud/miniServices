@@ -10,6 +10,7 @@
     "vendor:video": "node scripts/vendor-video.js",
     "vendor:stt": "node scripts/vendor-stt.js",
     "vendor:pdf": "node scripts/vendor-pdf.js",
+    "lighthouse:config": "node scripts/lighthouse-config.js",
     "release:stage": "node scripts/stage-release.js"
   },
   "devDependencies": {

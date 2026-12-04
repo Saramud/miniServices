@@ -15,6 +15,7 @@
 
 import { initJobBadge, clearFinishedJob, getJob, clearJob } from './jobs.js';
 import { cancelTransfer, stageTransfer, receiveTransfer } from './handoff.js';
+import { MAX_CACHED_VIEWS, canEvictView } from './nav-cache.js';
 
 const NAV_PATH = new URL('./nav.js', import.meta.url).pathname;
 const STYLESHEET = 'link[rel="stylesheet"]';
@@ -39,6 +40,22 @@ navigationStatus.append(navigationMessage);
 function pageKey(href) {
   const url = new URL(href, location.href);
   return `${url.pathname}${url.search}`;
+}
+
+function evictViews() {
+  if (views.size <= MAX_CACHED_VIEWS) return;
+  const job = getJob();
+  for (const [key, view] of views) {
+    if (views.size <= MAX_CACHED_VIEWS) break;
+    if (!canEvictView({
+      key,
+      currentKey,
+      scripts: view.scripts,
+      toolState: view.body?.dataset?.toolState || '',
+      activeJobRoute: job?.status === 'running' ? job.route : '',
+    })) continue;
+    views.delete(key);
+  }
 }
 
 function captureView() {
@@ -326,6 +343,11 @@ export async function navigate(url, { push = true, outputs, sourceTool = '' } = 
 
   applyView(view, styles);
   currentKey = targetKey;
+  const cached = views.get(targetKey);
+  if (cached) {
+    views.delete(targetKey);
+    views.set(targetKey, cached);
+  }
   if (outputs) stageTransfer(url, outputs, { sourceTool });
   document.querySelector('.site-header__inner')?.append(navigationStatus);
   runScripts(scripts, url.href, targetKey, view);
@@ -341,6 +363,7 @@ export async function navigate(url, { push = true, outputs, sourceTool = '' } = 
   // A finished job is cleared once its own tool page is on screen; the result
   // itself lives in that page and is ready to download.
   clearFinishedJob();
+  evictViews();
 
   document.dispatchEvent(
     new CustomEvent('miniservices:navigated', {

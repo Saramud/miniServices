@@ -3,16 +3,16 @@ import { makeIcon } from '../shared/icons.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
+import { bindScenarioBar } from '../shared/scenario-bar.js';
 import {
   MAX_PDF_BYTES,
   MAX_PDF_PAGES,
   PdfToolError,
   inspectPdf,
-  organizePdf,
   pdfDownloadName,
   sanitizePdfBase,
 } from '../shared/pdf-tools.js';
-import { runPdfOperation } from '../shared/pdf-worker.js';
+import { runPdfOperation, runPdfWorkerTask } from '../shared/pdf-worker.js';
 import {
   createCanvas,
   downloadPdfBytes,
@@ -113,6 +113,7 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files) => addFiles(files, { replace: true }),
   });
+  bindScenarioBar(pageBody, { toolId: 'organize-pdf', getOutputs });
   initLanguage();
   render();
 }
@@ -465,7 +466,10 @@ async function exportPlan(plan, { extract = false } = {}) {
   try {
     const bytes = new Uint8Array(await state.file.arrayBuffer());
     const result = await runPdfOperation(extract ? 'extract' : 'organize', () =>
-      organizePdf(bytes, plan.map(({ sourceIndex, rotation }) => ({ sourceIndex, rotation }))));
+      runPdfWorkerTask('organize', {
+        bytes,
+        plan: plan.map(({ sourceIndex, rotation }) => ({ sourceIndex, rotation })),
+      }));
     const info = await inspectPdf(result.bytes);
     if (info.pageCount !== result.pageCount) throw new PdfToolError('broken');
     const base = sanitizePdfBase(state.file.name, 'document');

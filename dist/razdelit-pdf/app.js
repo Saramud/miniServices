@@ -9,11 +9,10 @@ import {
   inspectPdf,
   pdfDownloadName,
   sanitizePdfBase,
-  splitPdf,
   parseRanges,
   uniquePageNumbers,
 } from '../shared/pdf-tools.js';
-import { runPdfOperation } from '../shared/pdf-worker.js';
+import { runPdfOperation, runPdfWorkerTask } from '../shared/pdf-worker.js';
 import {
   createCanvas,
   downloadBlob,
@@ -369,10 +368,9 @@ async function startSplit() {
   render();
   try {
     const bytes = new Uint8Array(await state.file.arrayBuffer());
-    const result = await runPdfOperation('split', () => splitPdf(bytes, {
-      mode: selectedMode,
-      ranges,
-      pages,
+    const result = await runPdfOperation('split', () => runPdfWorkerTask('split', {
+      bytes,
+      options: { mode: selectedMode, ranges, pages },
     }));
     const base = sanitizePdfBase(state.file.name, 'document');
     const rangeCounts = new Map((rangePlan || []).map((range) => [

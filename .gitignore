@@ -8,6 +8,8 @@ dist/konvertirovat-video/vendor/
 dist/video-v-srt/vendor/
 dist/shared/vendor/pdf/
 
+.lighthouserc.generated.json
+
 *.log
 .DS_Store
 Thumbs.db

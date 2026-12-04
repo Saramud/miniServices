@@ -2,6 +2,7 @@ import { initLanguage } from '../shared/lang.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
+import { bindScenarioBar } from '../shared/scenario-bar.js';
 import {
   MAX_PDF_BYTES,
   MAX_PDF_PAGES,
@@ -9,11 +10,10 @@ import {
   inspectPdf,
   pdfDownloadName,
 } from '../shared/pdf-tools.js';
-import { runPdfOperation } from '../shared/pdf-worker.js';
+import { runPdfOperation, runPdfWorkerTask } from '../shared/pdf-worker.js';
 import {
   compressScannedToTarget,
   rasterCompress,
-  structuralCompress,
 } from '../shared/pdf-compress.js';
 import { formatPdfBytes, pdfErrorMessage, setStatus } from '../shared/pdf-ui.js';
 import { triggerDownload } from '../shared/image-tools.js';
@@ -101,6 +101,7 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files) => addFile(files, { replace: true }),
   });
+  bindScenarioBar(pageBody, { toolId: 'compress-pdf', getOutputs });
   initLanguage();
   render();
 }
@@ -276,7 +277,8 @@ async function startCompress() {
         output.reached = true;
       }
     } else {
-      output = await runPdfOperation('compress-structure', () => structuralCompress(bytes));
+      output = await runPdfOperation('compress-structure', () =>
+        runPdfWorkerTask('structure', { bytes }));
       output.reached = !target || output.bytes.length <= target;
     }
     const check = await inspectPdf(output.bytes);

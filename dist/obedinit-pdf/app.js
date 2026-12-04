@@ -3,16 +3,16 @@ import { makeIcon } from '../shared/icons.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
+import { bindScenarioBar } from '../shared/scenario-bar.js';
 import {
   MAX_PDF_BYTES,
   MAX_PDF_FILES,
   MAX_PDF_PAGES,
   PdfToolError,
   inspectPdf,
-  mergePdfs,
   pdfDownloadName,
 } from '../shared/pdf-tools.js';
-import { runPdfOperation } from '../shared/pdf-worker.js';
+import { runPdfOperation, runPdfWorkerTask } from '../shared/pdf-worker.js';
 import {
   downloadPdfBytes,
   formatPdfBytes,
@@ -82,6 +82,7 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files, { mode }) => addFiles(files, { replace: mode === 'replace' }),
   });
+  bindScenarioBar(pageBody, { toolId: 'merge-pdf', getOutputs });
   initLanguage();
   render();
 }
@@ -324,7 +325,7 @@ async function startMerge() {
         name: item.name,
         size: item.file.size,
       })));
-      return mergePdfs(entries, {
+      return runPdfWorkerTask('merge', { entries }, {
         onProgress: ({ item, items, pages }) => setStatus(
           el.processStatus,
           t(`Файл ${item} из ${items}, страниц: ${pages}`, `File ${item} of ${items}, pages: ${pages}`),

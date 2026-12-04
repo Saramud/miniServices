@@ -57,5 +57,6 @@ jobs:
 
       - name: Check mobile SEO, accessibility and loading performance
         run: |
-          npm exec --yes --package=@lhci/cli@0.16.1 -- lhci collect
-          npm exec --yes --package=@lhci/cli@0.16.1 -- lhci assert
+          node scripts/lighthouse-config.js
+          npm exec --yes --package=@lhci/cli@0.16.1 -- lhci collect --config .lighthouserc.generated.json
+          npm exec --yes --package=@lhci/cli@0.16.1 -- lhci assert --config .lighthouserc.generated.json
