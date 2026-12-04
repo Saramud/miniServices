@@ -816,11 +816,7 @@ body[data-has-file="true"] .dropzone__hint {
   display: none;
 }
 
-body:not([data-has-file="true"]) .inline-actions #clearAll {
-  display: none;
-}
-
-body:not([data-has-file="true"]) .inline-actions:not(:has(#exampleBtn)) {
+body:not([data-has-file="true"]) .inline-actions {
   display: none;
 }
 
@@ -873,15 +869,6 @@ body:not([data-has-file="true"]) [data-file-ready],
   align-items: center;
   min-height: 32px;
   color: var(--accent-strong);
-}
-
-#exampleBtn.button {
-  background: transparent;
-  box-shadow: none;
-  border-color: transparent;
-  color: var(--accent-strong);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 body[data-compression-results="false"] .download-jump,
@@ -2311,6 +2298,40 @@ body[data-compression-results="false"] .result-panel { display: none; }
   background: #fff;
   touch-action: none;
   cursor: crosshair;
+}
+
+.sign-colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.sign-colors__label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sign-color {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--swatch, #111111);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+}
+
+.sign-color[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.sign-color:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .sign-preview {

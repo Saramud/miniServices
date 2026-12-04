@@ -35,6 +35,40 @@ export function placementPdfRect({ xRatio, yRatio, widthRatio }, viewport, aspec
   };
 }
 
+/**
+ * Converts a pixel from a light-background scan into an ink alpha value.
+ * Dark ink stays opaque, near-white paper becomes transparent, and the
+ * in-between values keep anti-aliased edges smooth after re-colouring.
+ */
+export function inkAlpha(red, green, blue, alpha = 255) {
+  const luma = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  const ink = Math.min(1, Math.max(0, (245 - luma) / 165));
+  return Math.round(alpha * ink);
+}
+
+/**
+ * Bounding box of RGBA pixels whose alpha exceeds the threshold.
+ * Returns null when the image contains no visible pixels.
+ */
+export function alphaBounds(pixels, width, height, threshold = 8) {
+  let left = width;
+  let top = height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < height; y += 1) {
+    const row = y * width;
+    for (let x = 0; x < width; x += 1) {
+      if (pixels[(row + x) * 4 + 3] <= threshold) continue;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      if (y > bottom) bottom = y;
+    }
+  }
+  if (right < left || bottom < top) return null;
+  return { left, top, width: right - left + 1, height: bottom - top + 1 };
+}
+
 export function signedPdfName(base) {
   const name = String(base || 'document').split(/[\\/]/).pop() || 'document';
   const safe = name

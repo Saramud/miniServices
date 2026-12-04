@@ -11,7 +11,13 @@ import {
 } from '../shared/pdf-tools.js';
 import { runPdfOperation } from '../shared/pdf-worker.js';
 import { openPdfPreview } from '../shared/pdf-preview.js';
-import { dataUrlToBytes, placementPdfRect, signedPdfName } from '../shared/sign-pdf.js';
+import {
+  alphaBounds,
+  dataUrlToBytes,
+  inkAlpha,
+  placementPdfRect,
+  signedPdfName,
+} from '../shared/sign-pdf.js';
 import { pdfErrorMessage, setStatus } from '../shared/pdf-ui.js';
 import { PDFDocument } from '../shared/vendor/pdf/pdf-lib.esm.min.js';
 import { triggerDownload } from '../shared/image-tools.js';
@@ -22,6 +28,9 @@ const IS_EN = String(document.documentElement.lang || 'ru').toLowerCase().starts
 const t = (ru, en) => (IS_EN ? en : ru);
 const $ = (id) => document.getElementById(id);
 
+const SIGNATURE_MAX_SIDE = 1200;
+const SIGNATURE_CROP_PADDING = 4;
+
 const el = {
   fileInput: $('fileInput'),
   dropzone: $('dropzone'),
@@ -29,6 +38,7 @@ const el = {
   fileStatus: $('fileStatus'),
   fileErrors: $('fileErrors'),
   signPad: $('signPad'),
+  signColors: $('signColors'),
   signClear: $('signClear'),
   signFileInput: $('signFileInput'),
   scaleRange: $('scaleRange'),
@@ -63,6 +73,10 @@ const state = {
   placements: [],
   nextPlacement: 1,
   signatureDataUrl: '',
+  signatureAspect: 600 / 240,
+  signatureMask: null,
+  strokes: [],
+  inkColor: '#111111',
   selectedId: null,
   drag: null,
   view: null,
@@ -84,14 +98,13 @@ init();
 
 function init() {
   initSignaturePad();
+  initColorPalette();
   el.clearAll.addEventListener('click', () => {
     clearAll();
     el.fileInput.focus();
   });
   el.signClear.addEventListener('click', () => {
-    const ctx = el.signPad.getContext('2d');
-    ctx.clearRect(0, 0, el.signPad.width, el.signPad.height);
-    state.signatureDataUrl = '';
+    clearSignature();
     state.placements = [];
     state.selectedId = null;
     updateOverlay();
@@ -150,12 +163,11 @@ function init() {
 function initSignaturePad() {
   const pad = el.signPad;
   const context = pad.getContext('2d');
-  context.fillStyle = 'rgba(0,0,0,0)';
   context.lineWidth = 3;
   context.lineCap = 'round';
   context.lineJoin = 'round';
-  context.strokeStyle = '#111111';
   let drawing = false;
+  let points = [];
 
   const point = (event) => {
     const rect = pad.getBoundingClientRect();
@@ -166,24 +178,27 @@ function initSignaturePad() {
   };
   pad.addEventListener('pointerdown', (event) => {
     if (event.button && event.button !== 0) return;
+    // A fresh stroke replaces an uploaded image with a drawn signature.
+    state.signatureMask = null;
     drawing = true;
     pad.setPointerCapture(event.pointerId);
-    const p = point(event);
-    context.beginPath();
-    context.moveTo(p.x, p.y);
+    points = [point(event)];
+    renderPad(points);
     event.preventDefault();
   });
   pad.addEventListener('pointermove', (event) => {
     if (!drawing) return;
-    const p = point(event);
-    context.lineTo(p.x, p.y);
-    context.stroke();
+    points.push(point(event));
+    renderPad(points);
     event.preventDefault();
   });
   const finish = () => {
     if (!drawing) return;
     drawing = false;
-    state.signatureDataUrl = pad.toDataURL('image/png');
+    if (points.length) state.strokes.push(points);
+    points = [];
+    renderPad();
+    updateSignatureSnapshot();
     updateOverlay();
     render();
   };
@@ -191,18 +206,158 @@ function initSignaturePad() {
   pad.addEventListener('pointercancel', finish);
 }
 
+function initColorPalette() {
+  if (!el.signColors) return;
+  const swatches = [...el.signColors.querySelectorAll('[data-color]')];
+  for (const swatch of swatches) {
+    swatch.addEventListener('click', () => {
+      state.inkColor = swatch.dataset.color;
+      for (const item of swatches) {
+        item.setAttribute('aria-pressed', String(item === swatch));
+      }
+      if (state.signatureMask || state.strokes.length) {
+        renderPad();
+        updateSignatureSnapshot();
+        updateOverlay();
+        render();
+      }
+    });
+  }
+}
+
+function drawStroke(context, points) {
+  if (!points.length) return;
+  context.strokeStyle = state.inkColor;
+  context.fillStyle = state.inkColor;
+  if (points.length === 1) {
+    context.beginPath();
+    context.arc(points[0].x, points[0].y, 1.5, 0, Math.PI * 2);
+    context.fill();
+    return;
+  }
+  context.beginPath();
+  context.moveTo(points[0].x, points[0].y);
+  for (let index = 1; index < points.length; index += 1) {
+    context.lineTo(points[index].x, points[index].y);
+  }
+  context.stroke();
+}
+
+/** Re-renders the pad from vectors or the uploaded mask in the current ink colour. */
+function renderPad(currentPoints = null) {
+  const pad = el.signPad;
+  const context = pad.getContext('2d');
+  context.clearRect(0, 0, pad.width, pad.height);
+  if (state.signatureMask) {
+    const mask = state.signatureMask;
+    const scale = Math.min(pad.width / mask.width, pad.height / mask.height);
+    const width = mask.width * scale;
+    const height = mask.height * scale;
+    context.drawImage(
+      tintedCanvas(mask, state.inkColor),
+      (pad.width - width) / 2,
+      (pad.height - height) / 2,
+      width,
+      height,
+    );
+    return;
+  }
+  for (const stroke of state.strokes) drawStroke(context, stroke);
+  if (currentPoints) drawStroke(context, currentPoints);
+}
+
+function tintedCanvas(source, color) {
+  const canvas = document.createElement('canvas');
+  canvas.width = source.width;
+  canvas.height = source.height;
+  const context = canvas.getContext('2d');
+  context.drawImage(source, 0, 0);
+  context.globalCompositeOperation = 'source-in';
+  context.fillStyle = color;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+/** Crops the painted pad to its visible bounds and stores a PNG for placement. */
+function updateSignatureSnapshot() {
+  const pad = el.signPad;
+  const context = pad.getContext('2d');
+  const image = context.getImageData(0, 0, pad.width, pad.height);
+  const bounds = alphaBounds(image.data, pad.width, pad.height);
+  if (!bounds) {
+    state.signatureDataUrl = '';
+    state.signatureAspect = pad.width / pad.height;
+    return;
+  }
+  const left = Math.max(0, bounds.left - SIGNATURE_CROP_PADDING);
+  const top = Math.max(0, bounds.top - SIGNATURE_CROP_PADDING);
+  const right = Math.min(pad.width, bounds.left + bounds.width + SIGNATURE_CROP_PADDING);
+  const bottom = Math.min(pad.height, bounds.top + bounds.height + SIGNATURE_CROP_PADDING);
+  const width = right - left;
+  const height = bottom - top;
+  const cropped = document.createElement('canvas');
+  cropped.width = width;
+  cropped.height = height;
+  const croppedContext = cropped.getContext('2d');
+  croppedContext.putImageData(image, -left, -top, left, top, width, height);
+  state.signatureDataUrl = cropped.toDataURL('image/png');
+  state.signatureAspect = width / height;
+}
+
+function clearSignature() {
+  state.strokes = [];
+  state.signatureMask = null;
+  state.signatureDataUrl = '';
+  state.signatureAspect = el.signPad.width / el.signPad.height;
+  renderPad();
+}
+
 async function loadSignatureFile(file) {
   try {
     const bitmap = await createImageBitmap(file);
-    const pad = el.signPad;
-    const context = pad.getContext('2d');
-    context.clearRect(0, 0, pad.width, pad.height);
-    const scale = Math.min(pad.width / bitmap.width, pad.height / bitmap.height);
-    const width = bitmap.width * scale;
-    const height = bitmap.height * scale;
-    context.drawImage(bitmap, (pad.width - width) / 2, (pad.height - height) / 2, width, height);
+    const scale = Math.min(1, SIGNATURE_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const source = document.createElement('canvas');
+    source.width = width;
+    source.height = height;
+    const sourceContext = source.getContext('2d', { willReadFrequently: true });
+    sourceContext.drawImage(bitmap, 0, 0, width, height);
     bitmap.close?.();
-    state.signatureDataUrl = pad.toDataURL('image/png');
+
+    const image = sourceContext.getImageData(0, 0, width, height);
+    for (let index = 0; index < image.data.length; index += 4) {
+      const alpha = inkAlpha(
+        image.data[index],
+        image.data[index + 1],
+        image.data[index + 2],
+        image.data[index + 3],
+      );
+      image.data[index] = 255;
+      image.data[index + 1] = 255;
+      image.data[index + 2] = 255;
+      image.data[index + 3] = alpha;
+    }
+    const bounds = alphaBounds(image.data, width, height);
+    if (!bounds) throw new Error('empty-signature');
+
+    const mask = document.createElement('canvas');
+    mask.width = bounds.width;
+    mask.height = bounds.height;
+    mask.getContext('2d').putImageData(
+      image,
+      -bounds.left,
+      -bounds.top,
+      bounds.left,
+      bounds.top,
+      bounds.width,
+      bounds.height,
+    );
+
+    state.signatureMask = mask;
+    state.strokes = [];
+    renderPad();
+    updateSignatureSnapshot();
     updateOverlay();
     render();
   } catch {
@@ -281,7 +436,7 @@ async function renderPage() {
 }
 
 function placementAspect() {
-  return el.signPad.width / el.signPad.height;
+  return state.signatureAspect || el.signPad.width / el.signPad.height;
 }
 
 function positionPlacement(node, placement) {
@@ -391,6 +546,9 @@ function render() {
   el.nextPage.disabled = !state.info || state.pageIndex >= state.info.pageCount - 1 || state.busy;
   el.signClear.disabled = state.busy;
   el.signFileInput.disabled = state.busy;
+  if (el.signColors) {
+    for (const swatch of el.signColors.querySelectorAll('[data-color]')) swatch.disabled = state.busy;
+  }
   el.scaleValue.textContent = `${el.scaleRange.value}%`;
   el.resultEmpty.hidden = Boolean(state.result);
   el.resultBody.hidden = !state.result;
@@ -484,7 +642,7 @@ function clearAll() {
   state.pageIndex = 0;
   state.placements = [];
   state.selectedId = null;
-  state.signatureDataUrl = '';
+  clearSignature();
   state.result = null;
   state.busy = false;
   state.view = null;
@@ -492,8 +650,6 @@ function clearAll() {
   el.pageCanvas.width = 0;
   el.pageCanvas.height = 0;
   el.overlay.replaceChildren();
-  const context = el.signPad.getContext('2d');
-  context.clearRect(0, 0, el.signPad.width, el.signPad.height);
   el.fileErrors.replaceChildren();
   el.fileErrors.hidden = true;
   setStatus(el.fileStatus, '');

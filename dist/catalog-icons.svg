@@ -171,6 +171,13 @@
     </g>
   </symbol>
 
+  <symbol id="icon-rotate-left" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 12a8 8 0 1 0 2.34-5.66"/>
+      <path d="M4 3.5v4.2h4.2"/>
+    </g>
+  </symbol>
+
   <symbol id="icon-arrow-up" viewBox="0 0 24 24">
     <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 19.5v-14"/>

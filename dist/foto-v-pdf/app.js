@@ -69,7 +69,6 @@ const $ = (id) => document.getElementById(id);
 const el = {
   fileInput: $('fileInput'),
   dropzone: $('dropzone'),
-  exampleBtn: $('exampleBtn'),
   clearAll: $('clearAll'),
   fileStatus: $('fileStatus'),
   fileErrors: $('fileErrors'),
@@ -123,7 +122,6 @@ const state = {
   buildToken: 0,
   buildTimer: 0,
   nextId: 1,
-  exampleLoaded: false,
   generation: 0,
   reserved: 0,
   dragId: null,
@@ -145,7 +143,6 @@ init();
 function init() {
   initLanguage();
   bindAdvancedSettings(pageBody);
-  el.exampleBtn.addEventListener('click', loadExample);
   el.clearAll.addEventListener('click', () => {
     clearAll();
     el.fileInput.focus();
@@ -235,7 +232,6 @@ async function restoreInterruptedJob() {
     state.nextId += 1;
   }
   state.items.push(...restored);
-  state.exampleLoaded = false;
   updateFileStatus();
   render();
   renderErrors();
@@ -387,153 +383,6 @@ async function addFiles(files, { temporary = false, replace = false } = {}) {
   }
 }
 
-async function loadExample() {
-  const generation = state.generation;
-  if (MAX_FILES - state.items.length - state.reserved < 3) {
-    state.errors = [
-      t(
-        `Для примера нужно место ещё для 3 фотографий. Удалите часть файлов, чтобы всего было не больше ${MAX_FILES}.`,
-        `The example needs room for 3 more photos. Remove some files so the total is at most ${MAX_FILES}.`,
-      ),
-    ];
-    renderErrors();
-    return;
-  }
-  state.reserved += 3;
-  state.errors = [];
-  state.exampleLoaded = true;
-  renderErrors();
-  setFileStatus(t('Готовим встроенный пример…', 'Preparing the built-in example…'));
-  const examples = [
-    { width: 1500, height: 1000, kind: 'landscape', title: t('ПРИМЕР · ГОРОД', 'EXAMPLE · CITY') },
-    { width: 900, height: 1350, kind: 'portrait', title: t('ПРИМЕР · ЛИСТ', 'EXAMPLE · LEAF') },
-    { width: 1200, height: 1200, kind: 'square', title: t('ПРИМЕР · КВАДРАТ', 'EXAMPLE · SQUARE') },
-  ];
-
-  try {
-    const blobs = [];
-    const added = [];
-    for (const config of examples) {
-      if (generation !== state.generation) return;
-      const canvas = document.createElement('canvas');
-      canvas.width = config.width;
-      canvas.height = config.height;
-      const ctx = canvas.getContext('2d', { alpha: config.kind === 'square' });
-      if (!ctx) throw new Error('canvas');
-      if (config.kind !== 'square') {
-        ctx.fillStyle = '#f5f0e3';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-      drawExample(ctx, config);
-      const type = config.kind === 'square' ? 'image/png' : 'image/jpeg';
-      const blob = await new Promise((resolve) =>
-        canvas.toBlob(resolve, type, 0.9),
-      );
-      if (generation !== state.generation) return;
-      if (blob) blobs.push({ blob, name: config.title, type });
-    }
-    await nextFrame();
-    if (generation !== state.generation) return;
-
-    for (const example of blobs) {
-      const decoded = await decodeImageBlob(example.blob);
-      let thumb = '';
-      try {
-        if (generation !== state.generation) return;
-        thumb = makeThumbnail(
-          decoded.source,
-          decoded.widthPx,
-          decoded.heightPx,
-          0,
-        );
-      } finally {
-        closeSource(decoded.source);
-      }
-      if (generation !== state.generation) return;
-      added.push({
-        name: example.name,
-        blob: example.blob,
-        widthPx: decoded.widthPx,
-        heightPx: decoded.heightPx,
-        rotation: 0,
-        thumb,
-        kind: 'example',
-        sizeBytes: example.blob.size,
-      });
-    }
-
-    if (generation !== state.generation) return;
-    for (const item of added) {
-      item.id = state.nextId;
-      state.nextId += 1;
-    }
-    state.items.push(...added);
-    setFileStatus(
-      t(
-        'Открыт демонстрационный набор: три примера с разными пропорциями.',
-        'The demo set is open: three examples with different proportions.',
-      ),
-      'is-success',
-    );
-    render();
-    renderErrors();
-    invalidateResult();
-    scheduleQueueSave();
-  } catch {
-    if (generation !== state.generation) return;
-    state.errors = [
-      t(
-        'Не удалось подготовить пример. Обновите страницу и попробуйте снова.',
-        'The example could not be prepared. Reload the page and try again.',
-      ),
-    ];
-    renderErrors();
-    setFileStatus('');
-  } finally {
-    if (generation === state.generation) {
-      state.reserved = Math.max(0, state.reserved - 3);
-      updateDownloadState();
-    }
-  }
-}
-
-function drawExample(ctx, { width, height, kind, title }) {
-  const scale = Math.min(width, height);
-  ctx.fillStyle = '#2149c9';
-  if (kind === 'landscape') {
-    ctx.fillRect(0, height * 0.58, width, height * 0.42);
-    ctx.fillStyle = '#e6b83d';
-    ctx.fillRect(width * 0.08, height * 0.12, width * 0.24, width * 0.24);
-  } else if (kind === 'portrait') {
-    ctx.fillStyle = '#0c6550';
-    ctx.beginPath();
-    ctx.arc(width * 0.74, height * 0.32, width * 0.28, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#2149c9';
-    ctx.fillRect(0, height * 0.7, width, height * 0.3);
-  } else {
-    ctx.fillStyle = 'rgba(33, 73, 201, 0.88)';
-    ctx.beginPath();
-    ctx.arc(width / 2, height / 2, width * 0.36, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(12, 101, 80, 0.9)';
-    ctx.fillRect(width * 0.56, height * 0.56, width * 0.3, width * 0.3);
-  }
-
-  ctx.fillStyle = '#101b33';
-  ctx.font = `700 ${Math.round(scale * 0.075)}px Georgia, serif`;
-  ctx.textBaseline = 'top';
-  ctx.fillText(title, width * 0.07, height * 0.07, width * 0.84);
-  ctx.font = `600 ${Math.round(scale * 0.032)}px "Segoe UI", system-ui, sans-serif`;
-  ctx.fillStyle = 'rgba(16, 27, 51, 0.72)';
-  ctx.fillText(
-    t('миниServices · фото в PDF', 'miniServices · photos to PDF'),
-    width * 0.07,
-    height * 0.86,
-    width * 0.86,
-  );
-}
-
 function render() {
   renderQueue();
   renderPreview();
@@ -555,8 +404,7 @@ function renderQueue() {
 
     const detail =
       `${item.widthPx} × ${item.heightPx} px` +
-      (item.sizeBytes ? ` · ${formatFileSize(item.sizeBytes, IS_EN ? 'en' : 'ru')}` : '') +
-      (item.kind === 'example' ? t(' · пример', ' · example') : '');
+      (item.sizeBytes ? ` · ${formatFileSize(item.sizeBytes, IS_EN ? 'en' : 'ru')}` : '');
     const { row, actions } = photoQueueRow(item, detail, { grip, rotation: item.rotation });
     actions.append(
       iconButton(
@@ -656,7 +504,6 @@ function onQueueAction(event) {
     focus = { id, action: 'rotate' };
   } else if (action === 'remove') {
     state.items.splice(index, 1);
-    if (!state.items.length) state.exampleLoaded = false;
     const neighbor = state.items[index] || state.items[index - 1];
     focus = neighbor ? { id: neighbor.id, action: 'remove' } : { input: true };
   } else {
@@ -1269,7 +1116,6 @@ function clearAll() {
   state.errors = [];
   state.result = null;
   state.busy = null;
-  state.exampleLoaded = false;
   el.fileInput.value = '';
   el.queue.replaceChildren();
   el.pagePreview.replaceChildren();

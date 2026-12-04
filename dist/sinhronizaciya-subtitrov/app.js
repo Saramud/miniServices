@@ -27,7 +27,6 @@ const $ = (id) => document.getElementById(id);
 const el = {
   fileInput: $('fileInput'),
   dropzone: $('dropzone'),
-  exampleBtn: $('exampleBtn'),
   fileStatus: $('fileStatus'),
   selectedName: $('selectedSubtitleName'),
   selectedMeta: $('selectedSubtitleMeta'),
@@ -90,7 +89,6 @@ init();
 function init() {
   initLanguage();
   bindAdvancedSettings(pageBody);
-  el.exampleBtn.addEventListener('click', loadExample);
   $('clearAll').addEventListener('click', () => {
     clearAll();
     el.fileInput.focus();
@@ -435,8 +433,8 @@ function renderAll() {
       'The preview will appear here',
     );
     el.tableEmpty.querySelector('p').textContent = t(
-      'Выберите SRT или VTT либо откройте пример, чтобы увидеть время «до» и «после».',
-      'Choose an SRT or VTT file or open the example to see the time before and after.',
+      'Выберите SRT или VTT, чтобы увидеть время «до» и «после».',
+      'Choose an SRT or VTT file to see the time before and after.',
     );
     el.downloadBtn.disabled = true;
     el.downloadLabel.textContent = t('Скачать субтитры', 'Download subtitles');
@@ -612,26 +610,6 @@ function download() {
     ),
     'is-success',
   );
-}
-
-async function loadExample() {
-  const text = IS_EN
-    ? '\uFEFF1\r\n00:00:00,500 --> 00:00:03,000\r\nWelcome to the demo.\r\n\r\n2\r\n00:00:03,200 --> 00:00:06,400\r\nThis subtitle is intentionally late.\r\n\r\n3\r\n00:00:06,600 --> 00:00:09,200\r\nCheck the before and after times.\r\n\r\n4\r\n00:00:09,500 --> 00:00:12,000\r\nA two-point correction fixes drift.\r\n\r\n5\r\n00:00:12,300 --> 00:00:15,100\r\nMultiline text stays intact.\r\nSecond line here.\r\n\r\n6\r\n00:00:15,400 --> 00:00:18,000\r\nThe last cue.\r\n'
-    : '\uFEFF1\r\n00:00:00,500 --> 00:00:03,000\r\nДобро пожаловать в пример.\r\n\r\n2\r\n00:00:03,200 --> 00:00:06,400\r\nЭта реплика специально опаздывает.\r\n\r\n3\r\n00:00:06,600 --> 00:00:09,200\r\nСравните время до и после.\r\n\r\n4\r\n00:00:09,500 --> 00:00:12,000\r\nПоправка по двум точкам убирает расхождение.\r\n\r\n5\r\n00:00:12,300 --> 00:00:15,100\r\nМногострочный текст сохраняется.\r\nВторая строка.\r\n\r\n6\r\n00:00:15,400 --> 00:00:18,000\r\nПоследняя реплика.\r\n';
-
-  state.readToken += 1;
-  setFileStatus(t('Готовим встроенный пример…', 'Preparing the built-in example…'));
-  await Promise.resolve();
-  loadText(text, t('primer.srt', 'example.srt'));
-  if (state.parsed) {
-    setFileStatus(
-      t(
-        'Пример открыт. Измените сдвиг и сравните время реплик.',
-        'The example is open. Adjust the shift to compare the cue times.',
-      ),
-      'is-success',
-    );
-  }
 }
 
 function failParse(message) {

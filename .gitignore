@@ -13,3 +13,7 @@ dist/shared/vendor/pdf/
 *.log
 .DS_Store
 Thumbs.db
+
+# Python bytecode from local browser test runs
+__pycache__/
+*.pyc

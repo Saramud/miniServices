@@ -88,7 +88,11 @@ def check_release(root):
             "name": "broken.jpg", "mimeType": "image/jpeg", "buffer": b"not a photo",
         })
         page.locator("#fileErrors li").wait_for()
-        page.locator("#exampleBtn").tap()
+        page.locator("#fileInput").set_input_files([
+            str(FIXTURES / "photo-1000x500.png"),
+            str(FIXTURES / "photo-with-metadata.png"),
+            str(FIXTURES / "photo-1000x500.png"),
+        ])
         page.locator("#compressBtn:enabled").wait_for()
         page.locator("#compressBtn").press("Enter")
         page.wait_for_function("document.body.dataset.toolState === 'success'")
@@ -221,7 +225,11 @@ def check_release(root):
 
         # A ready result must survive more than eight client-side visits.
         page.goto(origin + "/miniServices/en/batch-image-compressor/")
-        page.locator("#exampleBtn").click()
+        page.locator("#fileInput").set_input_files([
+            str(FIXTURES / "photo-1000x500.png"),
+            str(FIXTURES / "photo-with-metadata.png"),
+            str(FIXTURES / "photo-1000x500.png"),
+        ])
         page.locator("#compressBtn:enabled").wait_for()
         page.locator("#compressBtn").click()
         page.wait_for_function("document.body.dataset.toolState === 'success'")
@@ -344,7 +352,14 @@ def check_release(root):
 
         page.goto(origin + "/miniServices/")
         page.locator('a.catalog-card[href="./sinhronizaciya-subtitrov/"]').tap()
-        page.locator("#exampleBtn").tap()
+        page.locator("#fileInput").set_input_files({
+            "name": "sample.srt",
+            "mimeType": "application/x-subrip",
+            "buffer": (
+                "\ufeff1\r\n00:00:00,500 --> 00:00:03,000\r\nHello\r\n\r\n"
+                "2\r\n00:00:03,200 --> 00:00:06,400\r\nSecond cue\r\n"
+            ).encode("utf-8"),
+        })
         with page.expect_download() as result:
             page.locator("#downloadBtn").tap()
         assert "-->" in result.value.path().read_text(encoding="utf-8-sig")

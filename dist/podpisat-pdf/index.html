@@ -47,11 +47,20 @@
           <div class="controls__section" data-file-ready>
             <div class="section-head"><h3>Подпись</h3></div>
             <canvas id="signPad" class="sign-pad" width="600" height="240" aria-label="Нарисуйте подпись" tabindex="0"></canvas>
+            <div class="sign-colors" id="signColors" role="group" aria-label="Цвет подписи">
+              <span class="sign-colors__label">Цвет</span>
+              <button class="sign-color" type="button" data-color="#111111" aria-label="Чёрный" aria-pressed="true" style="--swatch:#111111"></button>
+              <button class="sign-color" type="button" data-color="#1d4ed8" aria-label="Синий" aria-pressed="false" style="--swatch:#1d4ed8"></button>
+              <button class="sign-color" type="button" data-color="#1e3a8a" aria-label="Тёмно-синий" aria-pressed="false" style="--swatch:#1e3a8a"></button>
+              <button class="sign-color" type="button" data-color="#b91c1c" aria-label="Красный" aria-pressed="false" style="--swatch:#b91c1c"></button>
+              <button class="sign-color" type="button" data-color="#15803d" aria-label="Зелёный" aria-pressed="false" style="--swatch:#15803d"></button>
+            </div>
             <div class="inline-actions">
               <button class="button button--ghost button--small" id="signClear" type="button">Очистить подпись</button>
-              <label class="button button--ghost button--small" for="signFileInput">Загрузить PNG</label>
-              <input class="sr-only" id="signFileInput" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg">
+              <label class="button button--ghost button--small" for="signFileInput">Загрузить свою подпись</label>
+              <input class="sr-only" id="signFileInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
             </div>
+            <p class="help" id="signFileHelp">PNG, JPG или фото с телефона — белый фон убирается автоматически.</p>
             <div class="field">
               <label for="scaleRange">Ширина подписи на странице: <span id="scaleValue">25%</span></label>
               <input id="scaleRange" type="range" min="8" max="60" step="1" value="25">

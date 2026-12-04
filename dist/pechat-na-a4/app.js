@@ -90,7 +90,6 @@ const el = {
   imageName: $('imageName'),
   imageMeta: $('imageMeta'),
   removeImage: $('removeImage'),
-  exampleBtn: $('exampleBtn'),
   fileStatus: $('fileStatus'),
   fileError: $('fileError'),
 
@@ -214,7 +213,6 @@ const state = {
 };
 
 let nextImageId = 1;
-let exampleCache = null;
 let settingsFrame = 0;
 
 const showSelected = bindFilePicker(el.fileInput, el.dropzone, ([file]) => handleFile(file), {
@@ -251,7 +249,6 @@ function init() {
 
   bindAdvancedSettings(pageBody);
 
-  el.exampleBtn.addEventListener('click', handleExample);
   el.removeImage.addEventListener('click', removeImage);
   el.downloadBtn.addEventListener('click', handleDownload);
   bindOutputAction(el.continueMerge, getPdfOutputs, (text) => {
@@ -746,11 +743,8 @@ function clearSettingsErrors() {
 function announceReady() {
   if (!state.layout || !state.image) return;
   const layout = state.layout;
-  const name = state.image.kind === 'example' ? t('Пример', 'Example') : state.image.name;
-  const prefix =
-    state.image.kind === 'example'
-      ? t('Пример готов', 'Example ready')
-      : t('Изображение готово', 'Image ready');
+  const name = state.image.name;
+  const prefix = t('Изображение готово', 'Image ready');
   const pages = layout.calibrationPage
     ? ` · ${pagePhrase(layout.pageCount)} PDF`
     : '';
@@ -860,79 +854,6 @@ async function handleFile(file) {
   }
 }
 
-async function handleExample() {
-  if (state.busy) return;
-
-  const token = ++state.readToken;
-  clearFileError();
-  state.fileError = null;
-  setBusy('reading');
-  setFileStatus(
-    t('Готовим встроенный пример…', 'Preparing the built-in example…'),
-  );
-
-  if (!state.image) {
-    renderEmptyPreview('reading');
-  } else {
-    el.previewSub.textContent = t(
-      'Готовим встроенный пример…',
-      'Preparing the built-in example…',
-    );
-    clearPreviewNote();
-  }
-
-  try {
-    await nextFrame();
-    const example = getExample();
-    if (token !== state.readToken) return;
-
-    commitImage({
-      name: t('Пример', 'Example'),
-      url: example.dataUrl,
-      isObjectUrl: false,
-      widthPx: example.widthPx,
-      heightPx: example.heightPx,
-      printCanvas: example.canvas,
-      sizeBytes: null,
-      kind: 'example',
-    });
-
-    updateImageInfo();
-    applySettings({ announce: true });
-  } catch {
-    if (token !== state.readToken) return;
-    const message = t(
-      'Не удалось подготовить встроенный пример. Обновите страницу и попробуйте снова.',
-      'The built-in example could not be prepared. Reload the page and try again.',
-    );
-    showFileError(message);
-    state.fileError = { message, name: t('Пример', 'Example') };
-    setFileStatus('');
-    if (!state.image) {
-      renderEmptyPreview('error', message);
-      resetResult(
-        t(
-          'Пример не открылся. Попробуйте обновить страницу.',
-          'The example did not open. Try reloading the page.',
-        ),
-      );
-    } else {
-      setPreviewNote(
-        t(
-          `Пример не открылся. Показана прежняя раскладка: ${state.image.name}.`,
-          `The example did not open. The previous layout is shown: ${state.image.name}.`,
-        ),
-      );
-      el.previewSub.textContent = defaultSub();
-    }
-  } finally {
-    if (token === state.readToken) {
-      setBusy(null);
-      updateDownloadState();
-    }
-  }
-}
-
 function commitImage(image) {
   if (state.image?.isObjectUrl) {
     URL.revokeObjectURL(state.image.url);
@@ -998,10 +919,7 @@ function updateImageInfo() {
   }
 
   const image = state.image;
-  const size =
-    image.kind === 'example'
-      ? t('встроенный пример', 'built-in example')
-      : formatFileSize(image.sizeBytes);
+  const size = formatFileSize(image.sizeBytes);
 
   el.imageInfo.hidden = false;
   el.imageThumb.src = image.url;
@@ -1160,19 +1078,11 @@ function renderPreview(layout, image) {
     `Схема листов ${name}`,
     `${name} sheet layout`,
   );
-  el.previewSub.textContent =
-    image.kind === 'example'
-      ? t(
-          'Встроенный пример: цветные области пересекают стыки.',
-          'Built-in example: coloured areas cross the seams.',
-        )
-      : defaultSub();
+  el.previewSub.textContent = defaultSub();
   el.previewBadge.textContent = `${name} · 100%`;
 
-  el.captionTitle.textContent =
-    image.kind === 'example' ? t('Пример', 'Example') : image.name;
-  el.captionTitle.title =
-    image.kind === 'example' ? t('Пример', 'Example') : image.name;
+  el.captionTitle.textContent = image.name;
+  el.captionTitle.title = image.name;
   el.captionMeta.textContent =
     `${formatMeasurement(layout.image.widthMm)} × ` +
     `${formatMeasurement(layout.image.heightMm)} · ${sheetPhrase(
@@ -1258,10 +1168,8 @@ function renderEmptyPreview(kind, message = '') {
       'Your layout will appear here',
     );
     text.textContent = t(
-      'Выберите JPG, PNG или WebP либо откройте пример — покажем физический ' +
-        'размер, листы и места стыков.',
-      'Choose a JPG, PNG or WebP image or open the example to see the physical size, ' +
-        'sheets and seams.',
+      'Выберите JPG, PNG или WebP — покажем физический размер, листы и места стыков.',
+      'Choose a JPG, PNG or WebP image to see the physical size, sheets and seams.',
     );
   }
 
@@ -1369,7 +1277,6 @@ function setBusy(kind) {
   const busy = Boolean(kind);
 
   el.fileInput.disabled = kind === 'pdf';
-  el.exampleBtn.disabled = busy;
   el.removeImage.disabled = busy || !state.image;
   el.dropzone.classList.toggle('is-busy', kind === 'reading');
 
@@ -1672,10 +1579,7 @@ function canvasToJpeg(canvas, quality) {
 }
 
 function buildPdfFileName(layout, image) {
-  const base =
-    image.kind === 'example'
-      ? t('miniServices-primer', 'miniServices-example')
-      : sanitizeFileBase(image.name);
+  const base = sanitizeFileBase(image.name);
   const paper = layout.paper === 'letter' ? 'Letter' : PAPER_NAMES[layout.paper];
 
   if (IS_EN) {
@@ -1774,120 +1678,6 @@ function drawPrintCanvas(source) {
   }
 
   return canvas;
-}
-
-function getExample() {
-  if (exampleCache) return exampleCache;
-
-  const widthPx = 3000;
-  const heightPx = 2000;
-  const canvas = document.createElement('canvas');
-  canvas.width = widthPx;
-  canvas.height = heightPx;
-  const context = canvas.getContext('2d', { alpha: false });
-  if (!context) {
-    throw new Error(t('Canvas 2D недоступен', 'Canvas 2D is unavailable'));
-  }
-
-  const fontSans =
-    '"Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif';
-  const fontSerif = 'Georgia, "Times New Roman", serif';
-
-  context.fillStyle = '#f5f0e3';
-  context.fillRect(0, 0, widthPx, heightPx);
-
-  context.strokeStyle = 'rgba(16, 27, 51, 0.075)';
-  context.lineWidth = 2;
-  for (let x = 0; x <= widthPx; x += 150) {
-    context.beginPath();
-    context.moveTo(x, 0);
-    context.lineTo(x, heightPx);
-    context.stroke();
-  }
-  for (let y = 0; y <= heightPx; y += 150) {
-    context.beginPath();
-    context.moveTo(0, y);
-    context.lineTo(widthPx, y);
-    context.stroke();
-  }
-
-  context.strokeStyle = '#101b33';
-  context.lineWidth = 9;
-  context.strokeRect(54, 54, widthPx - 108, heightPx - 108);
-
-  context.fillStyle = '#2149c9';
-  context.beginPath();
-  context.arc(1800, 640, 505, 0, Math.PI * 2);
-  context.fill();
-
-  context.fillStyle = '#e6b83d';
-  context.fillRect(0, 1268, widthPx, 132);
-
-  context.fillStyle = '#0c6550';
-  roundRect(context, 690, 1490, 430, 260, 80);
-  context.fill();
-
-  context.fillStyle = '#d9684a';
-  roundRect(context, 2580, 300, 180, 720, 90);
-  context.fill();
-
-  context.fillStyle = '#101b33';
-  context.font = `700 220px ${fontSerif}`;
-  context.textBaseline = 'top';
-  context.fillText(t('БОЛЬШОЙ', 'BIG'), 160, 180);
-  context.fillText(t('ФОРМАТ', 'FORMAT'), 160, 390);
-
-  context.fillStyle = '#2149c9';
-  context.font = `700 96px ${fontSans}`;
-  context.fillText('100%', 164, 660);
-
-  context.fillStyle = '#101b33';
-  context.font = `650 58px ${fontSans}`;
-  context.fillText(
-    t('СОБЕРИТЕ ПЛАКАТ A4', 'ASSEMBLE THE POSTER'),
-    160,
-    1500,
-  );
-
-  context.font = `500 34px ${fontSans}`;
-  context.fillStyle = 'rgba(16, 27, 51, 0.76)';
-  context.fillText(
-    t(
-      'Цветные области пересекают стыки — так видно, что сборка сошлась.',
-      'Colour blocks cross the seams so you can check the assembly.',
-    ),
-    160,
-    1590,
-  );
-
-  context.fillStyle = '#101b33';
-  context.font = `700 74px ${fontSans}`;
-  context.fillText(t('ПРИМЕР', 'EXAMPLE'), 2280, 1580);
-
-  context.fillStyle = 'rgba(255, 253, 248, 0.92)';
-  roundRect(context, 1620, 1150, 360, 100, 50);
-  context.fill();
-  context.fillStyle = '#101b33';
-  context.font = `650 36px ${fontSans}`;
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  context.fillText(t('ПЕЧАТЬ НА A4', 'PRINT AT 100%'), 1800, 1200);
-  context.textAlign = 'start';
-
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
-  exampleCache = { canvas, dataUrl, widthPx, heightPx };
-  return exampleCache;
-}
-
-function roundRect(context, x, y, width, height, radius) {
-  const r = Math.min(radius, width / 2, height / 2);
-  context.beginPath();
-  context.moveTo(x + r, y);
-  context.arcTo(x + width, y, x + width, y + height, r);
-  context.arcTo(x + width, y + height, x, y + height, r);
-  context.arcTo(x, y + height, x, y, r);
-  context.arcTo(x, y, x + width, y, r);
-  context.closePath();
 }
 
 function formatFileSize(bytes) {

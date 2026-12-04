@@ -38,7 +38,6 @@ const $ = (id) => document.getElementById(id);
 const el = {
   fileInput: $('fileInput'),
   dropzone: $('dropzone'),
-  exampleBtn: $('exampleBtn'),
   clearAll: $('clearAll'),
   fileStatus: $('fileStatus'),
   fileErrors: $('fileErrors'),
@@ -112,7 +111,6 @@ function init() {
   bindScenarioBar(pageBody, { toolId: 'compress', getOutputs });
   initLanguage();
   bindAdvancedSettings(pageBody);
-  el.exampleBtn.addEventListener('click', loadExample);
   el.clearAll.addEventListener('click', () => {
     clearAll();
     el.fileInput.focus();
@@ -313,181 +311,6 @@ async function addFiles(files, { replace = false } = {}) {
       updateButtons();
     }
   }
-}
-
-async function loadExample() {
-  const generation = state.generation;
-  if (MAX_FILES - state.items.length - state.reserved < 3) {
-    state.errors = [
-      t(
-        `Для примера нужно место ещё для 3 файлов. Удалите часть файлов, чтобы всего было не больше ${MAX_FILES}.`,
-        `The example needs room for 3 more files. Remove some files so the total is at most ${MAX_FILES}.`,
-      ),
-    ];
-    renderErrors();
-    return;
-  }
-  state.reserved += 3;
-  updateButtons();
-  state.errors = [];
-  renderErrors();
-  setFileStatus(t('Готовим встроенный пример…', 'Preparing the built-in example…'));
-  const added = [];
-
-  try {
-    const large = await makeNoiseJpeg(2200, 1400);
-    if (generation !== state.generation) return;
-    const transparent = await makeTransparentPng(900);
-    if (generation !== state.generation) return;
-    const small = await makeSmallJpeg();
-    if (generation !== state.generation) return;
-
-    for (const example of [large, transparent, small]) {
-      const decoded = await decodeImageBlob(example.blob);
-      let thumb = '';
-      try {
-        if (generation !== state.generation) return;
-        thumb = makeThumbnail(
-          decoded.source,
-          decoded.widthPx,
-          decoded.heightPx,
-          0,
-        );
-      } finally {
-        closeSource(decoded.source);
-      }
-      if (generation !== state.generation) return;
-      added.push({
-        name: example.name,
-        blob: example.blob,
-        widthPx: decoded.widthPx,
-        heightPx: decoded.heightPx,
-        thumb,
-        sizeBytes: example.blob.size,
-        sourceType: decoded.type,
-        animated: decoded.animated,
-        kind: 'example',
-      });
-    }
-
-    if (generation !== state.generation) return;
-    for (const item of added) {
-      item.id = state.nextId;
-      state.nextId += 1;
-    }
-    state.items.push(...added);
-    setFileStatus(
-      t(
-        'Открыт демонстрационный набор: крупный JPEG, прозрачный PNG и файл меньше лимита.',
-        'The demo set is open: a large JPEG, a transparent PNG and a file already under the limit.',
-      ),
-      'is-success',
-    );
-    render();
-    renderErrors();
-    markReady();
-  } catch {
-    if (generation !== state.generation) return;
-    state.errors = [
-      t(
-        'Не удалось подготовить пример. Обновите страницу и попробуйте снова.',
-        'The example could not be prepared. Reload the page and try again.',
-      ),
-    ];
-    renderErrors();
-    setFileStatus('');
-  } finally {
-    if (generation === state.generation) {
-      state.reserved = Math.max(0, state.reserved - 3);
-      updateButtons();
-    }
-  }
-}
-
-async function makeNoiseJpeg(width, height) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d', { alpha: false });
-  if (!ctx) throw new Error('canvas');
-  const image = ctx.createImageData(width, height);
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const index = (y * width + x) * 4;
-      image.data[index] = (x * 7 + y * 3 + ((x * y) % 251)) % 256;
-      image.data[index + 1] = (y * 5 + x * 2 + ((x + y) % 239)) % 256;
-      image.data[index + 2] = (x * 3 + y * 11 + ((x * 13 + y) % 241)) % 256;
-      image.data[index + 3] = 255;
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-  ctx.fillStyle = 'rgba(255,255,255,0.88)';
-  ctx.fillRect(40, height - 120, width - 80, 70);
-  ctx.fillStyle = '#101b33';
-  ctx.font = `700 ${Math.round(height * 0.055)}px Georgia, serif`;
-  ctx.fillText(
-    t('ПРИМЕР · КРУПНЫЙ JPEG', 'EXAMPLE · LARGE JPEG'),
-    60,
-    height - 70,
-  );
-  const blob = await new Promise((resolve) =>
-    canvas.toBlob(resolve, 'image/jpeg', 0.95),
-  );
-  if (!blob) throw new Error('encode');
-  return {
-    blob,
-    name: t('пример-крупный.jpg', 'example-large.jpg'),
-  };
-}
-
-async function makeTransparentPng(size) {
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d', { alpha: true });
-  if (!ctx) throw new Error('canvas');
-  ctx.clearRect(0, 0, size, size);
-  ctx.fillStyle = '#2149c9';
-  ctx.beginPath();
-  ctx.arc(size / 2, size / 2, size * 0.34, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#e6b83d';
-  ctx.fillRect(size * 0.08, size * 0.08, size * 0.16, size * 0.16);
-  ctx.fillStyle = '#101b33';
-  ctx.font = `700 ${Math.round(size * 0.07)}px Georgia, serif`;
-  ctx.textAlign = 'center';
-  ctx.fillText(t('ПРОЗРАЧНЫЙ PNG', 'TRANSPARENT PNG'), size / 2, size * 0.86);
-  const blob = await new Promise((resolve) =>
-    canvas.toBlob(resolve, 'image/png'),
-  );
-  if (!blob) throw new Error('encode');
-  return {
-    blob,
-    name: t('пример-прозрачный.png', 'example-transparent.png'),
-  };
-}
-
-async function makeSmallJpeg() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 480;
-  canvas.height = 320;
-  const ctx = canvas.getContext('2d', { alpha: false });
-  if (!ctx) throw new Error('canvas');
-  ctx.fillStyle = '#f5f0e3';
-  ctx.fillRect(0, 0, 480, 320);
-  ctx.fillStyle = '#0c6550';
-  ctx.fillRect(0, 220, 480, 100);
-  ctx.fillStyle = '#101b33';
-  ctx.font = '700 44px Georgia, serif';
-  ctx.fillText(t('МАЛЕНЬКИЙ ФАЙЛ', 'SMALL FILE'), 32, 130);
-  const blob = await new Promise((resolve) =>
-    canvas.toBlob(resolve, 'image/jpeg', 0.88),
-  );
-  if (!blob) throw new Error('encode');
-  return {
-    blob,
-    name: t('пример-маленький.jpg', 'example-small.jpg'),
-  };
 }
 
 function render() {

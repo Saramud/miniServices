@@ -47,11 +47,20 @@
           <div class="controls__section" data-file-ready>
             <div class="section-head"><h3>Signature</h3></div>
             <canvas id="signPad" class="sign-pad" width="600" height="240" aria-label="Draw your signature" tabindex="0"></canvas>
+            <div class="sign-colors" id="signColors" role="group" aria-label="Signature colour">
+              <span class="sign-colors__label">Colour</span>
+              <button class="sign-color" type="button" data-color="#111111" aria-label="Black" aria-pressed="true" style="--swatch:#111111"></button>
+              <button class="sign-color" type="button" data-color="#1d4ed8" aria-label="Blue" aria-pressed="false" style="--swatch:#1d4ed8"></button>
+              <button class="sign-color" type="button" data-color="#1e3a8a" aria-label="Navy" aria-pressed="false" style="--swatch:#1e3a8a"></button>
+              <button class="sign-color" type="button" data-color="#b91c1c" aria-label="Red" aria-pressed="false" style="--swatch:#b91c1c"></button>
+              <button class="sign-color" type="button" data-color="#15803d" aria-label="Green" aria-pressed="false" style="--swatch:#15803d"></button>
+            </div>
             <div class="inline-actions">
               <button class="button button--ghost button--small" id="signClear" type="button">Clear signature</button>
-              <label class="button button--ghost button--small" for="signFileInput">Upload PNG</label>
-              <input class="sr-only" id="signFileInput" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg">
+              <label class="button button--ghost button--small" for="signFileInput">Upload your signature</label>
+              <input class="sr-only" id="signFileInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
             </div>
+            <p class="help" id="signFileHelp">PNG, JPG or a phone photo — the white background is removed automatically.</p>
             <div class="field">
               <label for="scaleRange">Signature width on page: <span id="scaleValue">25%</span></label>
               <input id="scaleRange" type="range" min="8" max="60" step="1" value="25">
