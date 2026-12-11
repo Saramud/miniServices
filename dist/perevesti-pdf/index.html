@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Перевести PDF или текст — miniServices</title>
+    <meta name="description" content="Переводите текст PDF на устройстве. Скачивайте TXT или PDF с новой вёрсткой без отправки документа на сервер.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="miniServices">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:title" content="Перевести PDF или текст — miniServices">
+    <meta property="og:description" content="Переводите текст PDF на устройстве. Скачивайте TXT или PDF с новой вёрсткой без отправки документа на сервер.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Перевести PDF или текст — miniServices">
+    <meta name="twitter:description" content="Переводите текст PDF на устройстве. Скачивайте TXT или PDF с новой вёрсткой без отправки документа на сервер.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../pechat-na-a4/style.css">
+    <link rel="stylesheet" href="../tools.css">
+    <link rel="stylesheet" href="../ai.css">
+    <link rel="stylesheet" href="../refresh.css">
+  </head>
+  <body class="tool-page" data-has-file="false" data-tool-state="empty" data-ai-mode="translate">
+    <a class="skip-link" href="#main">К содержимому</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <div class="header-identity">
+          <a class="brand" href="../" aria-label="miniServices — каталог инструментов">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2451cc" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11h6M11 14h6M11 17h4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="brand__name">mini<span>Services</span></span>
+          </a>
+        </div>
+
+        <nav class="site-nav" aria-label="Основная навигация">
+          <a class="key key--icon" href="../" data-tip="Каталог инструментов" aria-label="Каталог инструментов">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
+          </a>
+        </nav>
+
+        <a
+          class="lang-switch"
+          aria-label="EN — in English"
+          href="../en/translate-pdf/"
+          hreflang="en"
+          lang="en"
+          data-set-lang="en"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-globe"></use></svg>
+          <span>EN</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="container tool-main" id="main" tabindex="-1">
+      <section class="tool-hero"><h1 id="tool-title">Перевести PDF или текст</h1><p>Переводите текст PDF на устройстве. Скачивайте TXT или PDF с новой вёрсткой без отправки документа на сервер.</p></section>
+      <div class="tool-layout">
+        <section class="panel controls" aria-labelledby="input-title">
+          <div class="panel__head"><h2 id="input-title">Документ</h2></div>
+          <div class="controls__section">
+            <label class="dropzone" id="dropzone">
+              <input id="fileInput" class="sr-only" type="file" accept="application/pdf,.pdf,text/plain,.txt" aria-labelledby="dropTitle" aria-describedby="fileHelp">
+              <span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#icon-folder-open"></use></svg></span>
+              <span class="dropzone__title" id="dropTitle">Выбрать или перетащить PDF или TXT</span>
+            </label>
+            <p class="help" id="fileHelp" data-file-limits>До 25 МиБ, 200 страниц и 120 000 символов. PDF с текстовым слоем и TXT в UTF-8. Для сканов сначала нужен OCR.</p>
+            <details class="device-size"><summary><span>Лимит файла</span><strong>25 МиБ</strong></summary><p>До 25 МиБ, 200 страниц и 120 000 символов. PDF с текстовым слоем и TXT в UTF-8. Для сканов сначала нужен OCR.</p></details>
+            <button type="button" class="button button--ghost" id="clearAll">Очистить</button>
+            <p class="status" id="fileStatus" role="status" aria-live="polite"></p>
+          </div>
+          <div class="ai-pdf-form"><label for="documentText">Или вставьте текст</label><textarea class="ai-input" id="documentText" rows="10" aria-describedby="textLimit"></textarea><p class="ai-note" id="textLimit">До 120 000 символов. При редактировании извлечённого текста границы страниц удаляются.</p></div>
+
+        </section>
+        <section data-file-ready class="panel result-panel" aria-labelledby="result-title"><div class="panel__head"><h2 id="result-title" tabindex="-1">Результат</h2></div><div id="aiResult"></div></section>
+      </div>
+      <details class="guide" id="guide"><summary>Помощь: локальная обработка документов</summary><div class="guide__body"><p>До 25 МиБ, 200 страниц и 120 000 символов. PDF с текстовым слоем и TXT в UTF-8. Для сканов сначала нужен OCR.</p><p>Выберите язык документа и результата, затем запустите обработку. При первом запуске браузер может скачать модели. Проверяйте ответы ИИ: в переводе и конспекте возможны ошибки. Конспект русского текста создаётся через английский. PDF сохраняет порядок страниц и размещает перевод на новых страницах как изображения, без исходной вёрстки, ссылок и выделяемого текста.</p></div></details>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <div class="footer-info">
+          <span>&copy; 2026 miniServices</span>
+          <a href="../about/">О сервисе и конфиденциальности</a>
+        </div>
+        <nav class="footer-tools" aria-label="Другие инструменты">
+          <a href="../pechat-na-a4/" data-tip="Печать" aria-label="Печать"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-poster"></use></svg><span class="footer-tool-name">Печать</span></a>
+          <a href="../foto-v-pdf/" data-tip="Фото в PDF" aria-label="Фото в PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg><span class="footer-tool-name">Фото в PDF</span></a>
+          <a href="../szhat-foto/" data-tip="Сжать фото" aria-label="Сжать фото"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-compress"></use></svg><span class="footer-tool-name">Сжать фото</span></a>
+          <a href="../konvertirovat-video/" data-tip="Видео" aria-label="Видео"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg><span class="footer-tool-name">Видео</span></a>
+          <a href="../video-v-srt/" data-tip="Субтитры" aria-label="Субтитры"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-subtitles"></use></svg><span class="footer-tool-name">Субтитры</span></a>
+          <a href="../sinhronizaciya-subtitrov/" data-tip="Синхронизация" aria-label="Синхронизация"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-sync"></use></svg><span class="footer-tool-name">Синхронизация</span></a>
+        </nav>
+      </div>
+    </footer>
+
+    <script type="module" src="../shared/ai-pdf-page.js"></script>
+    <script type="module" src="../shared/nav.js"></script>
+  </body>
+</html>

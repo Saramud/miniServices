@@ -1,3 +1,4 @@
+import { mountSubtitleAI } from '../shared/ai-ui.js';
 import { initLanguage } from '../shared/lang.js';
 import { plural, triggerDownload } from '../shared/image-tools.js';
 import {
@@ -84,6 +85,8 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, ([file]) => readF
   deviceSize: { kind: 'subtitles' },
 });
 
+const subtitleAI = mountSubtitleAI(el.downloadBtn.closest('.panel'), { en: IS_EN, getData: () =>
+  state.output && state.transformed ? { name: state.sourceName, parsed: { format: state.outputFormat, header: state.parsed.header, cues: state.transformed.cues } } : null });
 init();
 
 function init() {
@@ -115,6 +118,8 @@ function init() {
 
 
 async function readFile(file) {
+  state.output = ''; state.transformed = null;
+  subtitleAI.invalidate();
   const token = ++state.readToken;
   setToolState(el.dropzone, { processing: true });
   clearFileError();
@@ -406,6 +411,7 @@ function transformErrorMessage(error) {
 }
 
 function renderAll() {
+  subtitleAI.update();
   const transformed = state.transformed;
   const parsed = state.parsed;
   showSelected(Boolean(parsed));

@@ -1,3 +1,5 @@
+import { mountSubtitleAI } from '../shared/ai-ui.js';
+import { parseSubtitles } from '../shared/subtitles.js';
 import { initLanguage } from '../shared/lang.js';
 import { setIcon } from '../shared/icons.js';
 import {
@@ -155,6 +157,8 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
   ),
 });
 
+const subtitleAI = mountSubtitleAI(el.resultName.closest('.panel'), { en: IS_EN, getData: () =>
+  state.result?.bytes ? { name: state.result.name, parsed: parseSubtitles(new TextDecoder().decode(state.result.bytes), { format: 'srt' }) } : null });
 init();
 
 function init() {
@@ -1184,6 +1188,7 @@ function validateCueRow(item, draft, duration) {
 }
 
 function renderResultInfo() {
+  subtitleAI.update();
   const result = state.result;
   el.resultBadge.textContent = state.busy ? t('Работаем', 'Working') : result
     ? result.language === state.language ? t('Готово', 'Ready') : t('Предыдущий результат', 'Previous result')

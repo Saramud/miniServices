@@ -1,3 +1,4 @@
+import { mountImageDescription } from '../shared/ai-experiments.js';
 import { initLanguage } from '../shared/lang.js';
 import { makeIcon } from '../shared/icons.js';
 import { isActiveView } from '../shared/nav-guard.js';
@@ -76,6 +77,7 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
   ),
 });
 
+const imageAI = mountImageDescription(el.resultName.closest('.panel'), { en: IS_EN, getImages: () => state.items });
 init();
 
 function init() {
@@ -274,6 +276,7 @@ function invalidateResults() {
 }
 
 function render() {
+  imageAI.update();
   showSelected(state.items.length > 0);
   renderQueue();
   renderResults();

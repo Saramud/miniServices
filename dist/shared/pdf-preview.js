@@ -50,6 +50,7 @@ export async function openPdfPreview(blob) {
   try {
     document = await loadingTask.promise;
   } catch (error) {
+    try { await loadingTask.destroy(); } catch { /* loading already failed */ }
     throw new Error(`preview:${error?.name || 'failed'}`);
   }
 
@@ -108,7 +109,7 @@ export async function openPdfPreview(blob) {
   async function getText(pageNumber) {
     const page = await document.getPage(pageNumber);
     const content = await page.getTextContent();
-    const text = content.items.map((item) => item.str).join(' ');
+    const text = content.items.map((item) => item.str + (item.hasEOL ? '\n' : ' ')).join('').trim();
     page.cleanup();
     return text;
   }

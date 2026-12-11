@@ -18,6 +18,8 @@ import { fileURLToPath } from 'node:url';
 
 export const ROUTE_PAIRS = Object.freeze([
   Object.freeze({ name: 'catalog', ru: '/', en: '/en/' }),
+  Object.freeze({ name: 'summarize-pdf', ru: '/konspekt-pdf/', en: '/en/summarize-pdf/' }),
+  Object.freeze({ name: 'translate-pdf', ru: '/perevesti-pdf/', en: '/en/translate-pdf/' }),
   Object.freeze({
     name: 'print',
     ru: '/pechat-na-a4/',

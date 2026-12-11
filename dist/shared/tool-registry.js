@@ -5,6 +5,8 @@
  */
 
 export const TOOL_REGISTRY = Object.freeze([
+  Object.freeze({ id: 'summarize-pdf', ru: '/konspekt-pdf/', en: '/en/summarize-pdf/', accepts: Object.freeze(['pdf']), produces: Object.freeze(['text']), icon: 'catalog-icon-pdf-jpg' }),
+  Object.freeze({ id: 'translate-pdf', ru: '/perevesti-pdf/', en: '/en/translate-pdf/', accepts: Object.freeze(['pdf']), produces: Object.freeze(['text']), icon: 'catalog-icon-pdf-jpg' }),
   Object.freeze({
     id: 'print',
     ru: '/pechat-na-a4/',

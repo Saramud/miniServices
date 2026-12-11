@@ -1,0 +1,28 @@
+/* Extend miniServices' existing blue, slate, system-type palette in both themes. */
+.ai-box { border-top: 1px solid var(--line); padding: 20px; color: var(--ink); min-width: 0; }
+.ai-box h3 { margin: 0 0 10px; font-size: 1.1rem; }
+.ai-note { color: var(--muted); font-size: .875rem; line-height: 1.55; margin: 8px 0 14px; max-width: 76ch; }
+.ai-controls { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.ai-controls label { display: grid; gap: 6px; flex: 1 1 140px; min-width: 0; font-size: .875rem; }
+.ai-controls select, .ai-input { width: 100%; min-width: 0; padding: 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); font: inherit; }
+.ai-input { display: block; min-height: 130px; resize: vertical; margin: 8px 0 16px; }
+.ai-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.ai-box .button { white-space: normal; }
+.ai-box .button--primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.ai-box .button--primary:hover:not(:disabled) { background: var(--accent-strong); color: var(--on-accent); }
+.ai-box .button--ghost { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+.ai-box .button--ghost:hover:not(:disabled) { background: var(--surface-secondary); color: var(--ink); }
+body[data-ai-mode] .tool-main .dropzone { background: var(--surface); color: var(--accent-strong); border-color: var(--line-strong); }
+body[data-ai-mode] .tool-main .dropzone .dropzone__title { color: inherit; }
+.ai-box progress { display: block; width: 100%; margin-top: 16px; accent-color: var(--accent); }
+.ai-status { font-size: .875rem; color: var(--muted); line-height: 1.55; overflow-wrap: anywhere; }
+.ai-text { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font: inherit; line-height: 1.65; max-height: 480px; overflow-y: auto; padding: 16px; background: var(--surface-secondary); border-radius: var(--radius-sm); }
+.ai-result { min-width: 0; }
+.ai-result button { margin: 4px 8px 4px 0; }
+.ai-result li { margin: 10px 0; overflow-wrap: anywhere; }
+.ai-result a { color: var(--accent); text-underline-offset: 3px; }
+.ai-pdf-form { padding: 20px; }
+.ai-pdf-form label { display: block; font-weight: 600; }
+.ai-catalog { margin: 28px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.ai-box [hidden] { display: none; }
+@media (max-width: 480px) { .ai-box, .ai-pdf-form { padding: 16px; } .ai-actions > button { width: 100%; } }

@@ -53,6 +53,8 @@ test('every scenario starts with a real tool from the registry', () => {
 
 test('both catalogs contain one card per tool with category and search tags', () => {
   const expectedRu = {
+    'perevesti-pdf': 'pdf',
+    'konspekt-pdf': 'pdf',
     'pechat-na-a4': 'image',
     'foto-v-pdf': 'pdf',
     'szhat-foto': 'image',
@@ -71,6 +73,8 @@ test('both catalogs contain one card per tool with category and search tags', ()
     'sinhronizaciya-subtitrov': 'text',
   };
   const expectedEn = {
+    'translate-pdf': 'pdf',
+    'summarize-pdf': 'pdf',
     'print-image-on-multiple-pages': 'image',
     'photos-to-pdf': 'pdf',
     'batch-image-compressor': 'image',
