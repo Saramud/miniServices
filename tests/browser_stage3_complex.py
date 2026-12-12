@@ -3,7 +3,10 @@ from contextlib import ExitStack
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import tempfile
 import threading
+
+from pypdf import PdfWriter
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -11,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 PHOTO = ROOT / "tests" / "fixtures" / "photo-1000x500.png"
 VTT = ROOT / "tests" / "fixtures" / "stage3" / "sample.vtt"
+PDF = ROOT / "tests" / "fixtures" / "merge-a.pdf"
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -193,6 +197,116 @@ def check_subtitles(browser, origin):
     page.close()
 
 
+def check_organize(browser, origin):
+    page = browser.new_page(viewport={"width": 1280, "height": 950}, accept_downloads=True)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(origin + "/stranicy-pdf/")
+
+    expect(page.locator("body")).to_have_class("tool-page organize-tool")
+    assert not visible(page, ".organize-editor"), "page editor must be hidden before a file"
+    assert not visible(page, "#resultBody"), "empty result must be hidden"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        source = Path(tmp) / "three-pages.pdf"
+        writer = PdfWriter()
+        for _ in range(3):
+            writer.add_blank_page(width=595, height=842)
+        writer.write(str(source))
+
+        page.locator("#fileInput").set_input_files(str(source))
+        page.wait_for_function("document.body.dataset.hasFile === 'true'")
+        page.wait_for_timeout(300)
+        expect(page.locator(".pdf-page")).to_have_count(3)
+        assert page.locator(".pdf-page__index").all_text_contents() == ["1", "2", "3"]
+        expect(page.locator("#selectedCount")).to_contain_text("0")
+        expect(page.locator("#exportBtn")).to_be_enabled()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+        page.locator(".pdf-page__check input").first.check()
+        expect(page.locator("#selectedCount")).to_contain_text("1")
+        page.locator("#rotateBtn").click()
+        assert page.locator(".pdf-page").first.get_attribute("data-rotation") == "90"
+        page.locator("#deleteBtn").click()
+        expect(page.locator(".pdf-page")).to_have_count(2)
+        page.locator("#undoBtn").click()
+        expect(page.locator(".pdf-page")).to_have_count(3)
+
+        page.locator("#exportBtn").click()
+        expect(page.locator("#resultBody")).to_be_visible(timeout=60000)
+        with page.expect_download(timeout=30000) as download:
+            page.locator("#downloadBtn").click()
+        assert Path(download.value.path()).read_bytes()[:4] == b"%PDF"
+
+        page.locator("#clearAll").click()
+        page.wait_for_function("document.body.dataset.hasFile === 'false'")
+        assert not visible(page, ".organize-editor")
+        assert not visible(page, "#resultBody")
+        assert not errors, errors
+
+    page.close()
+
+    page = browser.new_page(viewport={"width": 1280, "height": 950})
+    page.goto(origin + "/en/organize-pdf/")
+    page.locator("#fileInput").set_input_files(str(PDF))
+    page.wait_for_function("document.body.dataset.hasFile === 'true'")
+    expect(page.locator("#exportBtn")).to_have_text("Save PDF")
+    expect(page.locator("#clearAll")).to_contain_text("Clear")
+    page.close()
+
+
+def check_sign(browser, origin):
+    page = browser.new_page(viewport={"width": 1280, "height": 950}, accept_downloads=True)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(origin + "/podpisat-pdf/")
+
+    expect(page.locator("body")).to_have_class("tool-page sign-tool")
+    assert not visible(page, ".sign-editor"), "signature editor must be hidden before a file"
+
+    page.locator("#fileInput").set_input_files(str(PDF))
+    page.wait_for_function("document.body.dataset.hasFile === 'true'")
+    expect(page.locator(".sign-editor")).to_be_visible()
+    expect(page.locator("#signPad")).to_be_visible()
+    expect(page.locator("#pageCanvas")).to_be_visible()
+    expect(page.locator("#saveBtn")).to_be_disabled()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    pad = page.locator("#signPad").bounding_box()
+    page.mouse.move(pad["x"] + 40, pad["y"] + 80)
+    page.mouse.down()
+    page.mouse.move(pad["x"] + 120, pad["y"] + 110, steps=6)
+    page.mouse.move(pad["x"] + 200, pad["y"] + 70, steps=6)
+    page.mouse.up()
+    page.wait_for_timeout(300)
+
+    stage = page.locator("#previewStage").bounding_box()
+    page.mouse.click(stage["x"] + stage["width"] / 2, stage["y"] + stage["height"] / 2)
+    expect(page.locator(".sign-placement")).to_have_count(1)
+    expect(page.locator("#saveBtn")).to_be_enabled()
+
+    page.locator("#saveBtn").click()
+    expect(page.locator("#resultBody")).to_be_visible(timeout=60000)
+    expect(page.locator("#downloadBtn")).to_be_visible()
+    with page.expect_download(timeout=30000) as download:
+        page.locator("#downloadBtn").click()
+    assert Path(download.value.path()).read_bytes()[:4] == b"%PDF"
+    assert not errors, errors
+
+    page.locator("#clearAll").click()
+    page.wait_for_function("document.body.dataset.hasFile === 'false'")
+    assert not visible(page, ".sign-editor")
+    page.close()
+
+    page = browser.new_page(viewport={"width": 1280, "height": 950})
+    page.goto(origin + "/en/sign-pdf/")
+    page.locator("#fileInput").set_input_files(str(PDF))
+    page.wait_for_function("document.body.dataset.hasFile === 'true'")
+    expect(page.locator("#saveBtn")).to_have_text("Save signed PDF")
+    expect(page.locator("#clearAll")).to_contain_text("Clear")
+    page.close()
+
+
 def check_mobile(browser, origin):
     for route in ["/pechat-na-a4/", "/en/print-image-on-multiple-pages/", "/obrezat-foto/", "/en/crop-image/"]:
         page = browser.new_page(viewport={"width": 320, "height": 740}, has_touch=True)
@@ -217,6 +331,16 @@ def check_mobile(browser, origin):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), route
         page.close()
 
+    for route, selector in [("/stranicy-pdf/", "#exportBtn"), ("/en/organize-pdf/", "#exportBtn"), ("/podpisat-pdf/", "#saveBtn"), ("/en/sign-pdf/", "#saveBtn")]:
+        page = browser.new_page(viewport={"width": 320, "height": 740}, has_touch=True)
+        page.goto(origin + route)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), route
+        page.locator("#fileInput").set_input_files(str(PDF))
+        page.wait_for_function("document.body.dataset.hasFile === 'true'")
+        expect(page.locator(selector)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), route
+        page.close()
+
 
 def main():
     handler = partial(Quiet, directory=str(DIST))
@@ -228,9 +352,11 @@ def main():
         check_poster(browser, origin)
         check_crop(browser, origin)
         check_subtitles(browser, origin)
+        check_organize(browser, origin)
+        check_sign(browser, origin)
         check_mobile(browser, origin)
         browser.close()
-    print("stage 3 poster, crop and subtitles: ok")
+    print("stage 3 poster, crop, subtitles and PDF editors: ok")
 
 
 if __name__ == "__main__":

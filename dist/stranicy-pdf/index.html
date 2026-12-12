@@ -18,8 +18,9 @@
     <link rel="stylesheet" href="../pechat-na-a4/style.css">
     <link rel="stylesheet" href="../tools.css">
     <link rel="stylesheet" href="../refresh.css">
+    <link rel="stylesheet" href="../shared/complex-tool.css">
   </head>
-  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+  <body class="tool-page organize-tool" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">К содержимому</a>
 
     <header class="site-header">
@@ -65,88 +66,76 @@
         </div>
       </section>
 
-      <div class="tool-layout">
-        <section class="panel controls" id="controls" aria-labelledby="controls-title">
-          <div class="panel__head">
-            <h2 id="controls-title">PDF и настройки</h2>
+            <div class="organize-workspace">
+        <section class="pdf-file" id="controls" aria-label="PDF-файл">
+          <div class="file-pick">
+            <label class="dropzone" id="dropzone" for="fileInput">
+              <input
+                class="sr-only"
+                id="fileInput"
+                type="file"
+                accept="application/pdf,.pdf"
+                aria-labelledby="dropTitle"
+                aria-describedby="fileHelp"
+              >
+              <span class="dropzone__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
+              </span>
+              <span class="dropzone__title" id="dropTitle" data-ready-label="Добавить PDF">Выбрать или перетащить PDF</span>
+              <span class="dropzone__sub">Один PDF за раз</span>
+            </label>
+            <span class="dropzone__hint" id="fileHelp"><span data-file-limits>Один PDF до 100 МиБ и 200 страниц.</span><span class="file-privacy">Файлы остаются на вашем устройстве.</span></span>
+            <details class="device-size">
+              <summary>
+                <span>Лимит сервиса на один файл</span>
+                <strong>до 100 МиБ</strong>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-down"></use></svg>
+              </summary>
+              <p>Размер файла, который удастся обработать, зависит от свободной памяти и содержимого PDF.</p>
+            </details>
           </div>
-          <div class="controls__section">
-            <div class="section-head"><h3>PDF-файлы</h3></div>
-            <div class="file-pick">
-              <label class="dropzone" id="dropzone" for="fileInput">
-                <input
-                  class="sr-only"
-                  id="fileInput"
-                  type="file"
-                  accept="application/pdf,.pdf"
-
-                  aria-labelledby="dropTitle"
-                  aria-describedby="fileHelp"
-                >
-                <span class="dropzone__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
-                </span>
-                <span class="dropzone__title" id="dropTitle" data-ready-label="Добавить PDF">Выбрать или перетащить PDF</span>
-                <span class="dropzone__sub">Один PDF за раз</span>
-              </label>
-              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>Один PDF до 100 МиБ и 200 страниц.</span><span class="file-privacy">Файлы остаются на вашем устройстве.</span></span>
-              <details class="device-size">
-                  <summary>
-                    <span>Лимит сервиса на один файл</span>
-                    <strong>до 100 МиБ</strong>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-down"></use></svg>
-                  </summary>
-                  <p>Размер файла, который удастся обработать, зависит от свободной памяти и содержимого PDF.</p>
-                </details>
-            </div>
-            <div class="inline-actions">
-              <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Очистить" aria-label="Очистить">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-trash"></use></svg>
-              </button>
-            </div>
+          <div class="pdf-file-row" data-file-ready>
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
-            <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
-            <div class="queue" id="queue" aria-live="polite"></div>
+            <button class="button button--quiet" id="clearAll" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-trash"></use></svg>
+              <span>Очистить</span>
+            </button>
           </div>
-          <div class="controls__section" data-file-ready>
-            <div class="section-head"><h3>Страницы</h3></div>
-            <p class="status" id="pagesStatus" role="status" aria-live="polite" hidden></p>
-            <div class="pdf-pages" id="pageGrid" aria-live="polite"></div>
-            <div class="pdf-toolbar">
-              <span class="pdf-toolbar__count" id="selectedCount"></span>
-              <div class="pdf-toolbar__buttons">
-                <button class="button button--ghost button--small" id="rotateBtn" type="button" disabled>Повернуть на 90°</button>
-                <button class="button button--ghost button--small" id="deleteBtn" type="button" disabled>Удалить</button>
-                <button class="button button--ghost button--small" id="extractBtn" type="button" disabled>Извлечь</button>
-                <button class="button button--ghost button--small" id="undoBtn" type="button" disabled>Отменить шаг</button>
-                <button class="button button--ghost button--small" id="resetBtn" type="button" disabled>Сбросить повороты</button>
-              </div>
-            </div>
-            <div class="tool-actions">
-              <button class="button button--primary" id="exportBtn" type="button" disabled>Сохранить PDF</button>
-            </div>
-            <p class="status" id="processStatus" role="status" aria-live="polite"></p>
-            <p class="error-text" id="processError" role="alert" hidden></p>
-          </div>
+          <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+          <div class="queue" id="queue" aria-live="polite"></div>
         </section>
 
-        <section class="panel result-panel" aria-labelledby="result-title">
-          <div class="panel__head">
-            <h2 id="result-title" tabindex="-1">Результат</h2>
-            <span class="page-badge" id="resultBadge">Локально</span>
+        <section class="organize-editor" data-file-ready aria-labelledby="pages-title">
+          <h2 id="pages-title" class="sr-only">Страницы PDF</h2>
+          <div class="organize-bar">
+            <span class="pdf-toolbar__count" id="selectedCount"></span>
+            <button class="button button--primary" id="exportBtn" type="button" disabled>Сохранить PDF</button>
           </div>
-          <div class="result-panel__body">
-            <div id="resultEmpty" class="result-empty">
-              <strong>Здесь появится результат</strong>
-              <p>Перед скачиванием будут видны имя, число страниц и итоговый размер.</p>
+          <div class="organize-actions" role="group" aria-label="Действия со страницами">
+            <button class="button button--ghost button--small" id="rotateBtn" type="button" disabled>Повернуть на 90°</button>
+            <button class="button button--ghost button--small" id="deleteBtn" type="button" disabled>Удалить</button>
+            <button class="button button--ghost button--small" id="extractBtn" type="button" disabled>Извлечь</button>
+            <button class="button button--ghost button--small" id="undoBtn" type="button" disabled>Отменить шаг</button>
+            <button class="button button--ghost button--small" id="resetBtn" type="button" disabled>Сбросить повороты</button>
+          </div>
+          <p class="status" id="pagesStatus" role="status" aria-live="polite" hidden></p>
+          <div class="pdf-pages" id="pageGrid" aria-live="polite"></div>
+          <p class="status" id="processStatus" role="status" aria-live="polite"></p>
+          <p class="error-text" id="processError" role="alert" hidden></p>
+        </section>
+
+        <section class="pdf-result" aria-labelledby="result-title">
+          <h2 id="result-title" tabindex="-1" class="sr-only">Результат</h2>
+          <span class="page-badge" id="resultBadge" hidden>Локально</span>
+          <div id="resultEmpty" class="result-empty" hidden></div>
+          <div id="resultBody" class="pdf-result" hidden>
+            <div class="pdf-result__facts">
+              <strong id="resultName"></strong>
+              <span id="resultMeta"></span>
             </div>
-            <div id="resultBody" class="pdf-result" hidden>
-              <div class="pdf-result__facts">
-                <strong id="resultName"></strong>
-                <span id="resultMeta"></span>
-              </div>
-              <div class="download-stack">
-                <button class="button button--primary download-button" id="downloadBtn" type="button">Скачать PDF</button>
+            <div class="download-stack">
+              <button class="button button--primary download-button" id="downloadBtn" type="button">Скачать PDF</button>
+              <div class="result-followup">
                 <a id="continueSplit" class="button button--ghost" href="../razdelit-pdf/" hidden>Разделить PDF</a>
                 <a id="continueMerge" class="button button--ghost" href="../obedinit-pdf/" hidden>Объединить с PDF</a>
               </div>

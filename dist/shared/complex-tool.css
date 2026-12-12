@@ -477,6 +477,607 @@ body.crop-tool {
   margin-top: 8px;
 }
 
+/* --------------------------------------------------------- PDF signature */
+.sign-tool .tool-main {
+  max-width: 1240px;
+}
+
+.sign-tool .sign-workspace {
+  display: grid;
+  gap: 20px;
+}
+
+.sign-tool .sign-file {
+  min-width: 0;
+}
+
+.sign-tool .file-pick {
+  max-width: none;
+}
+
+.sign-tool:not([data-has-file="true"]) .dropzone {
+  min-height: 168px;
+  padding: 24px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.sign-tool:not([data-has-file="true"]) .dropzone:hover {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.sign-tool .dropzone__title {
+  padding: 11px 20px;
+  border-radius: 9px;
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.sign-tool .dropzone:hover .dropzone__title {
+  background: var(--accent-strong);
+}
+
+.sign-tool[data-has-file="true"] .dropzone {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sign-tool[data-has-file="true"] .dropzone__icon,
+.sign-tool[data-has-file="true"] .dropzone__sub,
+.sign-tool[data-has-file="true"] .device-size {
+  display: none;
+}
+
+.sign-tool[data-has-file="true"] .dropzone__title {
+  padding: 0;
+  color: var(--accent-strong);
+  background: transparent;
+  font-size: 14px;
+}
+
+.sign-tool .dropzone__hint {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sign-tool .file-privacy {
+  display: block;
+  margin-top: 3px;
+}
+
+.sign-tool .device-size {
+  width: max-content;
+  max-width: 100%;
+  flex-basis: auto;
+  margin-top: 2px;
+  border: 0;
+  background: transparent;
+}
+
+.sign-tool .device-size summary {
+  min-height: 34px;
+  padding: 4px 0;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sign-tool .device-size summary span {
+  flex: 0 1 auto;
+}
+
+.sign-tool .device-size strong {
+  padding: 0;
+  background: transparent;
+}
+
+.sign-tool .pdf-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.sign-tool .pdf-file-row .status {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.sign-tool .pdf-file-row .button--quiet {
+  flex: none;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-color: transparent;
+  color: var(--muted);
+  background: transparent;
+}
+
+.sign-tool .pdf-file-row .button--quiet:hover:not(:disabled) {
+  color: var(--danger);
+  background: transparent;
+}
+
+.sign-tool .sign-editor {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  align-items: start;
+  gap: 30px 36px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.sign-tool .sign-tools {
+  min-width: 0;
+}
+
+.sign-tool .sign-tools h2 {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.sign-tool .sign-pad {
+  width: 100%;
+  min-height: 132px;
+  margin: 0 0 10px;
+}
+
+.sign-tool .sign-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.sign-tool .sign-actions .button {
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 8px;
+  font-size: 12.5px;
+  white-space: normal;
+  text-align: center;
+}
+
+.sign-tool .sign-tools .help {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.sign-tool .sign-scale {
+  margin-top: 14px;
+}
+
+.sign-tool .sign-page-nav {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.sign-tool .sign-page-nav .button {
+  min-height: 40px;
+  padding: 6px 9px;
+  font-size: 12.5px;
+}
+
+.sign-tool .sign-page-nav .pdf-toolbar__count {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.sign-tool .sign-undo {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.sign-tool .sign-save {
+  margin-top: 14px;
+}
+
+.sign-tool .sign-save .button {
+  width: 100%;
+  min-height: 48px;
+  font-size: 15px;
+}
+
+.sign-tool .sign-stage {
+  min-width: 0;
+  text-align: center;
+}
+
+.sign-tool .sign-preview {
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.sign-tool .sign-result {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.sign-tool .sign-result:has(#resultBody[hidden]) {
+  display: none;
+}
+
+.sign-tool .sign-result .result-empty {
+  display: none;
+}
+
+.sign-tool .sign-result #resultBadge {
+  display: none;
+}
+
+.sign-tool .sign-result .pdf-result {
+  gap: 10px;
+}
+
+.sign-tool .sign-result .download-button {
+  width: 100%;
+  max-width: 380px;
+  min-height: 46px;
+  margin-top: 0;
+}
+
+@media (max-width: 980px) {
+  .sign-tool .sign-editor {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .sign-tool:not([data-has-file="true"]) .dropzone {
+    min-height: 140px;
+    padding: 18px 12px;
+  }
+
+  .sign-tool .pdf-file-row .button--quiet {
+    min-height: 44px;
+  }
+
+  .sign-tool .sign-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .sign-tool .sign-save .button,
+  .sign-tool .sign-result .download-button {
+    max-width: none;
+    min-height: 50px;
+  }
+}
+
+/* ------------------------------------------------------- PDF page editor */
+.organize-tool .tool-main {
+  max-width: 1240px;
+}
+
+.organize-tool .organize-workspace {
+  display: grid;
+  gap: 20px;
+}
+
+.organize-tool .pdf-file {
+  min-width: 0;
+}
+
+.organize-tool .file-pick {
+  max-width: none;
+}
+
+.organize-tool:not([data-has-file="true"]) .dropzone {
+  min-height: 168px;
+  padding: 24px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.organize-tool:not([data-has-file="true"]) .dropzone:hover {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.organize-tool .dropzone__title {
+  padding: 11px 20px;
+  border-radius: 9px;
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.organize-tool .dropzone:hover .dropzone__title {
+  background: var(--accent-strong);
+}
+
+.organize-tool[data-has-file="true"] .dropzone {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.organize-tool[data-has-file="true"] .dropzone__icon,
+.organize-tool[data-has-file="true"] .dropzone__sub,
+.organize-tool[data-has-file="true"] .device-size {
+  display: none;
+}
+
+.organize-tool[data-has-file="true"] .dropzone__title {
+  padding: 0;
+  color: var(--accent-strong);
+  background: transparent;
+  font-size: 14px;
+}
+
+.organize-tool .dropzone__hint {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.organize-tool .file-privacy {
+  display: block;
+  margin-top: 3px;
+}
+
+.organize-tool .device-size {
+  width: max-content;
+  max-width: 100%;
+  flex-basis: auto;
+  margin-top: 2px;
+  border: 0;
+  background: transparent;
+}
+
+.organize-tool .device-size summary {
+  min-height: 34px;
+  padding: 4px 0;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.organize-tool .device-size summary span {
+  flex: 0 1 auto;
+}
+
+.organize-tool .device-size strong {
+  padding: 0;
+  background: transparent;
+}
+
+.organize-tool .pdf-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.organize-tool .pdf-file-row .status {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.organize-tool .pdf-file-row .button--quiet {
+  flex: none;
+  min-height: 34px;
+  padding: 4px 8px;
+  border-color: transparent;
+  color: var(--muted);
+  background: transparent;
+}
+
+.organize-tool .pdf-file-row .button--quiet:hover:not(:disabled) {
+  color: var(--danger);
+  background: transparent;
+}
+
+.organize-tool .queue {
+  display: none;
+}
+
+.organize-tool .organize-editor {
+  min-width: 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.organize-tool .organize-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.organize-tool #selectedCount {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.organize-tool #exportBtn {
+  min-height: 44px;
+  padding: 8px 20px;
+  font-size: 14px;
+}
+
+.organize-tool .organize-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+
+.organize-tool .organize-actions .button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.organize-tool .organize-actions .button:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: var(--surface-secondary);
+}
+
+.organize-tool .pdf-pages {
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.organize-tool .pdf-page {
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.organize-tool .pdf-page__frame {
+  min-height: 160px;
+  border-radius: 6px;
+}
+
+.organize-tool .pdf-page__number {
+  gap: 8px;
+  min-height: 28px;
+}
+
+.organize-tool .pdf-page__index {
+  display: inline-flex;
+  min-width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--muted-strong);
+  background: var(--surface-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.organize-tool .pdf-page__check {
+  width: auto;
+  height: auto;
+  margin-left: auto;
+}
+
+.organize-tool .pdf-page__actions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.organize-tool .pdf-page__actions .icon-button {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  min-height: 34px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.organize-tool .pdf-page__actions .icon-button:hover:not(:disabled) {
+  background: var(--surface-secondary);
+}
+
+.organize-tool .pdf-result {
+  min-width: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.organize-tool .pdf-result:has(#resultBody[hidden]) {
+  display: none;
+}
+
+.organize-tool .pdf-result .pdf-result {
+  gap: 10px;
+}
+
+.organize-tool .pdf-result .download-button {
+  width: 100%;
+  max-width: 360px;
+  min-height: 46px;
+  margin-top: 0;
+}
+
+.organize-tool .pdf-result .result-empty {
+  display: none;
+}
+
+.organize-tool .pdf-result #resultBadge {
+  display: none;
+}
+
+@media (max-width: 680px) {
+  .organize-tool:not([data-has-file="true"]) .dropzone {
+    min-height: 140px;
+    padding: 18px 12px;
+  }
+
+  .organize-tool .organize-bar {
+    flex-wrap: wrap;
+  }
+
+  .organize-tool #exportBtn {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .organize-tool .pdf-pages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .organize-tool .pdf-page__actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .organize-tool .pdf-page__actions .icon-button {
+    height: 36px;
+    min-height: 36px;
+  }
+
+  .organize-tool .pdf-file-row .button--quiet {
+    min-height: 44px;
+  }
+
+  .organize-tool .pdf-result .download-button {
+    max-width: none;
+    min-height: 50px;
+  }
+}
+
 /* ------------------------------------------------------- subtitle timing */
 .subtitle-tool .tool-main {
   max-width: 1180px;

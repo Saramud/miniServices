@@ -211,13 +211,17 @@ function makeTile(item) {
   const number = document.createElement('figcaption');
   number.className = 'pdf-page__number';
   const text = document.createElement('span');
+  text.className = 'pdf-page__order';
+  const pageIndex = document.createElement('span');
+  pageIndex.className = 'pdf-page__index';
+  pageIndex.textContent = '1';
   const checkLabel = document.createElement('label');
   checkLabel.className = 'pdf-page__check';
   const checkbox = document.createElement('input');
   checkbox.type = 'checkbox';
   checkbox.dataset.key = String(item.key);
   checkLabel.append(checkbox);
-  text.append(checkLabel);
+  text.append(pageIndex, checkLabel);
   number.append(text);
   const actions = document.createElement('div');
   actions.className = 'pdf-page__actions';
@@ -305,6 +309,8 @@ function applyRotationTo(key) {
   tile.tile.dataset.rotation = String(rotation);
   const check = tile.number.querySelector('input');
   const pageNumber = state.plan.findIndex((entry) => entry.key === key) + 1;
+  const indexLabel = tile.number.querySelector('.pdf-page__index');
+  if (indexLabel) indexLabel.textContent = String(pageNumber);
   check?.setAttribute('aria-label', t(
     `Выбрать страницу ${pageNumber}${rotationLabel(rotation)}`,
     `Select page ${pageNumber}${rotationLabel(rotation)}`,

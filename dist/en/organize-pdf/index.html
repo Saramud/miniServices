@@ -18,8 +18,9 @@
     <link rel="stylesheet" href="../../pechat-na-a4/style.css">
     <link rel="stylesheet" href="../../tools.css">
     <link rel="stylesheet" href="../../refresh.css">
+    <link rel="stylesheet" href="../../shared/complex-tool.css">
   </head>
-  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+  <body class="tool-page organize-tool" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="site-header">
@@ -65,88 +66,76 @@
         </div>
       </section>
 
-      <div class="tool-layout">
-        <section class="panel controls" id="controls" aria-labelledby="controls-title">
-          <div class="panel__head">
-            <h2 id="controls-title">PDF and settings</h2>
+            <div class="organize-workspace">
+        <section class="pdf-file" id="controls" aria-label="PDF file">
+          <div class="file-pick">
+            <label class="dropzone" id="dropzone" for="fileInput">
+              <input
+                class="sr-only"
+                id="fileInput"
+                type="file"
+                accept="application/pdf,.pdf"
+                aria-labelledby="dropTitle"
+                aria-describedby="fileHelp"
+              >
+              <span class="dropzone__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
+              </span>
+              <span class="dropzone__title" id="dropTitle" data-ready-label="Add a PDF">Choose or drop a PDF</span>
+              <span class="dropzone__sub">One PDF at a time</span>
+            </label>
+            <span class="dropzone__hint" id="fileHelp"><span data-file-limits>One PDF up to 100 MiB and 200 pages.</span><span class="file-privacy">Files stay on your device.</span></span>
+            <details class="device-size">
+              <summary>
+                <span>Service limit per file</span>
+                <strong>up to 100 MiB</strong>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg>
+              </summary>
+              <p>The file size you can process depends on available memory and file contents.</p>
+            </details>
           </div>
-          <div class="controls__section">
-            <div class="section-head"><h3>PDF files</h3></div>
-            <div class="file-pick">
-              <label class="dropzone" id="dropzone" for="fileInput">
-                <input
-                  class="sr-only"
-                  id="fileInput"
-                  type="file"
-                  accept="application/pdf,.pdf"
-
-                  aria-labelledby="dropTitle"
-                  aria-describedby="fileHelp"
-                >
-                <span class="dropzone__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
-                </span>
-                <span class="dropzone__title" id="dropTitle" data-ready-label="Add PDFs">Choose or drop PDFs</span>
-                <span class="dropzone__sub">One PDF at a time</span>
-              </label>
-              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>One PDF up to 100 MiB and 200 pages.</span><span class="file-privacy">Files stay on your device.</span></span>
-              <details class="device-size">
-                  <summary>
-                    <span>Service limit per file</span>
-                    <strong>up to 100 MiB</strong>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg>
-                  </summary>
-                  <p>The size that can be processed depends on free memory and the contents of the PDF.</p>
-                </details>
-            </div>
-            <div class="inline-actions">
-              <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Clear" aria-label="Clear">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg>
-              </button>
-            </div>
+          <div class="pdf-file-row" data-file-ready>
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
-            <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
-            <div class="queue" id="queue" aria-live="polite"></div>
+            <button class="button button--quiet" id="clearAll" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg>
+              <span>Clear</span>
+            </button>
           </div>
-          <div class="controls__section" data-file-ready>
-            <div class="section-head"><h3>Pages</h3></div>
-            <p class="status" id="pagesStatus" role="status" aria-live="polite" hidden></p>
-            <div class="pdf-pages" id="pageGrid" aria-live="polite"></div>
-            <div class="pdf-toolbar">
-              <span class="pdf-toolbar__count" id="selectedCount"></span>
-              <div class="pdf-toolbar__buttons">
-                <button class="button button--ghost button--small" id="rotateBtn" type="button" disabled>Rotate 90В°</button>
-                <button class="button button--ghost button--small" id="deleteBtn" type="button" disabled>Delete</button>
-                <button class="button button--ghost button--small" id="extractBtn" type="button" disabled>Extract</button>
-                <button class="button button--ghost button--small" id="undoBtn" type="button" disabled>Undo step</button>
-                <button class="button button--ghost button--small" id="resetBtn" type="button" disabled>Reset rotations</button>
-              </div>
-            </div>
-            <div class="tool-actions">
-              <button class="button button--primary" id="exportBtn" type="button" disabled>Save PDF</button>
-            </div>
-            <p class="status" id="processStatus" role="status" aria-live="polite"></p>
-            <p class="error-text" id="processError" role="alert" hidden></p>
-          </div>
+          <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+          <div class="queue" id="queue" aria-live="polite"></div>
         </section>
 
-        <section class="panel result-panel" aria-labelledby="result-title">
-          <div class="panel__head">
-            <h2 id="result-title" tabindex="-1">Result</h2>
-            <span class="page-badge" id="resultBadge">Local</span>
+        <section class="organize-editor" data-file-ready aria-labelledby="pages-title">
+          <h2 id="pages-title" class="sr-only">PDF pages</h2>
+          <div class="organize-bar">
+            <span class="pdf-toolbar__count" id="selectedCount"></span>
+            <button class="button button--primary" id="exportBtn" type="button" disabled>Save PDF</button>
           </div>
-          <div class="result-panel__body">
-            <div id="resultEmpty" class="result-empty">
-              <strong>The result will appear here</strong>
-              <p>Name, page count and final size will be shown before download.</p>
+          <div class="organize-actions" role="group" aria-label="Page actions">
+            <button class="button button--ghost button--small" id="rotateBtn" type="button" disabled>Rotate 90°</button>
+            <button class="button button--ghost button--small" id="deleteBtn" type="button" disabled>Delete</button>
+            <button class="button button--ghost button--small" id="extractBtn" type="button" disabled>Extract</button>
+            <button class="button button--ghost button--small" id="undoBtn" type="button" disabled>Undo</button>
+            <button class="button button--ghost button--small" id="resetBtn" type="button" disabled>Reset rotations</button>
+          </div>
+          <p class="status" id="pagesStatus" role="status" aria-live="polite" hidden></p>
+          <div class="pdf-pages" id="pageGrid" aria-live="polite"></div>
+          <p class="status" id="processStatus" role="status" aria-live="polite"></p>
+          <p class="error-text" id="processError" role="alert" hidden></p>
+        </section>
+
+        <section class="pdf-result" aria-labelledby="result-title">
+          <h2 id="result-title" tabindex="-1" class="sr-only">Result</h2>
+          <span class="page-badge" id="resultBadge" hidden>Local</span>
+          <div id="resultEmpty" class="result-empty" hidden></div>
+          <div id="resultBody" class="pdf-result" hidden>
+            <div class="pdf-result__facts">
+              <strong id="resultName"></strong>
+              <span id="resultMeta"></span>
             </div>
-            <div id="resultBody" class="pdf-result" hidden>
-              <div class="pdf-result__facts">
-                <strong id="resultName"></strong>
-                <span id="resultMeta"></span>
-              </div>
-              <div class="download-stack">
-                <button class="button button--primary download-button" id="downloadBtn" type="button">Download PDF</button>
+            <div class="download-stack">
+              <button class="button button--primary download-button" id="downloadBtn" type="button">Download PDF</button>
+              <div class="result-followup">
                 <a id="continueSplit" class="button button--ghost" href="../split-pdf/" hidden>Split PDF</a>
                 <a id="continueMerge" class="button button--ghost" href="../merge-pdf/" hidden>Merge with PDF</a>
               </div>
