@@ -10,6 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 PHOTO = ROOT / "tests" / "fixtures" / "photo-1000x500.png"
+VTT = ROOT / "tests" / "fixtures" / "stage3" / "sample.vtt"
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -138,6 +139,60 @@ def check_crop(browser, origin):
     page.close()
 
 
+def check_subtitles(browser, origin):
+    page = browser.new_page(viewport={"width": 1280, "height": 950}, accept_downloads=True)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(origin + "/sinhronizaciya-subtitrov/")
+
+    expect(page.locator("body")).to_have_class("tool-page subtitle-tool")
+    assert not visible(page, ".result-panel"), "empty subtitle result must be hidden"
+    assert not visible(page, "#shiftSeconds"), "shift controls must be hidden before a file"
+
+    page.locator("#fileInput").set_input_files(str(VTT))
+    page.wait_for_function("document.body.dataset.hasFile === 'true'")
+    expect(page.locator(".result-panel")).to_be_visible()
+    expect(page.locator("#selectedSubtitleName")).to_have_text("sample.vtt")
+    expect(page.locator("#clearAll")).to_contain_text("Очистить")
+    expect(page.locator("#tableBody li")).to_have_count(3)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    page.locator("#shiftSeconds").fill("2")
+    page.wait_for_timeout(300)
+    expect(page.locator("#tableBody li").first).to_contain_text("00:00:03.234")
+    expect(page.locator("#downloadBtn")).to_be_enabled()
+
+    page.locator("#timingAdvanced summary").click()
+    expect(page.locator("#twoPointWrap")).to_be_visible()
+    assert page.locator("#shiftWrap").is_hidden()
+    page.locator("#targetA").fill("00:00:00.500")
+    page.wait_for_timeout(300)
+    expect(page.locator("#downloadBtn")).to_be_enabled()
+
+    page.locator('details.advanced:has(#fieldExport) summary').click()
+    page.locator('input[name="exportFormat"][value="srt"]').check()
+    page.wait_for_timeout(200)
+    with page.expect_download(timeout=30000) as download:
+        page.locator("#downloadBtn").click()
+    body = Path(download.value.path()).read_text(encoding="utf-8")
+    assert "-->" in body and "WEBVTT" not in body, "SRT export expected"
+
+    page.locator("#clearAll").click()
+    page.wait_for_function("document.body.dataset.hasFile === 'false'")
+    assert not visible(page, ".result-panel")
+    assert not visible(page, "#shiftSeconds")
+    assert not errors, errors
+    page.close()
+
+    page = browser.new_page(viewport={"width": 1280, "height": 950})
+    page.goto(origin + "/en/subtitle-sync/")
+    page.locator("#fileInput").set_input_files(str(VTT))
+    page.wait_for_function("document.body.dataset.hasFile === 'true'")
+    expect(page.locator("#clearAll")).to_contain_text("Clear")
+    expect(page.locator("#downloadBtn")).to_contain_text("Download VTT")
+    page.close()
+
+
 def check_mobile(browser, origin):
     for route in ["/pechat-na-a4/", "/en/print-image-on-multiple-pages/", "/obrezat-foto/", "/en/crop-image/"]:
         page = browser.new_page(viewport={"width": 320, "height": 740}, has_touch=True)
@@ -152,6 +207,16 @@ def check_mobile(browser, origin):
             expect(page.locator("#cropBtn")).to_be_visible()
         page.close()
 
+    for route in ["/sinhronizaciya-subtitrov/", "/en/subtitle-sync/"]:
+        page = browser.new_page(viewport={"width": 320, "height": 740}, has_touch=True)
+        page.goto(origin + route)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), route
+        page.locator("#fileInput").set_input_files(str(VTT))
+        page.wait_for_function("document.body.dataset.hasFile === 'true'")
+        expect(page.locator("#downloadBtn")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), route
+        page.close()
+
 
 def main():
     handler = partial(Quiet, directory=str(DIST))
@@ -162,9 +227,10 @@ def main():
         browser = pw.chromium.launch(channel="chrome")
         check_poster(browser, origin)
         check_crop(browser, origin)
+        check_subtitles(browser, origin)
         check_mobile(browser, origin)
         browser.close()
-    print("stage 3 poster and crop: ok")
+    print("stage 3 poster, crop and subtitles: ok")
 
 
 if __name__ == "__main__":

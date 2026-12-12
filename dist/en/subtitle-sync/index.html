@@ -22,9 +22,10 @@
     <link rel="stylesheet" href="../../tools.css">
     <link rel="stylesheet" href="../../sinhronizaciya-subtitrov/style.css">
       <link rel="stylesheet" href="../../refresh.css">
+    <link rel="stylesheet" href="../../shared/complex-tool.css">
     <link rel="stylesheet" href="../../ai.css">
   </head>
-  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+  <body class="tool-page subtitle-tool" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="site-header">
@@ -134,17 +135,16 @@
               </details>
               </div>
 
-            <div class="inline-actions">
-              <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Clear" aria-label="Clear">
+            <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
+            <div class="subtitle-file-row" data-file-ready>
+              <p class="selected-subtitle"><strong id="selectedSubtitleName"></strong><span id="selectedSubtitleMeta"></span></p>
+              <button class="button button--quiet" id="clearAll" type="button">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg>
+                <span>Clear</span>
               </button>
             </div>
-
-            <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
-            <p class="selected-subtitle" data-file-ready><strong id="selectedSubtitleName"></strong><span id="selectedSubtitleMeta"></span></p>
             <p class="error-text" id="fileError" role="alert" hidden></p>
             <a class="file-error-help" href="#guide">File requirements</a>
-            <a class="download-jump" href="#result-title"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg><span class="download-jump__label">View result</span></a>
           </div>
 
           <div class="controls__section" data-file-ready>
