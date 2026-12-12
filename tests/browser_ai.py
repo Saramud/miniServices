@@ -176,6 +176,7 @@ def run():
         print('PASS: VTT translation, preserved timings/markup and retiming invalidation at 320px')
 
         page.goto(origin+'/en/')
+        page.locator('#catalogAi > summary').click()
         page.locator('#aiPlanner textarea').fill('Compress photos and make a PDF')
         suggest = page.get_by_role('button', name='Suggest steps', exact=True)
         expect(suggest).to_be_enabled(); suggest.click()

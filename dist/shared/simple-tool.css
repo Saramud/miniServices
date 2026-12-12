@@ -265,6 +265,12 @@ body.simple-tool .segmented label span {
   min-height: 40px;
 }
 
+body.simple-tool .controls > .ai-box {
+  margin-top: 20px;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--line);
+}
+
 body.simple-tool .result-panel {
   margin-top: 26px;
   padding-top: 20px;

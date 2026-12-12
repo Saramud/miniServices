@@ -28,7 +28,7 @@ export function mountImageDescription(container, { en, getImages }) {
       renderText(output, text, 'en'); appendTextDownload(output, text, `${safeBase(signature)}-alt.txt`, en);
     });
   });
-  refresh(); return { update };
+  refresh(); return { update, root: box.root };
 }
 
 if (typeof document !== 'undefined' && isActiveView(import.meta.url) && document.getElementById('aiPlanner')) {

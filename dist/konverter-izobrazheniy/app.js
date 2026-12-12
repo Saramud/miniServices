@@ -86,7 +86,7 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
   ),
 });
 
-const imageAI = HEIF_ONLY ? { update() {} } : mountImageDescription(el.resultName.closest('.panel'), { en: IS_EN, getImages: () => state.items.filter((item) => !item.heif) });
+const imageAI = HEIF_ONLY ? { update() {}, root: null } : mountImageDescription(el.convertBtn.closest('.panel'), { en: IS_EN, getImages: () => state.items.filter((item) => !item.heif) });
 const cancelHeif = document.createElement('button');
 cancelHeif.type = 'button'; cancelHeif.className = 'button button--ghost'; cancelHeif.textContent = t('Отменить', 'Cancel'); cancelHeif.hidden = true;
 el.convertBtn.after(cancelHeif);
@@ -299,6 +299,7 @@ function invalidateResults() {
 
 function render() {
   cancelHeif.hidden = !state.controller;
+  if (imageAI.root) imageAI.root.hidden = state.items.length === 0;
   imageAI.update();
   showSelected(state.items.length > 0);
   renderQueue();

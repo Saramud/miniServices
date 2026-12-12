@@ -1,0 +1,334 @@
+/* Stage 4 — simplified catalog.
+   Loaded only by the RU and EN main pages so tool layouts stay untouched. */
+
+.catalog-page .catalog {
+  padding-block: clamp(22px, 3.5vw, 40px) clamp(28px, 5vw, 56px);
+}
+
+.catalog-page .catalog h1 {
+  max-width: none;
+  margin: 0 0 6px;
+  font-size: clamp(28px, 4vw, 46px);
+  line-height: 1.08;
+}
+
+.catalog-page .catalog__lead {
+  max-width: 62ch;
+  margin: 0 0 clamp(18px, 2.6vw, 26px);
+  font-size: clamp(14px, 1.2vw, 16px);
+}
+
+/* One quiet search row: no visible label, help text or repeated privacy note. */
+.catalog-page .catalog-search {
+  margin-bottom: 18px;
+}
+
+.catalog-page .catalog-search__field {
+  min-height: 52px;
+  border-radius: 12px;
+}
+
+.catalog-page .catalog-search__field svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted-strong);
+}
+
+.catalog-page .catalog-search__field input {
+  font-size: 16px;
+}
+
+/* One clear control: the custom button has a real label. */
+.catalog-page .catalog-search__field input::-webkit-search-cancel-button,
+.catalog-page .catalog-search__field input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Categories sit between search and the grid, as the single filter row. */
+.catalog-page .catalog-toolbar {
+  align-items: center;
+  margin: 0 auto 14px;
+}
+
+.catalog-page .catalog-toolbar h2 {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.catalog-page .catalog-filters {
+  gap: 2px;
+}
+
+.catalog-page .catalog-filters button {
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--muted-strong);
+  background: transparent;
+  font-size: 13px;
+}
+
+.catalog-page .catalog-filters button:hover,
+.catalog-page .catalog-filters button:focus-visible {
+  border-color: transparent;
+  background: var(--accent-pale);
+}
+
+.catalog-page .catalog-filters button[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+/* Compact app-catalog cards: one icon, one name, one short line. */
+.catalog-page .catalog-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.catalog-page .catalog-card {
+  min-height: 0;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.catalog-page .catalog-card:hover {
+  border-color: var(--line-strong);
+  background: var(--accent-pale);
+}
+
+.catalog-page .catalog-card__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+
+.catalog-page .catalog-card__icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.catalog-page .catalog-card__text {
+  gap: 3px;
+}
+
+.catalog-page .catalog-card__label {
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.catalog-page .catalog-card__desc {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+/* Scenarios follow the tools: one human sentence, no technical chain. */
+.catalog-page .catalog-scenarios {
+  margin-top: clamp(30px, 4.5vw, 48px);
+  padding-top: clamp(18px, 3vw, 28px);
+  border-top: 1px solid var(--line);
+}
+
+.catalog-page .section-heading h2 {
+  margin-bottom: 3px;
+  font-size: 16px;
+}
+
+.catalog-page .section-heading p {
+  margin-bottom: 10px;
+  font-size: 12.5px;
+}
+
+.catalog-page .scenario-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.catalog-page .scenario-card {
+  min-height: 0;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--surface);
+  text-decoration: none;
+}
+
+.catalog-page .scenario-card:hover,
+.catalog-page .scenario-card:focus-visible {
+  border-color: var(--line-strong);
+  background: var(--accent-pale);
+}
+
+.catalog-page .scenario-card__icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 8px;
+}
+
+.catalog-page .scenario-card__icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.catalog-page .scenario-card__text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.catalog-page .scenario-card__title {
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.catalog-page .scenario-card__desc {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+/* The experimental planner stays available but does not compete with the grid. */
+.catalog-page .catalog-ai {
+  width: min(100% - 40px, var(--content-max));
+  margin: 30px auto 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.catalog-page .catalog-ai > summary {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-strong);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+  list-style: none;
+}
+
+.catalog-page .catalog-ai > summary::-webkit-details-marker {
+  display: none;
+}
+
+.catalog-page .catalog-ai > summary::after {
+  margin-left: auto;
+  content: "+";
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.catalog-page .catalog-ai[open] > summary {
+  color: var(--ink);
+}
+
+.catalog-page .catalog-ai[open] > summary::after {
+  content: "−";
+}
+
+.catalog-page .catalog-ai #aiPlanner.ai-catalog {
+  margin: 6px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.catalog-page .catalog-ai .ai-box {
+  padding: 8px 0 0;
+  border-top: 0;
+}
+
+.catalog-page .catalog-ai .ai-box h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 1000px) {
+  .catalog-page .catalog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .catalog-page .catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .catalog-page .scenario-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .catalog-page .catalog-ai {
+    width: min(100% - 24px, var(--content-max));
+  }
+}
+
+@media (max-width: 560px) {
+  .catalog-page .catalog {
+    padding-top: 18px;
+  }
+
+  .catalog-page .catalog-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .catalog-page .catalog-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+  }
+
+  .catalog-page .catalog-card__icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .catalog-page .catalog-card__text {
+    flex: 1;
+  }
+
+  .catalog-page .catalog-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .catalog-page .catalog-filters button {
+    min-height: 40px;
+    padding-inline: 10px;
+  }
+
+  .catalog-page .catalog-search__field {
+    min-height: 50px;
+  }
+
+  .catalog-page .catalog-search__field button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .catalog-page .scenario-card {
+    padding: 11px 12px;
+  }
+}

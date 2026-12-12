@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
@@ -6,23 +6,24 @@
     <title>Photo, PDF, video and subtitle tools вЂ” miniServices</title>
     <meta
       name="description"
-      content="Sixteen free browser tools: PDF editing, signing, compression, PDF to JPG, image crop/resize/convert, photos, subtitles and video. Files stay local."
+      content="29 free browser tools for photos, PDF and video: compress, merge, sign, convert, subtitles and recognition. Files stay on your device."
     >
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="miniServices">
     <meta property="og:locale" content="en_US">
     <meta property="og:title" content="Photo, PDF, video and subtitle tools вЂ” miniServices">
-    <meta property="og:description" content="Sixteen free browser tools: PDF editing, signing, compression, PDF to JPG, image crop/resize/convert, photos, subtitles and video. Files stay local.">
+    <meta property="og:description" content="29 free browser tools for photos, PDF and video: compress, merge, sign, convert, subtitles and recognition. Files stay on your device.">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Photo, PDF, video and subtitle tools вЂ” miniServices">
-    <meta name="twitter:description" content="Sixteen free browser tools: PDF editing, signing, compression, PDF to JPG, image crop/resize/convert, photos, subtitles and video. Files stay local.">
+    <meta name="twitter:description" content="29 free browser tools for photos, PDF and video: compress, merge, sign, convert, subtitles and recognition. Files stay on your device.">
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../styles.css">
     <link rel="stylesheet" href="../tools.css">
       <link rel="stylesheet" href="../refresh.css">
     <link rel="stylesheet" href="../ai.css">
+    <link rel="stylesheet" href="../shared/catalog.css">
   </head>
-  <body data-cache-policy="ephemeral">
+  <body class="catalog-page" data-cache-policy="ephemeral">
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="site-header">
@@ -58,209 +59,146 @@
       <section class="container catalog" id="tools" aria-labelledby="tools-title">
         <div class="catalog__intro">
           <h1 id="tools-title">What would you like to do?</h1>
-          <p class="catalog__lead">Simple tools for your files.<span class="file-privacy">Files stay on your device.</span></p>
+          <p class="catalog__lead">Simple tools for photos, PDF and video. Files are processed on your device.</p>
         </div>
+
         <div class="catalog-search">
-          <label for="catalogSearch">Find a tool</label>
+          <label class="sr-only" for="catalogSearch">Find a tool</label>
           <div class="catalog-search__field">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
-            <input id="catalogSearch" type="search" placeholder="For example, merge PDF" autocomplete="off" aria-describedby="catalogSearchHelp">
-            <button id="catalogSearchClear" type="button" hidden aria-label="Clear search">Г—</button>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-search"></use></svg>
+            <input id="catalogSearch" type="search" placeholder="Find a tool" autocomplete="off">
+            <button id="catalogSearchClear" type="button" hidden aria-label="Clear search">×</button>
           </div>
-          <p class="help" id="catalogSearchHelp">Search by task and synonym. Files stay on your device.</p>
           <p class="sr-only" id="catalogSearchStatus" role="status" aria-live="polite"></p>
         </div>
 
-        <section class="catalog-scenarios" id="catalogScenarios" aria-labelledby="scenarios-title">
-          <div class="section-heading">
-            <h2 id="scenarios-title">Ready-made scenarios</h2>
-            <p>Only working tools in a short chain. You can stop or skip any step.</p>
-          </div>
-          <div class="scenario-grid">
-          <a class="scenario-card" href="./prepare-documents/">
-            <span class="scenario-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg></span>
-            <span class="scenario-card__title">Prepare documents</span>
-            <span class="scenario-card__desc">Photos в†’ PDF в†’ merge в†’ pages.</span>
-            <span class="scenario-card__steps">Photos to PDF В· Merge PDF В· Organize pages</span>
-          </a>
-          <a class="scenario-card" href="./prepare-photos/">
-            <span class="scenario-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-resize"></use></svg></span>
-            <span class="scenario-card__title">Send photos</span>
-            <span class="scenario-card__desc">Resize в†’ format в†’ compress в†’ ZIP.</span>
-            <span class="scenario-card__steps">Resize В· Convert В· Compress</span>
-          </a>
-          <a class="scenario-card" href="./print-image-on-multiple-pages/">
-            <span class="scenario-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-poster"></use></svg></span>
-            <span class="scenario-card__title">Print a poster</span>
-            <span class="scenario-card__desc">Size в†’ A4/A3 в†’ PDF with a test square.</span>
-            <span class="scenario-card__steps">Print on A4</span>
-          </a>
-          </div>
-        </section>
         <div class="catalog-toolbar">
           <h2 id="all-tools-title">All tools</h2>
           <div class="catalog-filters" role="group" aria-label="Categories">
             <button type="button" data-category="all" aria-pressed="true">All</button>
             <button type="button" data-category="pdf" aria-pressed="false">PDF</button>
             <button type="button" data-category="image" aria-pressed="false">Images</button>
-            <button type="button" data-category="video" aria-pressed="false">Video and audio</button>
-            <button type="button" data-category="text" aria-pressed="false">Text and subtitles</button>
+            <button type="button" data-category="video" aria-pressed="false">Video</button>
+            <button type="button" data-category="text" aria-pressed="false">Text</button>
           </div>
         </div>
 
         <div class="catalog-grid">
-          <a class="catalog-card" data-category="text" data-tags="сканер scan документ text текст audio аудио notes конспект перевод translate subtitles audio-to-text" href="./audio-to-text/"><span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#catalog-icon-subtitles"></use></svg></span><span class="catalog-card__text"><span class="catalog-card__label">Audio to text and notes</span><span class="catalog-card__desc">Transcribe speech, edit the text and download TXT, SRT or VTT.</span></span><svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg></a>
-          <a class="catalog-card" data-category="text" data-tags="сканер scan документ text текст audio аудио notes конспект перевод translate subtitles translate-subtitles" href="./translate-subtitles/"><span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#catalog-icon-subtitles"></use></svg></span><span class="catalog-card__text"><span class="catalog-card__label">Translate subtitles</span><span class="catalog-card__desc">Translate and edit SRT/VTT while retaining timestamps.</span></span><svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg></a>
-          <a class="catalog-card" data-category="pdf" data-tags="сканер scan документ text текст audio аудио notes конспект перевод translate subtitles document-scanner" href="./document-scanner/"><span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg></span><span class="catalog-card__text"><span class="catalog-card__label">Document scanner</span><span class="catalog-card__desc">Straighten photographed pages using four corners and create a PDF.</span></span><svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg></a>
-          <a class="catalog-card" data-category="image" data-tags="ocr text текст фото фон background id документы id-photo-maker" href="./id-photo-maker/"><span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#catalog-icon-crop"></use></svg></span><span class="catalog-card__text"><span class="catalog-card__label">ID photo maker</span><span class="catalog-card__desc">Crop a photo to dimensions in millimetres and create an A4 print sheet.</span></span><svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg></a>
-          <a class="catalog-card" data-category="image" data-tags="ocr text текст фото фон background id документы remove-background" href="./remove-background/"><span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#catalog-icon-clean-metadata"></use></svg></span><span class="catalog-card__text"><span class="catalog-card__label">Remove image background</span><span class="catalog-card__desc">Separate a subject from its background and save a transparent image.</span></span><svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg></a>
-          <a class="catalog-card" data-category="pdf" data-tags="ocr text текст фото фон background id документы pdf-to-text" href="./pdf-to-text/"><span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#catalog-icon-pdf-jpg"></use></svg></span><span class="catalog-card__text"><span class="catalog-card__label">PDF to text</span><span class="catalog-card__desc">Extract a PDF text layer or recognize scanned pages on your device.</span></span><svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg></a>
-          <a class="catalog-card" data-category="text" data-tags="ocr text текст фото фон background id документы image-to-text" href="./image-to-text/"><span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#catalog-icon-subtitles"></use></svg></span><span class="catalog-card__text"><span class="catalog-card__label">Image to text</span><span class="catalog-card__desc">Extract printed Russian and English text from an image.</span></span><svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg></a>
-          <a class="catalog-card" data-category="video" data-tags="видео mp3 извлечь звук аудио extract audio music wav" href="./video-to-mp3/"><span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg></span><span class="catalog-card__text"><span class="catalog-card__label">Video to MP3</span><span class="catalog-card__desc">Extract the first audio stream to MP3 or WAV on your device.</span></span></a>
-<a class="catalog-card" data-category="video" data-tags="сжать видео уменьшить вес размер 10 мб compress video size" href="./compress-video/"><span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg></span><span class="catalog-card__text"><span class="catalog-card__label">Compress video to a target size</span><span class="catalog-card__desc">Set a size limit in MB and download MP4. The final file is checked against your limit.</span></span></a>
-<a class="catalog-card" data-category="video" data-tags="видео gif гиф гифка анимация video gif loop" href="./video-to-gif/"><span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg></span><span class="catalog-card__text"><span class="catalog-card__label">Video to GIF</span><span class="catalog-card__desc">Save a clip up to 10 seconds as a looping GIF without sound.</span></span></a>
-<a class="catalog-card" data-category="image" data-tags="heic heif iphone jpg png конвертер фотографии айфон" href="./heic-to-jpg/"><span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#catalog-icon-convert-image"></use></svg></span><span class="catalog-card__text"><span class="catalog-card__label">HEIC to JPG or PNG</span><span class="catalog-card__desc">Convert HEIC/HEIF photos locally, one at a time or in a batch of up to 20 files.</span></span></a>
-<a class="catalog-card" data-category="pdf" data-tags="перевод переводчик конспект содержание резюме текст translate summary summarize ai" href="./translate-pdf/"><span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#catalog-icon-pdf-jpg"></use></svg></span><span class="catalog-card__text"><span class="catalog-card__label">Translate PDF</span><span class="catalog-card__desc">Translate text locally; export TXT and PDF.</span></span><svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg></a>
-          <a class="catalog-card" data-category="pdf" data-tags="перевод переводчик конспект содержание резюме текст translate summary summarize ai" href="./summarize-pdf/"><span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#catalog-icon-pdf-jpg"></use></svg></span><span class="catalog-card__text"><span class="catalog-card__label">Summarize PDF</span><span class="catalog-card__desc">Create a concise document summary on your device.</span></span><svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg></a>
-          <a class="catalog-card" data-category="image" data-tags="poster print a4 a3 sheets large image" id="photo-tools" href="./print-image-on-multiple-pages/">
-            <span class="catalog-card__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-poster"></use></svg>
-            </span>
-            <span class="catalog-card__text">
-              <span class="catalog-card__label">Print a poster</span>
-              <span class="catalog-card__desc">Split an image across A4, A3 or Letter sheets.</span>
-            </span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
+          <a class="catalog-card" data-category="pdf" data-tags="сканер scan документ text текст audio аудио notes конспект перевод translate subtitles document-scanner" href="./document-scanner/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Document scanner</span><span class="catalog-card__desc">Straighten page photos into a PDF.</span></span>
           </a>
           <a class="catalog-card" data-category="pdf" data-tags="photos pdf document combine" href="./photos-to-pdf/">
-            <span class="catalog-card__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg>
-            </span>
-            <span class="catalog-card__text">
-              <span class="catalog-card__label">Photos to PDF</span>
-              <span class="catalog-card__desc">Combine up to 50 photos into one PDF.</span>
-            </span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Photos to PDF</span><span class="catalog-card__desc">Up to 50 photos in one PDF.</span></span>
           </a>
-          <a class="catalog-card" data-category="image" data-tags="compress reduce size kb mb photo" href="./batch-image-compressor/">
-            <span class="catalog-card__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-compress"></use></svg>
-            </span>
-            <span class="catalog-card__text">
-              <span class="catalog-card__label">Compress photos</span>
-              <span class="catalog-card__desc">Make JPG, PNG or WebP files smaller.</span>
-            </span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
+          <a class="catalog-card" data-category="pdf" data-tags="merge join combine pdf" href="./merge-pdf/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-merge-pdf"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Merge PDF</span><span class="catalog-card__desc">Several PDFs in one file.</span></span>
           </a>
-
-          <a class="catalog-card" data-category="image" data-tags="exif gps metadata remove privacy photo" href="./remove-exif/">
-            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-clean-metadata"></use></svg></span>
-            <span class="catalog-card__text"><span class="catalog-card__label">Remove metadata</span><span class="catalog-card__desc">Strip EXIF, GPS and text metadata.</span></span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
+          <a class="catalog-card" data-category="pdf" data-tags="split cut separate pdf pages" href="./split-pdf/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-split-pdf"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Split PDF</span><span class="catalog-card__desc">Pages, ranges or a selection.</span></span>
           </a>
-          <a class="catalog-card" data-category="image" data-tags="convert jpg png webp format image" href="./image-converter/">
-            <span class="catalog-card__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-convert-image"></use></svg>
-            </span>
-            <span class="catalog-card__text">
-              <span class="catalog-card__label">Convert images</span>
-              <span class="catalog-card__desc">Change JPG, PNG or WebP format.</span>
-            </span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
-          </a>
-
-          <a class="catalog-card" data-category="image" data-tags="crop cut photo pixels aspect rotate" href="./crop-image/">
-            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-crop"></use></svg></span>
-            <span class="catalog-card__text"><span class="catalog-card__label">Crop a photo</span><span class="catalog-card__desc">Crop precisely in pixels and rotate.</span></span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
-          </a>
-          <a class="catalog-card" data-category="image" data-tags="resize reduce width height pixels" href="./resize-image/">
-            <span class="catalog-card__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-resize"></use></svg>
-            </span>
-            <span class="catalog-card__text">
-              <span class="catalog-card__label">Resize images</span>
-              <span class="catalog-card__desc">Reduce by long side or exact pixels.</span>
-            </span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
-          </a>
-
-          <a class="catalog-card" data-category="pdf" data-tags="pdf jpg png image pages render convert" href="./pdf-to-jpg/">
-            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-pdf-jpg"></use></svg></span>
-            <span class="catalog-card__text"><span class="catalog-card__label">PDF to JPG</span><span class="catalog-card__desc">Render selected PDF pages as images.</span></span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
-          </a>
-
-
-          <a class="catalog-card" data-category="pdf" data-tags="sign signature pdf handwritten подпись" href="./sign-pdf/">
-            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-sign-pdf"></use></svg></span>
-            <span class="catalog-card__text"><span class="catalog-card__label">Sign PDF</span><span class="catalog-card__desc">Place a visual handwritten signature.</span></span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
+          <a class="catalog-card" data-category="pdf" data-tags="organize pages rotate delete reorder" href="./organize-pdf/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-organize-pdf"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">PDF pages</span><span class="catalog-card__desc">Rotate, delete and reorder pages.</span></span>
           </a>
           <a class="catalog-card" data-category="pdf" data-tags="compress pdf reduce size mb scan" href="./compress-pdf/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-compress-pdf"></use></svg></span>
-            <span class="catalog-card__text"><span class="catalog-card__label">Compress PDF</span><span class="catalog-card__desc">Keep structure or use explicit scan mode.</span></span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
+            <span class="catalog-card__text"><span class="catalog-card__label">Compress PDF</span><span class="catalog-card__desc">Smaller file, structure kept.</span></span>
           </a>
-          <a class="catalog-card" data-category="pdf" data-tags="merge join combine pdf" href="./merge-pdf/">
-            <span class="catalog-card__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-merge-pdf"></use></svg>
-            </span>
-            <span class="catalog-card__text">
-              <span class="catalog-card__label">Merge PDF files</span>
-              <span class="catalog-card__desc">Combine several PDFs into one file.</span>
-            </span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
+          <a class="catalog-card" data-category="pdf" data-tags="pdf jpg png image pages render convert" href="./pdf-to-jpg/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-pdf-jpg"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">PDF to JPG</span><span class="catalog-card__desc">PDF pages as images.</span></span>
           </a>
-          <a class="catalog-card" data-category="pdf" data-tags="split cut separate pdf pages" href="./split-pdf/">
-            <span class="catalog-card__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-split-pdf"></use></svg>
-            </span>
-            <span class="catalog-card__text">
-              <span class="catalog-card__label">Split a PDF</span>
-              <span class="catalog-card__desc">Get pages, ranges or selected pages.</span>
-            </span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
+          <a class="catalog-card" data-category="pdf" data-tags="ocr text текст фото фон background id документы pdf-to-text" href="./pdf-to-text/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-pdf-jpg"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">PDF to text</span><span class="catalog-card__desc">Text from a PDF or a scan.</span></span>
           </a>
-          <a class="catalog-card" data-category="pdf" data-tags="organize pages rotate delete reorder" href="./organize-pdf/">
-            <span class="catalog-card__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-organize-pdf"></use></svg>
-            </span>
-            <span class="catalog-card__text">
-              <span class="catalog-card__label">Organize PDF pages</span>
-              <span class="catalog-card__desc">Rotate, delete and reorder pages.</span>
-            </span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
+          <a class="catalog-card" data-category="pdf" data-tags="перевод переводчик конспект содержание резюме текст translate summary summarize ai" href="./translate-pdf/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-pdf-jpg"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Translate PDF</span><span class="catalog-card__desc">Translate a PDF into TXT or PDF.</span></span>
+          </a>
+          <a class="catalog-card" data-category="pdf" data-tags="перевод переводчик конспект содержание резюме текст translate summary summarize ai" href="./summarize-pdf/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-pdf-jpg"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Summarize PDF</span><span class="catalog-card__desc">A concise summary of a document.</span></span>
+          </a>
+          <a class="catalog-card" data-category="pdf" data-tags="sign signature pdf handwritten подпись" href="./sign-pdf/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-sign-pdf"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Sign PDF</span><span class="catalog-card__desc">A handwritten signature on a page.</span></span>
+          </a>
+          <a class="catalog-card" data-category="image" data-tags="crop cut photo pixels aspect rotate" href="./crop-image/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-crop"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Crop a photo</span><span class="catalog-card__desc">Precise cropping and rotation.</span></span>
+          </a>
+          <a class="catalog-card" data-category="image" data-tags="resize reduce width height pixels" href="./resize-image/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-resize"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Resize photos</span><span class="catalog-card__desc">By long side or exact pixels.</span></span>
+          </a>
+          <a class="catalog-card" data-category="image" data-tags="compress reduce size kb mb photo" href="./batch-image-compressor/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-compress"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Compress photos</span><span class="catalog-card__desc">Smaller JPG, PNG and WebP files.</span></span>
+          </a>
+          <a class="catalog-card" data-category="image" data-tags="convert jpg png webp format image" href="./image-converter/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-convert-image"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Convert photos</span><span class="catalog-card__desc">JPG, PNG and WebP to another format.</span></span>
+          </a>
+          <a class="catalog-card" data-category="image" data-tags="heic heif iphone jpg png конвертер фотографии айфон" href="./heic-to-jpg/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-convert-image"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">HEIC to JPG</span><span class="catalog-card__desc">iPhone photos as JPG or PNG.</span></span>
+          </a>
+          <a class="catalog-card" data-category="image" data-tags="ocr text текст фото фон background id документы remove-background" href="./remove-background/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-clean-metadata"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Remove background</span><span class="catalog-card__desc">Transparent background for a subject.</span></span>
+          </a>
+          <a class="catalog-card" data-category="image" data-tags="exif gps metadata remove privacy photo" href="./remove-exif/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-clean-metadata"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Remove metadata</span><span class="catalog-card__desc">Strip EXIF, GPS and captions.</span></span>
+          </a>
+          <a class="catalog-card" data-category="image" data-tags="ocr text текст фото фон background id документы id-photo-maker" href="./id-photo-maker/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-crop"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">ID photo</span><span class="catalog-card__desc">Crop to ID size and print on A4.</span></span>
+          </a>
+          <a class="catalog-card" data-category="image" data-tags="poster print a4 a3 sheets large image" id="photo-tools" href="./print-image-on-multiple-pages/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-poster"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Print a poster</span><span class="catalog-card__desc">A large image on A4 or A3 sheets.</span></span>
           </a>
           <a class="catalog-card" data-category="video" data-tags="video mp4 mp3 convert extract audio" id="video-tools" href="./video-converter/">
-            <span class="catalog-card__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg>
-            </span>
-            <span class="catalog-card__text">
-              <span class="catalog-card__label">Convert video</span>
-              <span class="catalog-card__desc">Save a video as MP4 or its audio as MP3.</span>
-            </span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Convert video</span><span class="catalog-card__desc">MP4 or MP3 from any video.</span></span>
+          </a>
+          <a class="catalog-card" data-category="video" data-tags="сжать видео уменьшить вес размер 10 мб compress video size" href="./compress-video/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Compress video</span><span class="catalog-card__desc">MP4 under a target size.</span></span>
+          </a>
+          <a class="catalog-card" data-category="video" data-tags="видео gif гиф гифка анимация video gif loop" href="./video-to-gif/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Video to GIF</span><span class="catalog-card__desc">Looping GIF up to 10 seconds.</span></span>
+          </a>
+          <a class="catalog-card" data-category="video" data-tags="видео mp3 извлечь звук аудио extract audio music wav" href="./video-to-mp3/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Video to MP3</span><span class="catalog-card__desc">Audio from video as MP3 or WAV.</span></span>
           </a>
           <a class="catalog-card" data-category="text" data-tags="subtitles speech text srt video transcript" href="./video-to-srt/">
-            <span class="catalog-card__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-subtitles"></use></svg>
-            </span>
-            <span class="catalog-card__text">
-              <span class="catalog-card__label">Create subtitles</span>
-              <span class="catalog-card__desc">Generate SRT subtitles from video.</span>
-            </span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-subtitles"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Create subtitles</span><span class="catalog-card__desc">SRT subtitles from video.</span></span>
           </a>
           <a class="catalog-card" data-category="text" data-tags="sync subtitle srt vtt timing shift" href="./subtitle-sync/">
-            <span class="catalog-card__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-sync"></use></svg>
-            </span>
-            <span class="catalog-card__text">
-              <span class="catalog-card__label">Fix subtitle timing</span>
-              <span class="catalog-card__desc">Sync SRT or VTT subtitles with your video.</span>
-            </span>
-            <svg class="catalog-card__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-right"></use></svg>
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-sync"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Fix subtitles</span><span class="catalog-card__desc">Shift and stretch timings.</span></span>
+          </a>
+          <a class="catalog-card" data-category="text" data-tags="сканер scan документ text текст audio аудио notes конспект перевод translate subtitles translate-subtitles" href="./translate-subtitles/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-subtitles"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Translate subtitles</span><span class="catalog-card__desc">Translate SRT and VTT with timings.</span></span>
+          </a>
+          <a class="catalog-card" data-category="text" data-tags="сканер scan документ text текст audio аудио notes конспект перевод translate subtitles audio-to-text" href="./audio-to-text/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-subtitles"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Audio to text</span><span class="catalog-card__desc">Speech to TXT, SRT or VTT.</span></span>
+          </a>
+          <a class="catalog-card" data-category="text" data-tags="ocr text текст фото фон background id документы recognize recognition extract image-to-text" href="./image-to-text/">
+            <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-subtitles"></use></svg></span>
+            <span class="catalog-card__text"><span class="catalog-card__label">Image to text</span><span class="catalog-card__desc">Printed text from a photo.</span></span>
           </a>
         </div>
 
@@ -269,14 +207,39 @@
           <p>Reset the filter or choose a category.</p>
           <button class="button button--ghost" id="catalogReset" type="button">Reset filter</button>
         </div>
+
+        <section class="catalog-scenarios" id="catalogScenarios" aria-labelledby="scenarios-title">
+          <div class="section-heading">
+            <h2 id="scenarios-title">Ready-made scenarios</h2>
+            <p>A few steps in a row. Skip any of them.</p>
+          </div>
+          <div class="scenario-grid">
+            <a class="scenario-card" href="./prepare-documents/">
+              <span class="scenario-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg></span>
+              <span class="scenario-card__text"><span class="scenario-card__title">Prepare documents</span><span class="scenario-card__desc">Photos, PDFs and pages in one document.</span></span>
+            </a>
+            <a class="scenario-card" href="./prepare-photos/">
+              <span class="scenario-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-resize"></use></svg></span>
+              <span class="scenario-card__text"><span class="scenario-card__title">Send photos</span><span class="scenario-card__desc">Resize, convert and compress photos for sending.</span></span>
+            </a>
+            <a class="scenario-card" href="./print-image-on-multiple-pages/">
+              <span class="scenario-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-poster"></use></svg></span>
+              <span class="scenario-card__text"><span class="scenario-card__title">Print a poster</span><span class="scenario-card__desc">A large image across A4 or A3 sheets.</span></span>
+            </a>
+          </div>
+        </section>
       </section>
-    <div id="aiPlanner" class="ai-catalog"></div>
+
+      <details class="catalog-ai" id="catalogAi">
+        <summary>Find tools by description</summary>
+        <div id="aiPlanner" class="ai-catalog"></div>
+      </details>
     </main>
 
     <footer class="site-footer">
       <div class="container site-footer__inner">
         <div class="footer-info">
-          <span>В© 2026 miniServices</span>
+          <span>© 2026 miniServices</span>
           <a href="./about/">About and privacy</a>
         </div>
       </div>
