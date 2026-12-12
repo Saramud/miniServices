@@ -18,8 +18,9 @@
     <link rel="stylesheet" href="../pechat-na-a4/style.css">
     <link rel="stylesheet" href="../tools.css">
     <link rel="stylesheet" href="../refresh.css">
+    <link rel="stylesheet" href="../shared/simple-tool.css">
   </head>
-  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+  <body class="tool-page simple-tool" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">К содержимому</a>
 
     <header class="site-header">
@@ -102,7 +103,7 @@
             <div class="inline-actions">
               <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Очистить" aria-label="Очистить">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-trash"></use></svg>
-              </button>
+              <span class="clear-label">Очистить</span></button>
             </div>
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
@@ -110,7 +111,6 @@
           </div>
           <div class="controls__section" data-file-ready>
             <div class="section-head"><h3>Порядок и результат</h3></div>
-            <p class="help">Стрелки меняют порядок документов. Внутри каждого PDF страницы сохраняют свой порядок.</p>
             <div class="tool-actions">
               <button class="button button--primary" id="mergeBtn" type="button" disabled>Объединить PDF</button>
             </div>

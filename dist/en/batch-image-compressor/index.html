@@ -21,8 +21,9 @@
     <link rel="stylesheet" href="../../pechat-na-a4/style.css">
     <link rel="stylesheet" href="../../tools.css">
       <link rel="stylesheet" href="../../refresh.css">
+    <link rel="stylesheet" href="../../shared/simple-tool.css">
   </head>
-  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+  <body class="tool-page simple-tool" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="site-header">
@@ -136,7 +137,7 @@
             <div class="inline-actions">
               <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Clear" aria-label="Clear">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg>
-              </button>
+              <span class="clear-label">Clear</span></button>
             </div>
 
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
@@ -255,6 +256,7 @@
               <a id="continuePdf" class="button button--ghost" href="../photos-to-pdf/" hidden>Create a PDF from these photos</a>
               <a id="continueResize" class="button button--ghost" href="../resize-image/" hidden>Resize these photos</a>
               <a id="continueConvert" class="button button--ghost" href="../image-converter/" hidden>Convert the format</a>
+              <button id="startOver" class="button button--ghost" type="button">Process other files</button>
             </div>
 
             <div id="batchEmpty" class="result-empty" style="margin-top:14px">

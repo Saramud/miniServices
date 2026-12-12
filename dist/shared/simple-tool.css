@@ -1,0 +1,429 @@
+/* Shared simplification layer for the simple tools (TZ stage 2).
+   The tools keep their existing markup and state logic; this layer removes
+   panel chrome, duplicate previews and competing actions. */
+
+body.simple-tool .tool-main {
+  max-width: 860px;
+}
+
+body.simple-tool .tool-hero {
+  padding-block: clamp(24px, 3vw, 36px) 20px;
+}
+
+body.simple-tool .tool-layout {
+  display: block;
+}
+
+body.simple-tool .panel {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.simple-tool .panel__head,
+body.simple-tool .section-head {
+  display: none;
+}
+
+body.simple-tool .controls,
+body.simple-tool .controls__section {
+  padding: 0;
+}
+
+body.simple-tool .controls__section + .controls__section {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+
+body.simple-tool .file-pick {
+  max-width: none;
+}
+
+body.simple-tool:not([data-has-file="true"]) .dropzone {
+  min-height: 190px;
+  padding: 22px 18px;
+}
+
+body.simple-tool .dropzone__title {
+  padding: 10px 18px;
+  border-radius: 9px;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+body.simple-tool .dropzone:hover .dropzone__title {
+  background: var(--accent-strong);
+}
+
+body[data-has-file="true"].simple-tool .dropzone__title {
+  padding: 0;
+  color: var(--accent-strong);
+  background: transparent;
+}
+
+body.simple-tool:not([data-has-file="true"]) .dropzone__hint {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+body.simple-tool .file-privacy {
+  display: block;
+  margin-top: 3px;
+}
+
+body.simple-tool .device-size {
+  margin-top: 4px;
+  border: 0;
+  background: transparent;
+}
+
+body.simple-tool[data-has-file="true"] .device-size {
+  display: none;
+}
+
+body.simple-tool .device-size summary {
+  min-height: 32px;
+  padding: 4px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+body.simple-tool .device-size strong {
+  padding: 0;
+  color: var(--muted-strong);
+  background: transparent;
+  font-weight: 650;
+}
+
+body.simple-tool .device-size p {
+  padding: 0 0 8px;
+  font-size: 13px;
+}
+
+body.simple-tool .inline-actions {
+  margin-top: 8px;
+}
+
+body.simple-tool .inline-actions #clearAll {
+  display: inline-flex;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 36px;
+  align-items: center;
+  padding: 2px 4px;
+  gap: 6px;
+  border-color: transparent;
+  color: var(--muted);
+  background: transparent;
+  font-size: 13px;
+}
+
+body.simple-tool .inline-actions #clearAll:hover:not(:disabled) {
+  color: var(--danger);
+  background: transparent;
+}
+
+body.simple-tool .inline-actions #clearAll svg {
+  width: 16px;
+  height: 16px;
+}
+
+body.simple-tool .clear-label {
+  display: inline;
+}
+
+body.simple-tool .file-error-help,
+body.simple-tool .download-jump {
+  display: none;
+}
+
+body.simple-tool .status.is-success {
+  display: none;
+}
+
+body.simple-tool .queue,
+body.simple-tool .batch-list {
+  margin-top: 12px;
+  gap: 0;
+}
+
+body.simple-tool .queue-item,
+body.simple-tool .batch-row {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 9px 0;
+  background: transparent;
+}
+
+body.simple-tool .queue-item:last-child,
+body.simple-tool .batch-row:last-child {
+  border-bottom: 0;
+}
+
+body.simple-tool .queue-item__thumb,
+body.simple-tool .batch-row__thumb {
+  border-radius: 6px;
+}
+
+body.simple-tool .queue-item__actions {
+  margin-top: 0;
+}
+
+body.simple-tool .queue-item__actions .icon-button {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  border-color: transparent;
+  background: transparent;
+}
+
+body.simple-tool .tool-actions,
+body.simple-tool .tool-presets {
+  margin-top: 16px;
+}
+
+body.simple-tool .tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+body.simple-tool .tool-actions .button--primary {
+  width: 100%;
+  min-height: 50px;
+  font-size: 15px;
+}
+
+body.simple-tool .tool-actions .button--ghost {
+  min-height: 32px;
+  padding: 3px 0;
+  border: 0;
+  color: var(--accent);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+body.simple-tool .tool-actions .button--ghost:hover:not(:disabled) {
+  color: var(--accent-strong);
+  background: transparent;
+}
+
+body.simple-tool .tool-actions .button,
+body.simple-tool .tool-presets .button {
+  min-height: 44px;
+}
+
+body.simple-tool .advanced {
+  margin-top: 16px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+body.simple-tool .advanced summary {
+  min-height: 44px;
+  padding: 10px 0;
+}
+
+body.simple-tool .advanced__body {
+  padding: 0 0 12px;
+}
+
+body.simple-tool .field {
+  margin-top: 14px;
+}
+
+body.simple-tool .field > label,
+body.simple-tool .field legend {
+  font-size: 14px;
+}
+
+body.simple-tool .segmented {
+  border-radius: 8px;
+}
+
+body.simple-tool .segmented:has(label:nth-child(3)):not(:has(label:nth-child(4))) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+body.simple-tool .segmented:has(label:nth-child(4)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+body.simple-tool .segmented label span {
+  min-height: 40px;
+}
+
+body.simple-tool .result-panel {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+body.simple-tool .result-panel:has(#resultBody[hidden]) {
+  display: none;
+}
+
+body.simple-tool .result-panel__body {
+  padding: 0;
+}
+
+body.simple-tool .result-panel .panel__head {
+  display: flex;
+  justify-content: flex-start;
+  padding: 0 0 12px;
+  border: 0;
+}
+
+body.simple-tool .result-panel .panel__head h2 {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+body.simple-tool .result-panel .page-badge {
+  display: none;
+}
+
+body.simple-tool .stats {
+  gap: 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+body.simple-tool .stat {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+
+body.simple-tool .stat > span {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+body.simple-tool .stat strong {
+  font-size: 17px;
+}
+
+body.simple-tool .result-empty {
+  display: none;
+}
+
+body.simple-tool .download-stack {
+  margin-top: 18px;
+  gap: 7px;
+}
+
+body.simple-tool .download-stack .button {
+  width: 100%;
+}
+
+body.simple-tool .download-stack .button--primary {
+  min-height: 50px;
+  font-size: 15px;
+}
+
+body.simple-tool .download-stack .button--ghost {
+  width: auto;
+  min-height: 36px;
+  align-self: flex-start;
+  padding: 4px 0;
+  border: 0;
+  color: var(--accent);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+body.simple-tool .download-stack .button--ghost:hover:not(:disabled) {
+  color: var(--accent-strong);
+  background: transparent;
+}
+
+body.simple-tool .pdf-result__facts strong {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+body.simple-tool .pdf-result__facts span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+body.simple-tool .notice {
+  margin-top: 14px;
+}
+
+body.simple-tool .tool-progress {
+  margin-top: 14px;
+}
+
+/* The batch compressor swaps its result list for the input list. */
+body.simple-tool[data-compression-results="true"] .controls .file-pick,
+body.simple-tool[data-compression-results="true"] .controls .inline-actions,
+body.simple-tool[data-compression-results="true"] .controls .queue {
+  display: none;
+}
+
+body.simple-tool[data-result-count]:not([data-result-count="0"]) .controls .file-pick,
+body.simple-tool[data-result-count]:not([data-result-count="0"]) .controls .inline-actions,
+body.simple-tool[data-result-count]:not([data-result-count="0"]) .controls .queue,
+body.simple-tool[data-result-count]:not([data-result-count="0"]) .controls .notice,
+body.simple-tool[data-result-count]:not([data-result-count="0"]) .controls .help {
+  display: none;
+}
+
+body.simple-tool[data-compression-results="true"] .result-panel {
+  display: block;
+}
+
+body.simple-tool .result-panel .batch-list {
+  margin-top: 16px;
+}
+
+@media (max-width: 680px) {
+  body.simple-tool:not([data-has-file="true"]) .dropzone {
+    min-height: 150px;
+    padding: 18px 14px;
+  }
+
+  body.simple-tool .stats--three,
+  body.simple-tool .stats--four {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  body.simple-tool .queue-item__actions .icon-button {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+
+  body.simple-tool .inline-actions #clearAll {
+    min-height: 44px;
+  }
+
+  body.simple-tool .tool-actions .button,
+  body.simple-tool .tool-presets .button {
+    min-height: 48px;
+  }
+}

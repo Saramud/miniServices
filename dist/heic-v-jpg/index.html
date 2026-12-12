@@ -18,9 +18,10 @@
     <link rel="stylesheet" href="../pechat-na-a4/style.css">
     <link rel="stylesheet" href="../tools.css">
     <link rel="stylesheet" href="../refresh.css">
+    <link rel="stylesheet" href="../shared/simple-tool.css">
     <link rel="stylesheet" href="../ai.css">
   </head>
-  <body class="tool-page" data-has-file="false" data-tool-state="empty" data-image-input="heif">
+  <body class="tool-page simple-tool" data-has-file="false" data-tool-state="empty" data-image-input="heif">
     <a class="skip-link" href="#main">К содержимому</a>
 
     <header class="site-header">
@@ -86,7 +87,7 @@
             <div class="inline-actions">
               <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Очистить" aria-label="Очистить">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-trash"></use></svg>
-              </button>
+              <span class="clear-label">Очистить</span></button>
             </div>
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
@@ -101,13 +102,13 @@
                 <label><input type="radio" name="format" value="png"><span>PNG</span></label>
               </div>
             </fieldset>
-            <div class="field">
+            <div class="field" id="fieldQuality">
               <label for="quality">Качество JPEG, 30–100</label>
               <input id="quality" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="90" aria-describedby="qualityHelp qualityError">
               <p class="help" id="qualityHelp">Действует только при смене формата. PNG сохраняется без потерь.</p>
               <p class="field-error" id="qualityError" hidden></p>
             </div>
-            <label class="check-row" hidden><input id="allowAnimated" type="checkbox">Сохранить первый кадр анимированных PNG/WebP</label>
+            <label class="check-row" id="fieldAnimated" hidden><input id="allowAnimated" type="checkbox">Сохранить первый кадр анимированных PNG/WebP</label>
             <p class="notice" id="formatNotice" hidden></p>
             <p class="help">Сохраняется только основное изображение. HDR, цветовой профиль, карта глубины и дополнительные кадры могут быть потеряны. JPG заменяет прозрачность белым. Live Photo, RAW и все варианты HEIF не поддерживаются. Поворот применяется декодером один раз. Предпросмотр появится после конвертации.</p><div class="tool-actions"><button class="button button--primary" id="convertBtn" type="button" disabled>Конвертировать фото</button></div>
             <progress class="tool-progress" id="convertProgress" aria-label="Конвертация фотографий" hidden></progress>
@@ -139,6 +140,7 @@
                 <a id="continueResize" class="button button--ghost" href="../izmenit-razmer-foto/" hidden>Изменить размер</a>
                 <a id="continueCompress" class="button button--ghost" href="../szhat-foto/" hidden>Сжать до нужного веса</a>
                 <a id="continuePdf" class="button button--ghost" href="../foto-v-pdf/" hidden>Собрать в PDF</a>
+                <button id="startOver" class="button button--ghost" type="button">Обработать другие файлы</button>
               </div>
             </div>
           </div>

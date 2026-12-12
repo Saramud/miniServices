@@ -18,8 +18,9 @@
     <link rel="stylesheet" href="../../pechat-na-a4/style.css">
     <link rel="stylesheet" href="../../tools.css">
     <link rel="stylesheet" href="../../refresh.css">
+    <link rel="stylesheet" href="../../shared/simple-tool.css">
   </head>
-  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+  <body class="tool-page simple-tool" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="container site-header__inner">
@@ -51,7 +52,7 @@
               <span class="dropzone__hint" id="fileHelp"><span data-file-limits>One PDF up to 100 MiB and 200 pages.</span><span class="file-privacy">Files stay on your device.</span></span>
               <details class="device-size"><summary><span>Service limit per file</span><strong>up to 100 MiB</strong><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg></summary><p>The size that can be processed depends on free memory and the PDF contents.</p></details>
             </div>
-            <div class="inline-actions"><button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Clear" aria-label="Clear"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg></button></div>
+            <div class="inline-actions"><button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Clear" aria-label="Clear"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg><span class="clear-label">Clear</span></button></div>
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
           </div>

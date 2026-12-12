@@ -18,9 +18,10 @@
     <link rel="stylesheet" href="../../pechat-na-a4/style.css">
     <link rel="stylesheet" href="../../tools.css">
     <link rel="stylesheet" href="../../refresh.css">
+    <link rel="stylesheet" href="../../shared/simple-tool.css">
     <link rel="stylesheet" href="../../ai.css">
   </head>
-  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+  <body class="tool-page simple-tool" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="site-header">
@@ -86,7 +87,7 @@
             <div class="inline-actions">
               <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Clear" aria-label="Clear">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg>
-              </button>
+              <span class="clear-label">Clear</span></button>
             </div>
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
@@ -102,13 +103,13 @@
                 <label><input type="radio" name="format" value="webp"><span>WebP</span></label>
               </div>
             </fieldset>
-            <div class="field">
+            <div class="field" id="fieldQuality">
               <label for="quality">JPEG/WebP quality, 30вЂ“100</label>
               <input id="quality" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="90" aria-describedby="qualityHelp qualityError">
               <p class="help" id="qualityHelp">Used only when the format changes. PNG stays lossless.</p>
               <p class="field-error" id="qualityError" hidden></p>
             </div>
-            <label class="check-row"><input id="allowAnimated" type="checkbox">Keep the first frame of animated PNG/WebP</label>
+            <label class="check-row" id="fieldAnimated"><input id="allowAnimated" type="checkbox">Keep the first frame of animated PNG/WebP</label>
             <p class="notice" id="formatNotice" hidden></p>
             <p class="help">HEIC/HEIF: primary image only; HDR, color profiles and extra frames may be lost. Preview follows conversion.</p><div class="tool-actions"><button class="button button--primary" id="convertBtn" type="button" disabled>Convert photos</button></div>
             <progress class="tool-progress" id="convertProgress" aria-label="Photo conversion" hidden></progress>
@@ -140,6 +141,7 @@
                 <a id="continueResize" class="button button--ghost" href="../resize-image/" hidden>Resize images</a>
                 <a id="continueCompress" class="button button--ghost" href="../batch-image-compressor/" hidden>Compress to a size limit</a>
                 <a id="continuePdf" class="button button--ghost" href="../photos-to-pdf/" hidden>Make a PDF</a>
+                <button id="startOver" class="button button--ghost" type="button">Process other files</button>
               </div>
             </div>
           </div>

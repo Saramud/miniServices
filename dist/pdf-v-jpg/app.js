@@ -224,6 +224,11 @@ function render() {
   const valid = state.file ? validate() : false;
   el.renderBtn.disabled = !valid || state.busy;
   el.renderBtn.hidden = state.busy;
+  el.renderBtn.classList.toggle('button--primary', !state.result);
+  el.renderBtn.classList.toggle('button--ghost', Boolean(state.result));
+  el.renderBtn.textContent = state.result
+    ? t('Обработать снова', 'Render again')
+    : t('Сделать картинки', 'Create images');
   el.progress.hidden = !state.busy;
   el.resultEmpty.hidden = Boolean(state.result);
   el.resultBody.hidden = !state.result;

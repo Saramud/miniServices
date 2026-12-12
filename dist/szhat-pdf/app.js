@@ -181,8 +181,14 @@ function invalidateResult() {
 
 function render() {
   showSelected(Boolean(state.file));
+  const hasResult = Boolean(state.result);
   el.compressBtn.disabled = !state.file || state.busy;
   el.compressBtn.hidden = state.busy;
+  el.compressBtn.classList.toggle('button--primary', !hasResult);
+  el.compressBtn.classList.toggle('button--ghost', hasResult);
+  el.compressBtn.textContent = hasResult
+    ? t('Сжать снова', 'Compress again')
+    : t('Сжать PDF', 'Compress PDF');
   el.progress.hidden = !state.busy;
   el.resultEmpty.hidden = Boolean(state.result);
   el.resultBody.hidden = !state.result;

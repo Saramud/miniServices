@@ -36,12 +36,15 @@ const el = {
   fileInput: $('fileInput'),
   dropzone: $('dropzone'),
   clearAll: $('clearAll'),
+  startOver: $('startOver'),
   fileStatus: $('fileStatus'),
   fileErrors: $('fileErrors'),
   queue: $('queue'),
   formatInputs: document.querySelectorAll('input[name="format"]'),
   quality: $('quality'),
   qualityError: $('qualityError'),
+  fieldQuality: $('fieldQuality'),
+  fieldAnimated: $('fieldAnimated'),
   allowAnimated: $('allowAnimated'),
   formatNotice: $('formatNotice'),
   convertBtn: $('convertBtn'),
@@ -103,6 +106,10 @@ function init() {
   bindScenarioBar(pageBody, { toolId: HEIF_ONLY ? 'heic-to-jpg' : 'image-converter', getOutputs });
   initLanguage();
   el.clearAll.addEventListener('click', () => {
+    clearAll();
+    el.fileInput.focus();
+  });
+  el.startOver?.addEventListener('click', () => {
     clearAll();
     el.fileInput.focus();
   });
@@ -297,6 +304,10 @@ function render() {
   renderQueue();
   renderResults();
   const settings = readSettings();
+  if (el.fieldQuality) el.fieldQuality.hidden = settings.format === 'png';
+  if (el.fieldAnimated) {
+    el.fieldAnimated.hidden = !state.items.some((item) => item.animated);
+  }
   const disabled = !state.items.length || Boolean(state.busy || state.reserved) || !validate(settings);
   el.convertBtn.disabled = disabled;
   el.convertBtn.hidden = Boolean(state.busy);
@@ -363,9 +374,10 @@ function renderResults() {
   el.convertBtn.classList.toggle('button--ghost', Boolean(successful.length));
   const totalIn = successful.reduce((sum, result) => sum + result.originalBytes, 0);
   const totalOut = successful.reduce((sum, result) => sum + result.finalBytes, 0);
-  el.resultEmpty.hidden = state.items.length > 0;
-  el.resultBody.hidden = state.items.length === 0;
-  el.resultList.hidden = state.items.length === 0;
+  const hasResults = successful.length > 0;
+  el.resultEmpty.hidden = true;
+  el.resultBody.hidden = !hasResults;
+  el.resultList.hidden = !hasResults;
   el.resultBadge.textContent = state.busy
     ? t('Обрабатываем', 'Processing')
     : successful.length

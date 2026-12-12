@@ -30,6 +30,7 @@ const el = {
   fileInput: $('fileInput'),
   dropzone: $('dropzone'),
   clearAll: $('clearAll'),
+  startOver: $('startOver'),
   fileStatus: $('fileStatus'),
   fileErrors: $('fileErrors'),
   queue: $('queue'),
@@ -76,6 +77,10 @@ init();
 
 function init() {
   el.clearAll.addEventListener('click', () => {
+    clearAll();
+    el.fileInput.focus();
+  });
+  el.startOver?.addEventListener('click', () => {
     clearAll();
     el.fileInput.focus();
   });
@@ -212,8 +217,14 @@ function render() {
   showSelected(state.items.length > 0);
   renderQueue();
   renderResults();
+  const hasResult = [...state.results.values()].some((r) => r.status === 'ok');
   el.cleanBtn.disabled = !state.items.length || Boolean(state.busy || state.reserved);
   el.cleanBtn.hidden = Boolean(state.busy);
+  el.cleanBtn.classList.toggle('button--primary', !hasResult);
+  el.cleanBtn.classList.toggle('button--ghost', hasResult);
+  el.cleanBtn.textContent = hasResult
+    ? t('Удалить снова', 'Remove again')
+    : t('Удалить метаданные', 'Remove metadata');
   el.progress.hidden = !state.busy;
   el.progress.max = state.items.length || 1;
   el.progress.value = [...state.results.values()].length;
@@ -276,9 +287,11 @@ function renderResults() {
   const successful = state.items
     .map((item) => state.results.get(item.id))
     .filter((result) => result?.status === 'ok');
-  el.resultEmpty.hidden = state.items.length > 0;
-  el.resultBody.hidden = state.items.length === 0;
-  el.resultList.hidden = state.items.length === 0;
+  const hasResults = successful.length > 0;
+  pageBody.dataset.resultCount = String(successful.length);
+  el.resultEmpty.hidden = true;
+  el.resultBody.hidden = !hasResults;
+  el.resultList.hidden = !hasResults;
   el.resultBadge.textContent = state.busy
     ? t('Обрабатываем', 'Processing')
     : successful.length

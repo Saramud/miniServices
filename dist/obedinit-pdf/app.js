@@ -193,12 +193,7 @@ async function addFiles(files, { replace = false } = {}) {
     }
     setErrors(errors);
     render();
-    if (added.length) {
-      setStatus(el.fileStatus, t(
-        `PDF в списке: ${state.items.length}, страниц: ${totalPages()}.`,
-        `PDFs in the list: ${state.items.length}, pages: ${totalPages()}.`,
-      ), 'is-success');
-    } else if (!errors.length) {
+    if (added.length || !errors.length) {
       setStatus(el.fileStatus, '');
     }
   } finally {
@@ -260,7 +255,7 @@ function render() {
     error: state.errors.length > 0 || !el.processError.hidden,
   });
   el.mergeBtn.disabled = state.items.length < 2 || state.busy || state.reserved > 0;
-  el.mergeBtn.hidden = state.busy;
+  el.mergeBtn.hidden = state.busy || Boolean(state.result);
   el.clearAll.disabled = state.busy;
   updateResult();
 }
@@ -342,10 +337,7 @@ async function startMerge() {
       pageCount: result.pageCount,
       sizeBytes: result.bytes.byteLength,
     };
-    setStatus(el.processStatus, t(
-      `PDF готов: ${result.pageCount} ${plural(result.pageCount, 'страница', 'страницы', 'страниц')}, ${formatPdfBytes(result.bytes.byteLength, false)}.`,
-      `PDF ready: ${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'}, ${formatPdfBytes(result.bytes.byteLength, true)}.`,
-    ), 'is-success');
+    setStatus(el.processStatus, '');
   } catch (error) {
     state.result = null;
     setStatus(el.processStatus, '');

@@ -39,6 +39,7 @@ const el = {
   fileInput: $('fileInput'),
   dropzone: $('dropzone'),
   clearAll: $('clearAll'),
+  startOver: $('startOver'),
   fileStatus: $('fileStatus'),
   fileErrors: $('fileErrors'),
   queue: $('queue'),
@@ -112,6 +113,10 @@ function init() {
   initLanguage();
   bindAdvancedSettings(pageBody);
   el.clearAll.addEventListener('click', () => {
+    clearAll();
+    el.fileInput.focus();
+  });
+  el.startOver?.addEventListener('click', () => {
     clearAll();
     el.fileInput.focus();
   });
@@ -354,7 +359,7 @@ function renderResults() {
   el.batchList.replaceChildren();
   const results = state.items.map((item) => state.results.get(item.id));
   const successful = results.filter((result) => result?.status === 'ok');
-  pageBody.dataset.compressionResults = String(Boolean(state.busy || state.results.size || !el.processError.hidden));
+  pageBody.dataset.compressionResults = String(Boolean(state.results.size || !el.processError.hidden));
 
   if (!state.items.length) {
     el.batchEmpty.hidden = false;

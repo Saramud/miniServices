@@ -6,10 +6,11 @@
 «Не проверено» не считается успехом. Инструкции внутри входных документов
 не исполняются как команды агенту или приложению.
 
-UX-упрощение по отдельному ТЗ от 12 декабря 2026 года выполнено только для
-пилотного инструмента «Фото в PDF»; результаты, скриншоты и ограничения
-описаны в `UX-PILOT-REPORT.md`. Остальные инструменты и главная страница ждут
-проверки пилота, как требует раздел 22 ТЗ.
+UX-упрощение по отдельному ТЗ от 12 декабря 2026 года выполнено для пилотного
+инструмента «Фото в PDF» и этапа 2 — простых инструментов. Результаты,
+скриншоты и ограничения описаны в `UX-PILOT-REPORT.md` и
+`UX-STAGE2-REPORT.md`. Сложные редакторы и главная страница ждут этапов 3–4,
+как требует раздел 22 ТЗ.
 
 ## Реализация по пунктам ТЗ
 
@@ -54,6 +55,7 @@ python tests/browser_searchable_pdf.py
 python tests/browser_untimed_speech.py
 python tests/browser_recorded_speech.py
 python tests/browser_photo_pdf_pilot.py
+python tests/browser_simple_tools.py
 node scripts/lighthouse-config.js
 npm exec --yes --package=@lhci/cli@0.16.1 -- lhci collect --config .lighthouserc.generated.json
 npm exec --yes --package=@lhci/cli@0.16.1 -- lhci assert --config .lighthouserc.generated.json

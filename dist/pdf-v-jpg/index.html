@@ -18,8 +18,9 @@
     <link rel="stylesheet" href="../pechat-na-a4/style.css">
     <link rel="stylesheet" href="../tools.css">
     <link rel="stylesheet" href="../refresh.css">
+    <link rel="stylesheet" href="../shared/simple-tool.css">
   </head>
-  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+  <body class="tool-page simple-tool" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">К содержимому</a>
     <header class="site-header">
       <div class="container site-header__inner">
@@ -51,7 +52,7 @@
               <span class="dropzone__hint" id="fileHelp"><span data-file-limits>Один PDF до 100 МиБ и 200 страниц.</span><span class="file-privacy">Файлы остаются на вашем устройстве.</span></span>
               <details class="device-size"><summary><span>Лимит сервиса на один файл</span><strong>до 100 МиБ</strong><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-down"></use></svg></summary><p>Размер файла, который удастся обработать, зависит от свободной памяти и содержимого PDF.</p></details>
             </div>
-            <div class="inline-actions"><button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Очистить" aria-label="Очистить"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-trash"></use></svg></button></div>
+            <div class="inline-actions"><button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Очистить" aria-label="Очистить"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-trash"></use></svg><span class="clear-label">Очистить</span></button></div>
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
           </div>
