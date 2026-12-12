@@ -6,6 +6,11 @@
 «Не проверено» не считается успехом. Инструкции внутри входных документов
 не исполняются как команды агенту или приложению.
 
+UX-упрощение по отдельному ТЗ от 12 декабря 2026 года выполнено только для
+пилотного инструмента «Фото в PDF»; результаты, скриншоты и ограничения
+описаны в `UX-PILOT-REPORT.md`. Остальные инструменты и главная страница ждут
+проверки пилота, как требует раздел 22 ТЗ.
+
 ## Реализация по пунктам ТЗ
 
 | Пункт | Реализация и доказательства | Статус и предел доказательства |
@@ -48,6 +53,7 @@ python tests/browser_subtitle_editor.py
 python tests/browser_searchable_pdf.py
 python tests/browser_untimed_speech.py
 python tests/browser_recorded_speech.py
+python tests/browser_photo_pdf_pilot.py
 node scripts/lighthouse-config.js
 npm exec --yes --package=@lhci/cli@0.16.1 -- lhci collect --config .lighthouserc.generated.json
 npm exec --yes --package=@lhci/cli@0.16.1 -- lhci assert --config .lighthouserc.generated.json
@@ -58,7 +64,7 @@ npm exec --yes --package=@lhci/cli@0.16.1 -- lhci assert --config .lighthouserc.
 дополнительные движки Playwright устанавливаются отдельно. Дополнительный
 браузер выбирается `MINISERVICES_BROWSER=msedge|firefox|webkit`.
 
-Текущий локальный результат: **206 Node-тестов**. Новый регрессионный сценарий
+Текущий локальный результат: **207 Node-тестов**. Новый регрессионный сценарий
 субтитров прошёл Chrome 158 / Firefox 159. Поисковый PDF прошёл Chrome 158 /
 Firefox 159 / Playwright WebKit 27.2 на Windows: извлекается кириллица,
 11 словесных текстовых матриц находятся внутри A4; ToUnicode и FontFile2

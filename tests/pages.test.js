@@ -50,8 +50,24 @@ test('photo tools offer custom limits and create unrestricted PDFs by default', 
   }
   for (const route of ['/foto-v-pdf/', '/en/photos-to-pdf/']) {
     const page = readPage(route);
-    assert.match(page, /name="weightMode" value="none" checked/);
-    assert.match(page, /name="weightMode" value="limit"/);
+    assert.match(page, /<select[^>]*id="paperSelect"/, route);
+    assert.match(page, /<select[^>]*id="weightSelect"/, route);
+    assert.match(page, /<option value="none" selected>/, route);
+    assert.match(page, /<option value="limit">/, route);
+  }
+});
+
+test('photos-to-PDF pilot keeps one primary action per state and no empty result shell', () => {
+  for (const route of ['/foto-v-pdf/', '/en/photos-to-pdf/']) {
+    const page = readPage(route);
+    assert.equal(page.includes('result-panel'), false, route);
+    assert.equal(page.includes('mobileDownloadBtn'), false, route);
+    assert.equal((page.match(/id="downloadBtn"/g) || []).length, 1, route);
+    assert.match(page, /id="buildBtn"/, route);
+    assert.match(page, /id="buildProgress"/, route);
+    assert.match(page, /class="queue photo-grid" id="queue"/, route);
+    assert.match(page, /id="continueCompress"/, route);
+    assert.match(page, /id="continueSign"/, route);
   }
 });
 

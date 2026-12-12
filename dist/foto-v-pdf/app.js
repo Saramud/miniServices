@@ -1,11 +1,8 @@
 import { initLanguage } from '../shared/lang.js';
-import { makeIcon, setIcon } from '../shared/icons.js';
-import { initMirrorAction } from '../shared/mobile-action.js';
-import { PAPER_NAMES } from '../pechat-na-a4/lib/layout.js';
+import { makeIcon } from '../shared/icons.js';
 import {
   MAX_FILE_BYTES,
   MAX_FILES,
-  MAX_IMAGE_PIXELS,
   ImageToolError,
   closeSource,
   decodeImageBlob,
@@ -19,11 +16,7 @@ import {
   renderImageBlob,
   triggerDownload,
 } from '../shared/image-tools.js';
-import {
-  buildPhotoPdf,
-  pageOrientationFor,
-  pageSizeMm,
-} from '../shared/photo-pdf.js';
+import { buildPhotoPdf } from '../shared/photo-pdf.js';
 import {
   startJob,
   updateJob,
@@ -37,7 +30,7 @@ import {
   finishJob,
 } from '../shared/jobs.js';
 import { isActiveView } from '../shared/nav-guard.js';
-import { bindAdvancedSettings, bindFilePicker, photoQueueRow, revealSettingError, setToolState } from '../shared/tool-ui.js';
+import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
 import { bindScenarioBar } from '../shared/scenario-bar.js';
 
@@ -70,57 +63,49 @@ const el = {
   fileInput: $('fileInput'),
   dropzone: $('dropzone'),
   clearAll: $('clearAll'),
+  queue: $('queue'),
+  photoCount: $('photoCount'),
   fileStatus: $('fileStatus'),
   fileErrors: $('fileErrors'),
-  queue: $('queue'),
+  editor: $('photoEditor'),
+  paperSelect: $('paperSelect'),
+  weightSelect: $('weightSelect'),
   weightLimit: $('weightLimit'),
-  paperSummary: $('photoPaperSummary'),
   limitWrap: $('limitWrap'),
   weightError: $('weightError'),
   weightHelp: $('weightHelp'),
-  resultBadge: $('resultBadge'),
-  pageCountOut: $('pageCountOut'),
-  pageCountSub: $('pageCountSub'),
-  formatOut: $('formatOut'),
-  formatSub: $('formatSub'),
-  weightOut: $('weightOut'),
-  weightSub: $('weightSub'),
-  summaryOut: $('summaryOut'),
-  summarySub: $('summarySub'),
-  resultEmpty: $('resultEmpty'),
-  pagePreview: $('pagePreview'),
-  downloadBtn: $('downloadBtn'),
-  downloadLabel: $('downloadLabel'),
-  pdfStatus: $('pdfStatus'),
+  buildBtn: $('buildBtn'),
+  buildLabel: $('buildLabel'),
+  buildProgress: $('buildProgress'),
+  buildStage: $('buildStage'),
+  buildProgressBar: $('buildProgressBar'),
+  buildCount: $('buildCount'),
+  cancelBuild: $('cancelBuild'),
   pdfError: $('pdfError'),
-  mobileDownloadBtn: $('mobileDownloadBtn'),
-  mobileDownloadLabel: $('mobileDownloadLabel'),
-  mobilePdfStatus: $('mobilePdfStatus'),
+  result: $('photoResult'),
+  resultTitle: $('resultTitle'),
+  resultFile: $('resultFile'),
+  resultMeta: $('resultMeta'),
+  nextError: $('nextError'),
+  downloadBtn: $('downloadBtn'),
+  editResult: $('editResult'),
+  startOver: $('startOver'),
+  continueCompress: $('continueCompress'),
+  continueSign: $('continueSign'),
   continueMerge: $('continueMerge'),
-  continueSplit: $('continueSplit'),
-  continueOrganize: $('continueOrganize'),
-  paperInputs: document.querySelectorAll('input[name="paper"]'),
-  weightModeInputs: document.querySelectorAll('input[name="weightMode"]'),
 };
 
 // Keep the body this page owns: nav.js may have swapped document.body while a
 // thumbnail decode was still finishing.
 const pageBody = el.dropzone.closest('body');
 
-initMirrorAction(el.downloadBtn, el.mobileDownloadBtn, {
-  label: el.downloadLabel,
-  mirrorLabel: el.mobileDownloadLabel,
-  status: el.pdfStatus,
-  mirrorStatus: el.mobilePdfStatus,
-});
-
 const state = {
   items: [],
   errors: [],
   result: null,
+  view: 'edit',
   busy: null,
   buildToken: 0,
-  buildTimer: 0,
   nextId: 1,
   generation: 0,
   reserved: 0,
@@ -132,34 +117,31 @@ const state = {
 
 const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
   deviceSize: { kind: 'image', maxBytes: MAX_FILE_BYTES },
-  limits: t(
-    `JPG, PNG или WebP. До ${MAX_FILES} фото, каждое до ${MAX_FILE_BYTES / 1024 ** 2} МиБ и ${MAX_IMAGE_PIXELS / 1e6} Мп.`,
-    `JPG, PNG or WebP. Up to ${MAX_FILES} photos, each up to ${MAX_FILE_BYTES / 1024 ** 2} MiB and ${MAX_IMAGE_PIXELS / 1e6} MP.`,
-  ),
 });
 
 init();
 
 function init() {
   initLanguage();
-  bindAdvancedSettings(pageBody);
   el.clearAll.addEventListener('click', () => {
     clearAll();
     el.fileInput.focus();
   });
+  el.buildBtn.addEventListener('click', handleBuild);
   el.downloadBtn.addEventListener('click', handleDownload);
+  el.editResult.addEventListener('click', showEditor);
+  el.startOver.addEventListener('click', () => {
+    clearAll();
+    el.fileInput.focus();
+  });
+  el.cancelBuild.addEventListener('click', cancelBuild);
 
-
-  document.querySelectorAll('input[name="weightMode"]').forEach((input) => {
-    input.addEventListener('change', () => {
-      updateLimitVisibility();
-      invalidateResult();
-    });
+  el.paperSelect.addEventListener('change', invalidateResult);
+  el.weightSelect.addEventListener('change', () => {
+    updateLimitVisibility();
+    invalidateResult();
   });
   el.weightLimit.addEventListener('input', invalidateResult);
-  document.querySelectorAll('input[name="paper"]').forEach((input) => {
-    input.addEventListener('change', invalidateResult);
-  });
 
   el.queue.addEventListener('click', onQueueAction);
   el.queue.addEventListener('dragstart', onQueueDragStart);
@@ -168,18 +150,31 @@ function init() {
   el.queue.addEventListener('drop', onQueueDrop);
   el.queue.addEventListener('dragend', onQueueDragEnd);
 
+  el.editor.addEventListener('dragover', (event) => {
+    if (!Array.from(event.dataTransfer?.types || []).includes('Files')) return;
+    if (state.busy || state.reserved) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+  });
+  el.editor.addEventListener('drop', (event) => {
+    if (!Array.from(event.dataTransfer?.types || []).includes('Files')) return;
+    if (state.busy || state.reserved) return;
+    event.preventDefault();
+    const files = event.dataTransfer?.files;
+    if (files?.length) addFiles(Array.from(files));
+  });
+
   updateLimitVisibility();
   render();
-  clearPdfError();
 
   window.addEventListener('pagehide', () => {
     unloading = true;
     if (state.busy === 'build') interruptJob(state.jobId);
   });
 
-  bindOutputAction(el.continueMerge, getPdfOutputs, showPdfError);
-  bindOutputAction(el.continueSplit, getPdfOutputs, showPdfError);
-  bindOutputAction(el.continueOrganize, getPdfOutputs, showPdfError);
+  bindOutputAction(el.continueCompress, getPdfOutputs, showNextError);
+  bindOutputAction(el.continueSign, getPdfOutputs, showNextError);
+  bindOutputAction(el.continueMerge, getPdfOutputs, showNextError);
   bindScenarioBar(pageBody, { toolId: 'photos-to-pdf', getOutputs: getPdfOutputs });
   restoreInterruptedJob().finally(() => registerDestination(pageBody, {
     hasInputs: () => state.items.length > 0,
@@ -232,15 +227,9 @@ async function restoreInterruptedJob() {
     state.nextId += 1;
   }
   state.items.push(...restored);
-  updateFileStatus();
-  render();
-  renderErrors();
   invalidateResult();
-  setPdfStatus(
-    t(
-      'Фотографии восстановлены — нажмите «Создать PDF».',
-      'The photos are back — press Create PDF.',
-    ),
+  setFileStatus(
+    t('Фотографии восстановлены.', 'Photos restored.'),
     'is-success',
   );
 }
@@ -370,23 +359,36 @@ async function addFiles(files, { temporary = false, replace = false } = {}) {
       );
     }
 
-    updateFileStatus();
-    render();
-    renderErrors();
-    if (added.length) invalidateResult();
+    invalidateResult();
+    setFileStatus('');
     scheduleQueueSave();
   } finally {
     if (generation === state.generation) {
       state.reserved = Math.max(0, state.reserved - accepted.length);
-      updateDownloadState();
+      updateActions();
     }
   }
 }
 
-function render() {
+function render({ focusResult = false } = {}) {
   renderQueue();
-  renderPreview();
-  updateStats();
+  updateCount();
+  const showingResult = Boolean(state.result) && state.view === 'result';
+  el.result.hidden = !showingResult;
+  el.editor.hidden = showingResult;
+  if (showingResult) {
+    clearNextError();
+    el.resultFile.textContent = state.result.filename;
+    el.resultMeta.textContent = t(
+      `${state.result.pages} ${pageWord(state.result.pages)} · ${formatMegabytes(state.result.bytes.length, 'ru')}`,
+      `${state.result.pages} ${pageWord(state.result.pages)} · ${formatMegabytes(state.result.bytes.length, 'en')}`,
+    );
+    for (const link of [el.continueCompress, el.continueSign, el.continueMerge]) {
+      if (link) link.hidden = false;
+    }
+    if (focusResult) el.resultTitle.focus();
+  }
+  updateActions();
 }
 
 function renderQueue() {
@@ -394,52 +396,80 @@ function renderQueue() {
   showSelected(Boolean(state.items.length));
   if (!state.items.length) return;
 
+  const building = state.busy === 'build';
   state.items.forEach((item, index) => {
-    const grip = document.createElement('span');
-    grip.className = 'queue-item__grip';
-    grip.setAttribute('aria-hidden', 'true');
-    grip.setAttribute('title', t('Перетащите, чтобы изменить порядок', 'Drag to reorder'));
-    grip.draggable = true;
-    grip.textContent = '⠿';
+    const tile = document.createElement('div');
+    tile.className = 'queue-item photo-tile';
+    tile.dataset.id = String(item.id);
+    tile.setAttribute('role', 'group');
+    tile.draggable = !building;
+    tile.title = item.name;
+    tile.setAttribute(
+      'aria-label',
+      t(`Фото ${index + 1}: ${item.name}`, `Photo ${index + 1}: ${item.name}`),
+    );
 
-    const detail =
-      `${item.widthPx} × ${item.heightPx} px` +
-      (item.sizeBytes ? ` · ${formatFileSize(item.sizeBytes, IS_EN ? 'en' : 'ru')}` : '');
-    const { row, actions } = photoQueueRow(item, detail, { grip, rotation: item.rotation });
+    const thumb = document.createElement('div');
+    thumb.className = 'photo-tile__thumb';
+    const image = document.createElement('img');
+    image.src = item.thumb;
+    image.alt = '';
+    image.draggable = false;
+    image.style.transform = `rotate(${item.rotation}deg)`;
+    const number = document.createElement('span');
+    number.className = 'photo-tile__number';
+    number.textContent = String(index + 1);
+    thumb.append(image, number);
+
+    const actions = document.createElement('div');
+    actions.className = 'photo-tile__actions';
     actions.append(
       iconButton(
         'up',
         'icon-arrow-up',
         t(`Переместить выше: ${item.name}`, `Move up: ${item.name}`),
         t('Выше', 'Move up'),
-        index === 0,
+        building || index === 0,
       ),
       iconButton(
         'down',
         'icon-arrow-down',
         t(`Переместить ниже: ${item.name}`, `Move down: ${item.name}`),
         t('Ниже', 'Move down'),
-        index === state.items.length - 1,
+        building || index === state.items.length - 1,
       ),
       iconButton(
         'rotate',
         'icon-rotate',
         t(`Повернуть на 90°: ${item.name}`, `Rotate 90°: ${item.name}`),
         t('Повернуть', 'Rotate 90°'),
-        false,
+        building,
       ),
       iconButton(
         'remove',
         'icon-trash',
         t(`Удалить файл: ${item.name}`, `Remove file: ${item.name}`),
         t('Удалить', 'Remove'),
-        false,
+        building,
         true,
       ),
     );
 
-    el.queue.append(row);
+    tile.append(thumb, actions);
+    el.queue.append(tile);
   });
+
+  if (!building) {
+    const add = document.createElement('label');
+    add.className = 'photo-add';
+    add.htmlFor = 'fileInput';
+    add.setAttribute('aria-label', t('Добавить фотографии', 'Add photos'));
+    add.append(makeIcon('icon-folder-open'));
+    const label = document.createElement('span');
+    label.textContent = t('Добавить', 'Add photos');
+    add.append(label);
+    el.queue.append(add);
+  }
 }
 
 function iconButton(action, iconId, label, tip, disabled, danger = false) {
@@ -463,18 +493,14 @@ function focusAction(itemId, action) {
   return true;
 }
 
-function updateFileStatus() {
-  if (!state.items.length) {
-    setFileStatus('');
-    return;
-  }
-  setFileStatus(
-    t(
-      `Фотографий в списке: ${state.items.length}. Перетащите карточку за ⠿ или используйте стрелки, чтобы изменить порядок.`,
-      `Photos in the list: ${state.items.length}. Drag a card by ⠿ or use the arrows to change the order.`,
-    ),
-    'is-success',
-  );
+function updateCount() {
+  const count = state.items.length;
+  el.photoCount.textContent = count
+    ? t(
+        `${count} ${plural(count, 'фотография', 'фотографии', 'фотографий')}`,
+        `${count} ${count === 1 ? 'photo' : 'photos'}`,
+      )
+    : t('Фотографии', 'Photos');
 }
 
 function onQueueAction(event) {
@@ -510,8 +536,8 @@ function onQueueAction(event) {
     return;
   }
 
-  render();
-  updateFileStatus();
+  invalidateResult();
+  scheduleQueueSave();
   if (focus?.input) {
     el.fileInput.focus();
   } else if (focus && !focusAction(focus.id, focus.action)) {
@@ -521,17 +547,16 @@ function onQueueAction(event) {
       el.fileInput.focus();
     }
   }
-  invalidateResult();
-  scheduleQueueSave();
 }
 
 function onQueueDragStart(event) {
-  const grip =
-    event.target instanceof Element
-      ? event.target.closest('.queue-item__grip')
-      : null;
-  const row = grip?.closest('.queue-item');
-  if (!grip || !row) {
+  if (event.target instanceof Element && event.target.closest('button')) {
+    event.preventDefault();
+    return;
+  }
+  const row =
+    event.target instanceof Element ? event.target.closest('.queue-item') : null;
+  if (!row) {
     event.preventDefault();
     return;
   }
@@ -557,7 +582,7 @@ function dropTargetFromEvent(event) {
   const rect = row.getBoundingClientRect();
   return {
     id: Number(row.dataset.id),
-    after: event.clientY > rect.top + rect.height / 2,
+    after: event.clientX > rect.left + rect.width / 2,
   };
 }
 
@@ -608,8 +633,6 @@ function onQueueDrop(event) {
 
   const [moved] = state.items.splice(from, 1);
   state.items.splice(insert, 0, moved);
-  render();
-  updateFileStatus();
   invalidateResult();
   scheduleQueueSave();
 
@@ -629,133 +652,17 @@ function finishQueueDrag() {
   state.dropTarget = null;
 }
 
-function renderPreview() {
-  el.pagePreview.replaceChildren();
-  if (!state.items.length) {
-    el.pagePreview.hidden = true;
-    el.resultEmpty.hidden = false;
-    return;
-  }
-
-  el.pagePreview.hidden = false;
-  el.resultEmpty.hidden = true;
-  const paper = selectedPaper();
-  const paperName = PAPER_NAMES[paper];
-
-  state.items.forEach((item, index) => {
-    const orientation = pageOrientationFor(
-      item.rotation % 180 === 0 ? item.widthPx : item.heightPx,
-      item.rotation % 180 === 0 ? item.heightPx : item.widthPx,
-    );
-    const page = pageSizeMm(paper, orientation);
-    const card = document.createElement('div');
-    card.className = 'page-card';
-
-    const frame = document.createElement('div');
-    frame.className = 'page-card__frame';
-    frame.style.aspectRatio = `${page.widthMm} / ${page.heightMm}`;
-    const img = document.createElement('img');
-    img.src = item.thumb;
-    img.alt = '';
-    img.style.transform = `rotate(${item.rotation}deg)`;
-    frame.append(img);
-
-    const meta = document.createElement('div');
-    meta.className = 'page-card__meta';
-    const pageNo = document.createElement('strong');
-    pageNo.textContent = t(`Стр. ${index + 1}`, `Page ${index + 1}`);
-    const orientationLabel = document.createElement('span');
-    orientationLabel.textContent =
-      `${paperName} · ${orientation === 'portrait' ? t('книжная', 'portrait') : t('альбомная', 'landscape')}`;
-    meta.append(pageNo, orientationLabel);
-
-    card.append(frame, meta);
-    el.pagePreview.append(card);
-  });
-}
-
-function updateStats() {
-  if (!state.items.length) {
-    el.pageCountOut.textContent = '—';
-    el.pageCountSub.textContent = t('по одной на фото', 'one per photo');
-    el.formatOut.textContent = '—';
-    el.formatSub.textContent = t('A4, A3 или US Letter', 'A4, A3 or US Letter');
-    el.weightOut.textContent = '—';
-    el.weightSub.textContent = t('фактический файл', 'actual file');
-    el.summaryOut.textContent = t(
-      'Добавьте фотографии — покажем страницы и вес PDF.',
-      'Add photos to see the pages and PDF size.',
-    );
-    el.summarySub.textContent = t(
-      'Нажмите «Создать PDF», чтобы собрать файл.',
-      'Press “Create PDF” to build the file.',
-    );
-    el.resultBadge.textContent = t('Локально', 'Local');
-    return;
-  }
-
-  const paper = selectedPaper();
-  const paperName = PAPER_NAMES[paper];
-  el.pageCountOut.textContent = String(state.items.length);
-  el.pageCountSub.textContent = t('по одной на фото', 'one per photo');
-  el.formatOut.textContent = paperName;
-  el.formatSub.textContent = t('ориентация по фото', 'orientation follows photo');
-  el.summaryOut.textContent = t(
-    `${state.items.length} ${photoWord(state.items.length)} · ${paperName}`,
-    `${state.items.length} ${photoWord(state.items.length)} · ${paperName}`,
-  );
-
-  if (state.result) {
-    el.weightOut.textContent = formatMegabytes(state.result.bytes.length, IS_EN ? 'en' : 'ru');
-    el.weightSub.textContent = t('фактический файл', 'actual file');
-    el.summarySub.textContent = t(
-      `PDF готов: ${state.items.length} стр., вес ${formatMegabytes(
-        state.result.bytes.length,
-        'ru',
-      )}.`,
-      `PDF ready: ${state.items.length} ${pageWord(state.items.length)}, ${formatMegabytes(
-        state.result.bytes.length,
-        'en',
-      )}.`,
-    );
-    el.resultBadge.textContent = t('PDF готов', 'PDF ready');
-  } else {
-    el.weightOut.textContent = '—';
-    el.weightSub.textContent = t('по кнопке «Создать PDF»', 'after “Create PDF”');
-    el.summarySub.textContent = t(
-      'Нажмите «Создать PDF» — покажем вес и число страниц перед скачиванием.',
-      'Press “Create PDF” to see the size and page count before downloading.',
-    );
-    el.resultBadge.textContent = state.busy ? t('Готовим', 'Preparing') : t('Локально', 'Local');
-  }
-}
-
-function photoWord(count) {
-  if (IS_EN) return count === 1 ? 'photo' : 'photos';
-  return plural(count, 'фото', 'фото', 'фото');
-}
-
 function pageWord(count) {
   if (IS_EN) return count === 1 ? 'page' : 'pages';
   return plural(count, 'страница', 'страницы', 'страниц');
 }
 
-// Reads the checked radio from this page's own inputs. Querying document
-// would pick up whichever tool is currently visible after client-side
-// navigation, while this page may still be building a PDF in the background.
-function checkedValue(inputs, fallback) {
-  for (const input of inputs) {
-    if (input.checked) return input.value;
-  }
-  return fallback;
-}
-
 function selectedPaper() {
-  return checkedValue(el.paperInputs, 'a4');
+  return el.paperSelect?.value || 'a4';
 }
 
 function weightMode() {
-  return checkedValue(el.weightModeInputs, 'none');
+  return el.weightSelect?.value || 'none';
 }
 
 function readLimitBytes() {
@@ -768,8 +675,9 @@ function readLimitBytes() {
 }
 
 function updateLimitVisibility() {
-  el.weightHelp.hidden = weightMode() === 'none';
-  el.limitWrap.hidden = weightMode() !== 'limit';
+  const mode = weightMode();
+  el.weightHelp.hidden = mode === 'none';
+  el.limitWrap.hidden = mode !== 'limit';
 }
 
 function validate() {
@@ -810,7 +718,8 @@ function showWeightError(message) {
   el.weightError.textContent = message;
   el.weightError.hidden = false;
   el.weightLimit.setAttribute('aria-invalid', 'true');
-  revealSettingError(el.weightLimit);
+  el.limitWrap.hidden = false;
+  el.weightLimit.focus();
 }
 
 function clearWeightError() {
@@ -832,55 +741,64 @@ function scheduleQueueSave() {
 }
 
 function invalidateResult() {
-  const hadResult = Boolean(state.result);
   const wasBuilding = state.busy === 'build';
-  window.clearTimeout(state.buildTimer);
   state.buildToken += 1;
   state.busy = null;
   state.result = null;
+  state.view = 'edit';
   if (wasBuilding) {
     clearJob(state.jobId);
     clearQueue();
   }
   clearPdfError();
-  renderPreview();
-  updateStats();
-  updateDownloadState();
+  clearNextError();
+  render();
+}
 
-  if (!state.items.length) {
-    setPdfStatus('');
-    return;
-  }
+function updateActions() {
+  const building = state.busy === 'build';
+  const valid = settingsValid();
+  el.buildBtn.hidden = building;
+  el.buildProgress.hidden = !building;
+  el.buildBtn.setAttribute('aria-busy', building ? 'true' : 'false');
+  el.buildBtn.disabled = building || !valid;
+  el.buildLabel.textContent = state.result
+    ? t('Собрать заново', 'Create again')
+    : t('Создать PDF', 'Create PDF');
+  el.fileInput.disabled = building || state.reserved > 0;
+  el.clearAll.disabled = building;
+  el.paperSelect.disabled = building;
+  el.weightSelect.disabled = building;
+  el.weightLimit.disabled = building;
 
-  if (!validate()) {
-    setPdfStatus(
-      t(
-        'Исправьте параметры, чтобы собрать PDF.',
-        'Fix the settings to build the PDF.',
-      ),
-    );
-    return;
-  }
+  setToolState(el.dropzone, {
+    hasFile: state.items.length,
+    processing: state.busy || state.reserved,
+    success: state.result,
+    error: state.errors.length || !el.pdfError.hidden || (state.items.length > 0 && !valid),
+  });
+}
 
-  setPdfStatus(
-    hadResult
-      ? t(
-          'Настройки изменились. Создайте PDF заново.',
-          'The settings changed. Build the PDF again.',
-        )
-      : '',
+function updateProgress({ stage, done, total }) {
+  el.buildProgress.hidden = false;
+  el.buildStage.textContent = stage;
+  el.buildProgressBar.max = Math.max(1, total);
+  el.buildProgressBar.value = done;
+  el.buildCount.textContent = t(
+    `Обработано ${done} из ${total} фотографий`,
+    `Processed ${done} of ${total} photos`,
   );
 }
 
 async function runBuild(token) {
-  if (token !== state.buildToken) return;
   const limit = readLimitBytes();
   const paper = selectedPaper();
   const items = state.items.map((item) => ({ ...item }));
 
+  state.result = null;
+  state.view = 'edit';
   state.busy = 'build';
   clearPdfError();
-  setPdfStatus(t('Готовим результат…', 'Preparing the result…'));
   state.jobId = startJob({
     tool: 'photo-pdf',
     route: location.pathname,
@@ -889,56 +807,45 @@ async function runBuild(token) {
   window.clearTimeout(state.queueSaveTimer);
   state.queueSaveTimer = 0;
   saveQueue(items, 'photo-pdf');
-  updateStats();
-  updateDownloadState();
+  render();
+  updateProgress({
+    stage: t('Создаём PDF…', 'Creating PDF…'),
+    done: 0,
+    total: items.length,
+  });
 
   try {
     const result = await createPdf(items, paper, limit, token);
     if (token !== state.buildToken) return;
     state.result = result;
+    state.busy = null;
+    state.view = 'result';
+    state.errors = [];
+    setFileStatus('');
+    renderErrors();
     finishJob(state.jobId);
     clearQueue();
-    setPdfStatus(
-      t(
-        `PDF готов: ${result.pages} ${plural(result.pages, 'страница', 'страницы', 'страниц')}, ${formatMegabytes(
-          result.bytes.length,
-          'ru',
-        )}.`,
-        `PDF ready: ${result.pages} ${pageWord(result.pages)}, ${formatMegabytes(
-          result.bytes.length,
-          'en',
-        )}.`,
-      ),
-      'is-success',
-    );
-    updateStats();
-    updateDownloadState();
+    render({ focusResult: true });
   } catch (error) {
     if (token !== state.buildToken || error instanceof StaleBuild) return;
+    state.busy = null;
     state.result = null;
+    state.view = 'edit';
     const message =
       error instanceof UserError
         ? error.message
         : t(
-            'Не удалось собрать PDF. Проверьте файлы и попробуйте ещё раз.',
-            'The PDF could not be built. Check the files and try again.',
+            'Не удалось собрать PDF. Попробуйте ещё раз.',
+            'The PDF could not be built. Try again.',
           );
     showPdfError(message);
-    setPdfStatus('');
     if (!unloading) failJob(state.jobId);
-    updateStats();
-    updateDownloadState();
-  } finally {
-    if (token === state.buildToken) {
-      state.busy = null;
-      updateStats();
-      updateDownloadState();
-    }
+    render();
+    el.pdfError.focus();
   }
 }
 
 async function createPdf(items, paper, limit, token) {
-  const files = [];
   const attempts =
     limit === null
       ? [{ maxSide: 2600, quality: 0.9 }]
@@ -958,6 +865,10 @@ async function createPdf(items, paper, limit, token) {
 
   for (let attempt = 0; attempt < attempts.length; attempt += 1) {
     const settings = attempts[attempt];
+    const stage = attempt === 0
+      ? t('Готовим фотографии…', 'Preparing photos…')
+      : t('Уменьшаем вес PDF…', 'Reducing the PDF size…');
+    updateProgress({ stage, done: 0, total: items.length });
     const photos = [];
 
     for (let index = 0; index < items.length; index += 1) {
@@ -977,21 +888,17 @@ async function createPdf(items, paper, limit, token) {
           heightPx: rendered.heightPx,
         },
       });
-      setPdfStatus(t(
-        `Подготовлено фото: ${index + 1} из ${items.length}.`,
-        `Photos prepared: ${index + 1} of ${items.length}.`,
-      ));
+      updateProgress({ stage, done: index + 1, total: items.length });
       updateJob(state.jobId, null);
       if (index % 3 === 2) await nextFrame();
     }
 
     if (token !== state.buildToken) throw new StaleBuild();
-    setPdfStatus(
-      t(
-        `Собираем PDF: попытка ${attempt + 1} из ${attempts.length}…`,
-        `Building the PDF: attempt ${attempt + 1} of ${attempts.length}…`,
-      ),
-    );
+    updateProgress({
+      stage: t('Собираем PDF…', 'Building the PDF…'),
+      done: items.length,
+      total: items.length,
+    });
 
     const bytes = buildPhotoPdf({
       photos,
@@ -1005,10 +912,7 @@ async function createPdf(items, paper, limit, token) {
         bytes,
         blob: new Blob([bytes], { type: 'application/pdf' }),
         pages: items.length,
-        filename:
-          limit === null
-            ? t(`foto-v-pdf-${items.length}.pdf`, `photos-to-pdf-${items.length}.pdf`)
-            : t(`foto-v-pdf-${items.length}.pdf`, `photos-to-pdf-${items.length}.pdf`),
+        filename: t(`foto-v-pdf-${items.length}.pdf`, `photos-to-pdf-${items.length}.pdf`),
       };
     }
   }
@@ -1044,94 +948,62 @@ function getPdfOutputs() {
   }] : [];
 }
 
-function updateDownloadState() {
-  const hasResult = Boolean(state.result);
-  for (const link of [el.continueMerge, el.continueSplit, el.continueOrganize]) {
-    if (link) link.hidden = !hasResult || state.busy === 'build';
-  }
-  const limit = readLimitBytes();
-  el.paperSummary.textContent = [PAPER_NAMES[selectedPaper()], limit ? formatLimit(limit) : ''].filter(Boolean).join(' · ');
-  setToolState(el.dropzone, {
-    hasFile: state.items.length, processing: state.busy || state.reserved,
-    success: state.result, error: state.errors.length || !el.pdfError.hidden || (state.items.length && !settingsValid()),
-  });
-  const building = state.busy === 'build';
-  el.downloadBtn.classList.toggle('is-busy', building);
-  el.downloadBtn.setAttribute('aria-busy', building ? 'true' : 'false');
-
-  const valid = settingsValid();
-  if (building) {
-    el.downloadBtn.disabled = true;
-    el.downloadLabel.textContent = t('Создаём PDF…', 'Building PDF…');
-    el.downloadBtn.dataset.tip = el.downloadLabel.textContent;
-    setIcon(el.downloadBtn, 'icon-play');
-    return;
-  }
-  if (!valid) {
-    el.downloadBtn.disabled = true;
-    el.downloadLabel.textContent = t('Создать PDF', 'Create PDF');
-    el.downloadBtn.dataset.tip = el.downloadLabel.textContent;
-    setIcon(el.downloadBtn, 'icon-play');
-    return;
-  }
-  if (state.result) {
-    el.downloadBtn.disabled = false;
-    el.downloadLabel.textContent = t('Скачать PDF', 'Download PDF');
-    el.downloadBtn.dataset.tip = el.downloadLabel.textContent;
-    setIcon(el.downloadBtn, 'icon-download');
-    return;
-  }
-  const failed = !el.pdfError.hidden;
-  el.downloadBtn.disabled = false;
-  el.downloadLabel.textContent = failed
-    ? t('Повторить сборку', 'Try building again')
-    : t('Создать PDF', 'Create PDF');
-  el.downloadBtn.dataset.tip = el.downloadLabel.textContent;
-  setIcon(el.downloadBtn, failed ? 'icon-rotate' : 'icon-play');
+function handleBuild() {
+  if (state.busy === 'build') return;
+  if (!state.items.length || !validate()) return;
+  state.buildToken += 1;
+  runBuild(state.buildToken);
 }
 
 function handleDownload() {
-  if (state.busy === 'build') return;
-  if (!state.items.length || !validate()) return;
-
   if (state.result) {
     triggerDownload(state.result.blob, state.result.filename);
-    return;
   }
+}
 
-  window.clearTimeout(state.buildTimer);
+function showEditor() {
+  if (!state.items.length) return;
+  state.view = 'edit';
+  render();
+  el.buildBtn.focus();
+}
+
+function cancelBuild() {
+  if (state.busy !== 'build') return;
   state.buildToken += 1;
-  const token = state.buildToken;
-  runBuild(token);
+  state.busy = null;
+  clearJob(state.jobId);
+  clearPdfError();
+  render();
+  setFileStatus(t('Сборка отменена.', 'Build cancelled.'));
+  el.buildBtn.focus();
 }
 
 function clearAll() {
   state.generation += 1;
   state.reserved = 0;
   state.buildToken += 1;
-  window.clearTimeout(state.buildTimer);
   window.clearTimeout(state.queueSaveTimer);
   state.queueSaveTimer = 0;
   state.items = [];
   state.errors = [];
   state.result = null;
   state.busy = null;
+  state.view = 'edit';
   el.fileInput.value = '';
+  el.fileInput.disabled = false;
   el.queue.replaceChildren();
-  el.pagePreview.replaceChildren();
-  renderErrors();
-  clearPdfError();
   clearWeightError();
+  clearPdfError();
+  clearNextError();
   setFileStatus('');
-  setPdfStatus('');
   clearJob(state.jobId);
   clearQueue();
   render();
-  updateDownloadState();
 }
 
 function renderErrors() {
-  updateDownloadState();
+  updateActions();
   el.fileErrors.replaceChildren();
   if (!state.errors.length) {
     el.fileErrors.hidden = true;
@@ -1151,12 +1023,6 @@ function setFileStatus(message, kind = '') {
   el.fileStatus.classList.toggle('is-error', kind === 'is-error');
 }
 
-function setPdfStatus(message, kind = '') {
-  el.pdfStatus.textContent = message;
-  el.pdfStatus.classList.toggle('is-success', kind === 'is-success');
-  el.pdfStatus.classList.toggle('is-error', kind === 'is-error');
-}
-
 function showPdfError(message) {
   el.pdfError.textContent = message;
   el.pdfError.hidden = false;
@@ -1165,6 +1031,16 @@ function showPdfError(message) {
 function clearPdfError() {
   el.pdfError.textContent = '';
   el.pdfError.hidden = true;
+}
+
+function showNextError(message) {
+  el.nextError.textContent = message;
+  el.nextError.hidden = false;
+}
+
+function clearNextError() {
+  el.nextError.textContent = '';
+  el.nextError.hidden = true;
 }
 
 }

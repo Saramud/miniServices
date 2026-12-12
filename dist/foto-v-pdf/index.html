@@ -18,11 +18,11 @@
     <meta name="twitter:description" content="Соберите до 50 фото JPG, PNG или WebP в один PDF: порядок и поворот страниц, A4, A3 или US Letter, предел веса файла. Обработка в браузере.">
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../styles.css">
-    <link rel="stylesheet" href="../pechat-na-a4/style.css">
     <link rel="stylesheet" href="../tools.css">
-      <link rel="stylesheet" href="../refresh.css">
+    <link rel="stylesheet" href="../refresh.css">
+    <link rel="stylesheet" href="./pilot.css">
   </head>
-  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+  <body class="tool-page pilot-photo-pdf" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">К содержимому</a>
 
     <header class="site-header">
@@ -60,12 +60,10 @@
       </div>
     </header>
 
-    <main id="main" tabindex="-1" class="container tool-main">
-      <section class="tool-hero" aria-labelledby="tool-title">
-        <div>
-          <h1 id="tool-title">Фото в PDF</h1>
-          <p class="tool-hero__lead">Соберите фотографии в один PDF.</p>
-        </div>
+    <main id="main" tabindex="-1" class="container tool-main photo-main">
+      <section class="tool-hero photo-intro" aria-labelledby="tool-title">
+        <h1 id="tool-title">Фото в PDF</h1>
+        <p class="tool-hero__lead">Объедините фотографии в один документ.</p>
       </section>
 
       <div
@@ -92,249 +90,169 @@
         ><span aria-hidden="true">×</span></button>
       </div>
 
-      <div class="tool-layout">
-        <section class="panel controls" id="controls" aria-labelledby="controls-title">
-          <div class="panel__head">
-            <h2 id="controls-title">Фотографии и настройки</h2>
-          </div>
+      <section class="photo-picker" id="photoPicker" aria-label="Выбор фотографий">
+        <div class="file-pick">
+          <label class="photo-drop" id="dropzone" for="fileInput">
+            <input
+              class="sr-only"
+              id="fileInput"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              multiple
+              aria-labelledby="dropTitle"
+              aria-describedby="fileHelp"
+            >
+            <span class="photo-drop__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
+            </span>
+            <span class="photo-drop__title" id="dropTitle" data-ready-label="Добавить фото">Выбрать фотографии</span>
+            <span class="photo-drop__sub" id="dropSub">или перетащите их сюда</span>
+          </label>
 
-          <div class="controls__section">
-            <div class="section-head">
-              <h3>Фотографии</h3>
-            </div>
+          <p class="photo-privacy">
+            Файлы обрабатываются на вашем устройстве.
+          </p>
 
-            <div class="file-pick">
-              <label class="dropzone" id="dropzone" for="fileInput">
+          <details class="device-size">
+            <summary>
+              <span id="deviceSizeLabel">Лимит сервиса на один файл</span>
+              <strong id="deviceSizeValue">до 25 МиБ</strong>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-down"></use></svg>
+            </summary>
+            <p>Размер файла, который удастся обработать, зависит от свободной памяти и содержимого файла.</p>
+          </details>
+
+          <details class="photo-formats">
+            <summary>JPG, PNG или WebP · до 50 фото</summary>
+            <p id="fileHelp">Каждое фото — до 25 МиБ и 40 Мп. Прозрачные участки PNG становятся белыми.</p>
+          </details>
+        </div>
+      </section>
+
+      <p class="status photo-status" id="fileStatus" role="status" aria-live="polite"></p>
+      <ul class="file-error-list photo-errors" id="fileErrors" role="alert" hidden></ul>
+
+      <section class="photo-editor" id="photoEditor" data-file-ready aria-labelledby="photoCount">
+        <div class="photo-viewbar">
+          <h2 id="photoCount">Фотографии</h2>
+          <button class="photo-clear" id="clearAll" type="button">Очистить</button>
+        </div>
+
+        <div class="queue photo-grid" id="queue" aria-live="polite"></div>
+
+        <div class="photo-settings" role="group" aria-label="Настройки PDF">
+          <label class="photo-row" for="paperSelect">
+            <span>Формат страницы</span>
+            <select id="paperSelect" name="paper">
+              <option value="a4" selected>A4</option>
+              <option value="a3">A3</option>
+              <option value="letter">US Letter</option>
+            </select>
+          </label>
+
+          <label class="photo-row" for="weightSelect">
+            <span>Размер файла</span>
+            <select id="weightSelect" name="weightMode">
+              <option value="none" selected>Без ограничения</option>
+              <option value="preset">До 2 МБ</option>
+              <option value="limit">Свой размер</option>
+            </select>
+          </label>
+
+          <div class="photo-row photo-row--custom" id="limitWrap" hidden>
+            <label for="weightLimit">Свой размер</label>
+            <span class="photo-row__field">
               <input
-                class="sr-only"
-                id="fileInput"
-                type="file"
-                accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-                multiple
-                aria-labelledby="dropTitle"
-                aria-describedby="fileHelp deviceSizeLabel deviceSizeValue"
+                id="weightLimit"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                spellcheck="false"
+                value="2"
+                aria-label="Максимальный размер PDF в мегабайтах"
+                aria-describedby="weightHelp weightError"
               >
-              <span class="dropzone__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
-              </span>
-              <span class="dropzone__title" id="dropTitle" data-ready-label="Добавить фото">Выбрать фото</span>
-              <span class="dropzone__sub" id="dropSub">или перетащите несколько файлов сюда</span>
-
-            </label>
-              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>JPG, PNG или WebP. До 50 фото, каждое до 25 МиБ и 40 Мп.</span><span class="file-privacy">Файлы остаются на вашем устройстве.</span></span>
-              <details class="device-size">
-                <summary>
-                  <span id="deviceSizeLabel">Лимит сервиса на один файл</span>
-                  <strong id="deviceSizeValue">до 25 МиБ</strong>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-down"></use></svg>
-                </summary>
-                <p>Размер файла, который удастся обработать, зависит от свободной памяти и содержимого файла.</p>
-              </details>
-              </div>
-
-            <div class="inline-actions">
-              <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Очистить" aria-label="Очистить">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-trash"></use></svg>
-              </button>
-            </div>
-
-            <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
-            <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
-            <a class="file-error-help" href="#guide">Требования к файлам</a>
-
-            <a class="download-jump" href="#result-title"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg><span class="download-jump__label">К результату</span></a>
-            <div class="queue" id="queue" aria-live="polite"></div>
+              <span>МБ</span>
+            </span>
           </div>
 
-          <div class="controls__section" data-file-ready>
+          <p class="field-error photo-error" id="weightError" hidden></p>
+          <p class="help photo-help" id="weightHelp" hidden>Если PDF не помещается, фотографии сжимаются, а при необходимости уменьшается их разрешение.</p>
+        </div>
 
-            <details class="advanced">
-              <summary><span>Параметры PDF</span><span class="advanced__value" id="photoPaperSummary">A4</span></summary>
-              <div class="advanced__body">
-                <fieldset class="field field--fieldset" id="fieldWeight">
-                  <legend>Максимальный размер PDF</legend>
-                  <div class="segmented">
-                    <label>
-                      <input type="radio" name="weightMode" value="none" checked>
-                      <span>Без ограничения</span>
-                    </label>
-                    <label>
-                      <input type="radio" name="weightMode" value="preset">
-                      <span>До 2 МБ</span>
-                    </label>
-                    <label>
-                      <input type="radio" name="weightMode" value="limit">
-                      <span>Задать размер</span>
-                    </label>
-                  </div>
-                  <div class="inline-field" id="limitWrap" hidden style="margin-top:10px">
-                    <input
-                      id="weightLimit"
-                      type="text"
-                      inputmode="decimal"
-                      autocomplete="off"
-                      spellcheck="false"
-                      value="2"
-                      aria-label="Максимальный размер PDF в мегабайтах"
-                      aria-describedby="weightHelp weightError"
-                    >
-                    <span class="inline-field__unit">МБ</span>
-                  </div>
-                  <p class="help" id="weightHelp">
-                    1 МБ = 1 000 000 байт. Если PDF не помещается, фотографии
-                    сжимаются, а при необходимости уменьшается их разрешение.
-                  </p>
-                  <p class="field-error" id="weightError" hidden></p>
-                </fieldset>
-                <fieldset class="field field--fieldset" id="fieldPaper">
-                  <legend>Бумага</legend>
-                  <div class="segmented">
-                    <label>
-                      <input type="radio" name="paper" value="a4" checked>
-                      <span>A4</span>
-                    </label>
-                    <label>
-                      <input type="radio" name="paper" value="a3">
-                      <span>A3</span>
-                    </label>
-                    <label>
-                      <input type="radio" name="paper" value="letter">
-                      <span>US Letter</span>
-                    </label>
-                  </div>
-                  <p class="help">Страница поворачивается по пропорциям фотографии, поля 10 мм.</p>
-                </fieldset>
-            <p class="notice">
-              Порядок меняется перетаскиванием карточки за ⠿ или кнопками со
-              стрелками вверх и вниз. Поворот действует только на эту страницу PDF.
-            </p>
-              </div>
-            </details>
-            <div class="mobile-primary" id="mobilePrimary">
-              <button class="button button--primary download-button" id="mobileDownloadBtn" type="button" disabled>
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg>
-                <span id="mobileDownloadLabel">Создать PDF</span>
-              </button>
-              <p class="status mobile-primary__status" id="mobilePdfStatus" role="status" aria-live="polite"></p>
-            </div>
+        <div class="photo-build">
+          <p class="photo-error" id="pdfError" role="alert" tabindex="-1" hidden></p>
+
+          <button class="photo-primary" id="buildBtn" type="button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-play"></use></svg>
+            <span id="buildLabel">Создать PDF</span>
+          </button>
+
+          <div class="photo-progress" id="buildProgress" hidden>
+            <p class="photo-progress__stage" id="buildStage">Создаём PDF…</p>
+            <progress id="buildProgressBar" max="1" value="0" aria-label="Ход обработки"></progress>
+            <p class="photo-progress__count" id="buildCount">Обработано 0 из 0 фотографий</p>
+            <button class="photo-link" id="cancelBuild" type="button">Отменить</button>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section class="panel result-panel" aria-labelledby="result-title">
-          <div class="panel__head">
-            <h2 id="result-title" tabindex="-1">Результат</h2>
-            <span class="page-badge" id="resultBadge">Локально</span>
-          </div>
+      <section class="photo-result" id="photoResult" hidden aria-labelledby="resultTitle">
+        <span class="photo-result__check" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17.5 19.5 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <h2 id="resultTitle" tabindex="-1">Готово!</h2>
+        <p class="photo-result__file" id="resultFile"></p>
+        <p class="photo-result__meta" id="resultMeta"></p>
 
-          <div class="result-panel__body">
-            <div class="stats stats--three" role="group" aria-label="Параметры готового PDF">
-              <div class="stat">
-                <span>Страниц</span>
-                <strong id="pageCountOut">—</strong>
-                <small id="pageCountSub">по одной на фото</small>
-              </div>
-              <div class="stat">
-                <span>Формат</span>
-                <strong id="formatOut">—</strong>
-                <small id="formatSub">A4, A3 или US Letter</small>
-              </div>
-              <div class="stat">
-                <span>Вес PDF</span>
-                <strong id="weightOut">—</strong>
-                <small id="weightSub">фактический файл</small>
-              </div>
-            </div>
+        <button class="photo-primary" id="downloadBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg>
+          <span>Скачать PDF</span>
+        </button>
 
-            <p class="summary-line" id="summaryOut">Добавьте фотографии — покажем страницы и вес PDF.</p>
-            <p class="summary-sub" id="summarySub">
-              Сначала нажмите «Создать PDF». Кнопка скачивания появится после сборки.
-            </p>
+        <div class="photo-result__links">
+          <button class="photo-link" id="editResult" type="button">Изменить</button>
+          <span aria-hidden="true">·</span>
+          <button class="photo-link" id="startOver" type="button">Обработать другие файлы</button>
+        </div>
 
-            <div class="download-stack">
-              <button class="button button--primary download-button" id="downloadBtn" type="button" disabled data-tip="Создать PDF">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg>
-                <span id="downloadLabel">Создать PDF</span>
-              </button>
-              <a id="continueMerge" class="button button--ghost" href="../obedinit-pdf/" hidden>Объединить с другим PDF</a>
-              <a id="continueSplit" class="button button--ghost" href="../razdelit-pdf/" hidden>Разделить PDF</a>
-              <a id="continueOrganize" class="button button--ghost" href="../stranicy-pdf/" hidden>Изменить страницы</a>
-              <p class="status" id="pdfStatus" role="status" aria-live="polite"></p>
-              <p class="error-text" id="pdfError" role="alert" hidden></p>
-            </div>
+        <p class="photo-error" id="nextError" role="alert" hidden></p>
 
-            <div id="resultEmpty" class="result-empty" style="margin-top:14px">
-              <strong>Здесь появятся страницы PDF</strong>
-              <p>
-                Выберите JPG, PNG или WebP. Миниатюры покажут итоговый порядок,
-                ориентацию и вес готового файла.
-              </p>
-            </div>
-            <div class="page-grid" id="pagePreview" hidden style="margin-top:14px"></div>
-          </div>
-        </section>
-      </div>
+        <nav class="photo-next" aria-label="Что дальше">
+          <span>Что дальше:</span>
+          <a id="continueCompress" href="../szhat-pdf/" hidden>Сжать PDF</a>
+          <a id="continueSign" href="../podpisat-pdf/" hidden>Подписать PDF</a>
+          <a id="continueMerge" href="../obedinit-pdf/" hidden>Объединить PDF</a>
+        </nav>
+      </section>
 
       <details class="guide" id="guide">
         <summary>
           <span class="guide__summary-title">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-help"></use></svg>
-            Помощь: порядок, поворот и вес
+            Как это работает
           </span>
           <span class="guide__summary-chevron" aria-hidden="true">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-chevron-down"></use></svg>
           </span>
         </summary>
         <div class="guide__body">
-        <div class="guide__head">
-          <div>
-            <p class="eyebrow">Как собрать PDF</p>
-            <h2 id="guide-title">Порядок, поворот и вес</h2>
+          <h2 class="sr-only">Как это работает</h2>
+          <div class="guide__grid">
+            <article class="guide-card">
+              <h3>Порядок и поворот</h3>
+              <p>Перетащите фотографию или используйте стрелки, чтобы изменить порядок. Кнопка поворота разворачивает страницу на 90°.</p>
+            </article>
+            <article class="guide-card">
+              <h3>Формат и вес</h3>
+              <p>Выберите A4, A3 или US Letter. Предел веса необязателен: если PDF не помещается, фотографии сжимаются автоматически.</p>
+            </article>
+            <article class="guide-card">
+              <h3>Результат</h3>
+              <p>Каждая фотография занимает отдельную страницу с полями 10 мм. Прозрачные участки PNG становятся белыми.</p>
+            </article>
           </div>
-          <p>Проверьте итоговый вес до скачивания и напечатайте страницы в нужной ориентации.</p>
-        </div>
-
-        <div class="guide__callout">
-          <span class="guide__callout-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/>
-              <path d="M12 7.5v5.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>
-          </span>
-          <p>
-            <strong>Важно:</strong> если предел веса слишком мал даже для
-            минимального качества, PDF не будет создан. Увеличьте предел или
-            удалите часть страниц — исходные фотографии останутся в списке.
-          </p>
-        </div>
-
-        <div class="guide__grid">
-          <article class="guide-card">
-            <span class="guide-card__num" aria-hidden="true">01</span>
-            <h3>Выберите и расставьте</h3>
-            <p>
-              Добавьте до 50 файлов. Перетащите карточку за ⠿ или задайте
-              порядок кнопками со стрелками, кнопкой поворота разверните
-              страницу на 90°. Удалите лишние кадры.
-            </p>
-          </article>
-          <article class="guide-card">
-            <span class="guide-card__num" aria-hidden="true">02</span>
-            <h3>Проверьте вес</h3>
-            <p>
-              Сначала нажмите «Создать PDF». Файл собирается по кнопке, а не
-              при каждом изменении. Вес и число страниц видны рядом с ней.
-            </p>
-          </article>
-          <article class="guide-card">
-            <span class="guide-card__num" aria-hidden="true">03</span>
-            <h3>Скачайте и откройте</h3>
-            <p>
-              Каждая фотография помещается целиком по центру с полями 10 мм.
-              Прозрачные участки PNG становятся белыми.
-            </p>
-          </article>
-        </div>
-        <p class="guide__footnote">Чтобы разложить одно большое изображение по нескольким листам, <a href="../pechat-na-a4/">подготовьте постер к печати</a>.</p>
+          <p class="guide__footnote">Обработка идёт в браузере: файлы не отправляются на сервер. Чтобы разложить одно большое изображение по листам, <a href="../pechat-na-a4/">подготовьте постер к печати</a>.</p>
         </div>
       </details>
     </main>

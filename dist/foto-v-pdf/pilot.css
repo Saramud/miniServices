@@ -1,0 +1,774 @@
+/* UX simplification pilot: Photo to PDF.
+   Scoped to this page so the rest of the catalogue keeps its current layout. */
+
+.photo-main {
+  max-width: 860px;
+}
+
+.photo-intro {
+  padding-block: clamp(24px, 3vw, 36px) 20px;
+}
+
+.photo-picker {
+  margin-top: 4px;
+}
+
+/* The poster stylesheet used to provide these controls; keep the shared banner usable. */
+.lang-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 20px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.lang-suggestion__text {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lang-suggestion__action {
+  display: inline-flex;
+  min-height: 44px;
+  flex: none;
+  align-items: center;
+  font-weight: 700;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.lang-suggestion__dismiss {
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: var(--muted-strong);
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lang-suggestion__dismiss:hover {
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+
+.photo-drop {
+  display: flex;
+  min-height: 220px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 20px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--accent-pale);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.photo-drop:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.photo-drop:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.photo-drop.is-dragging {
+  border-color: var(--accent);
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.photo-drop.is-busy {
+  cursor: progress;
+}
+
+.photo-drop__icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  color: var(--accent);
+}
+
+.photo-drop__icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.photo-drop__title {
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 26px;
+  border-radius: 10px;
+  color: var(--on-accent);
+  background: var(--accent);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.photo-drop:hover .photo-drop__title {
+  background: var(--accent-strong);
+}
+
+.photo-drop__sub {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.photo-privacy {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.photo-privacy svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.photo-picker .device-size {
+  margin-top: 2px;
+  border: 0;
+  background: transparent;
+}
+
+.photo-picker .device-size summary {
+  min-height: 32px;
+  padding: 4px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.photo-picker .device-size strong {
+  padding: 0;
+  color: var(--muted-strong);
+  background: transparent;
+  font-weight: 650;
+}
+
+.photo-picker .device-size p {
+  padding: 0 0 8px;
+  font-size: 13px;
+}
+
+.photo-formats {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.photo-formats summary {
+  min-height: 32px;
+  padding: 4px 0;
+  list-style-position: inside;
+  cursor: pointer;
+}
+
+.photo-formats p {
+  max-width: 62ch;
+  margin: 0;
+  padding: 0 0 8px 18px;
+  color: var(--muted-strong);
+}
+
+/* Grown-up state: no outer panels, no duplicated preview or statistics. */
+.photo-editor {
+  margin-top: 2px;
+}
+
+body:not([data-has-file="true"]) .photo-editor,
+body[data-has-file="true"] .photo-picker {
+  display: none;
+}
+
+body[data-has-file="true"] .photo-editor {
+  display: block;
+}
+
+.photo-viewbar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.photo-viewbar h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.photo-clear {
+  min-height: 44px;
+  padding: 6px 2px;
+  border: 0;
+  color: var(--muted);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.photo-clear:hover {
+  color: var(--danger);
+}
+
+.photo-clear:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.photo-status {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+
+.photo-status.is-success {
+  color: var(--success);
+}
+
+.photo-status.is-error {
+  color: var(--danger);
+}
+
+.photo-errors {
+  margin: 8px 0 12px;
+}
+
+.photo-editor .file-error-list {
+  margin: 0 0 12px;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.photo-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.photo-tile.is-dragging {
+  opacity: 0.45;
+}
+
+.photo-tile.is-drop-before {
+  box-shadow: 0 -3px 0 0 var(--accent);
+}
+
+.photo-tile.is-drop-after {
+  box-shadow: 0 3px 0 0 var(--accent);
+}
+
+.photo-tile.is-dropped {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.photo-tile__thumb {
+  position: relative;
+  display: grid;
+  aspect-ratio: 4 / 3;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+  background:
+    linear-gradient(45deg, var(--surface-secondary) 25%, transparent 25% 75%, var(--surface-secondary) 75%),
+    var(--surface);
+  background-size: 10px 10px;
+}
+
+.photo-tile__thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.photo-tile__number {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: #fff;
+  background: rgba(16, 27, 51, 0.72);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.photo-tile__actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.photo-tile__actions .icon-button {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-color: transparent;
+  color: var(--muted);
+  background: transparent;
+}
+
+.photo-tile__actions .icon-button:hover:not(:disabled) {
+  color: var(--accent-strong);
+  background: var(--accent-pale);
+}
+
+.photo-tile__actions .icon-button--danger:hover:not(:disabled) {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.photo-tile__actions .icon-button:disabled {
+  opacity: 0.3;
+}
+
+.photo-tile__actions .icon-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.photo-add {
+  display: flex;
+  min-height: 132px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 10px;
+  color: var(--accent-strong);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+}
+
+.photo-add:hover {
+  border-color: var(--accent);
+  background: var(--accent-pale);
+}
+
+.photo-add svg {
+  width: 22px;
+  height: 22px;
+}
+
+.photo-add:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.photo-settings {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.photo-row {
+  display: flex;
+  min-height: 54px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.photo-row > span:first-child,
+.photo-row > label:first-child {
+  color: var(--ink);
+}
+
+.photo-row select {
+  max-width: 55%;
+  min-height: 44px;
+  padding: 6px 30px 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.photo-row select:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.photo-row__field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-strong);
+  font-size: 14px;
+}
+
+.photo-row__field input {
+  width: 86px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  text-align: right;
+}
+
+.photo-row__field input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.photo-help {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.photo-error {
+  margin: 8px 0 0;
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.photo-build {
+  margin-top: 20px;
+}
+
+.photo-primary {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  color: var(--on-accent);
+  background: var(--accent);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.photo-primary svg {
+  width: 19px;
+  height: 19px;
+}
+
+.photo-primary:hover:not(:disabled) {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+}
+
+.photo-primary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.photo-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.photo-progress {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-secondary);
+}
+
+.photo-progress__stage {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.photo-progress progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  accent-color: var(--accent);
+}
+
+.photo-progress__count {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.photo-link {
+  padding: 6px 0;
+  border: 0;
+  color: var(--accent);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.photo-link:hover {
+  color: var(--accent-strong);
+}
+
+/* Finished task: one obvious download, everything else is text-weight. */
+.photo-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 34px 20px 8px;
+  text-align: center;
+}
+
+.photo-result__check {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--success);
+  background: var(--success-bg);
+}
+
+.photo-result__check svg {
+  width: 30px;
+  height: 30px;
+}
+
+.photo-result h2 {
+  margin: 14px 0 5px;
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.photo-result__file {
+  max-width: 100%;
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.photo-result__meta {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.photo-result .photo-primary {
+  max-width: 420px;
+  margin-top: 20px;
+}
+
+.photo-result__links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.photo-result__links .photo-link {
+  color: var(--muted-strong);
+}
+
+.photo-next {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.photo-next a {
+  color: var(--accent);
+  text-underline-offset: 0.18em;
+}
+
+/* This page no longer loads the poster stylesheet that used to size these. */
+.guide > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.guide > summary::-webkit-details-marker {
+  display: none;
+}
+
+.guide > summary::marker {
+  content: "";
+}
+
+.guide__summary-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.guide__summary-title svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.guide__summary-chevron {
+  display: flex;
+  flex: none;
+}
+
+.guide__summary-chevron svg {
+  width: 18px;
+  height: 18px;
+}
+
+.guide[open] .guide__summary-chevron {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 680px) {
+  .photo-drop {
+    min-height: 190px;
+    padding: 22px 16px;
+  }
+
+  .photo-drop__title {
+    min-height: 50px;
+    padding: 11px 20px;
+    font-size: 16px;
+  }
+
+  .photo-grid {
+    max-height: 42vh;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: auto;
+    padding: 1px 1px 3px;
+  }
+
+  .photo-row {
+    gap: 10px;
+    font-size: 14px;
+  }
+
+  .photo-row select {
+    max-width: 50%;
+  }
+
+  .photo-tile__actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .photo-tile__actions .icon-button {
+    height: 40px;
+    min-height: 40px;
+  }
+
+  .photo-result {
+    padding-inline: 0;
+  }
+
+  .photo-result .photo-primary {
+    width: 100%;
+  }
+}
+
+@media (hover: none) {
+  .photo-tile__actions .icon-button {
+    height: 40px;
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 380px) {
+  .photo-grid {
+    gap: 8px;
+  }
+
+  .photo-tile {
+    padding: 5px;
+  }
+}
