@@ -70,6 +70,8 @@ jobs:
           python tests/browser_stage3.py
           python tests/browser_subtitle_editor.py
           python tests/browser_searchable_pdf.py
+          python tests/browser_untimed_speech.py
+          python tests/browser_recorded_speech.py
 
       - name: Check mobile SEO, accessibility and loading performance
         run: |

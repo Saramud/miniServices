@@ -1,0 +1,26 @@
+{
+  "browser": "158.0.8127.109",
+  "real_recordings": true,
+  "results": [
+    {
+      "fixture": "russian-word-derivation.wav",
+      "language": "ru",
+      "seconds": 12.393,
+      "transcript": "Слово образование.\n\nПростанность по с вами образование в русском языке от может прийти их саться сухи саться после сухи сахтствуют суттентивацию с вооружения сращения и не морхемное усечение. Ириумсичение по обреветорному принципу. Отпаживали на предупреждение предупреждения сухи сухи сахтствуют.\n\nЯ буду активно способен являться с篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇篇",
+      "untimed_fallback": true,
+      "review_badge": "Требует проверки"
+    },
+    {
+      "fixture": "english-jfk.wav",
+      "language": "en",
+      "seconds": 4.214,
+      "transcript": "And so my fellow Americans.\n\nAnd not\n\nWhat you are country can do for you as\nwhat you can do for your country.",
+      "untimed_fallback": false,
+      "review_badge": "Готово"
+    }
+  ],
+  "accuracy_metrics": null,
+  "reference_status": "No human-verified full references; pipeline/phrase checks are not accuracy acceptance.",
+  "page_errors": [],
+  "off_origin_page_requests": []
+}

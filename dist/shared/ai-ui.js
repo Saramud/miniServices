@@ -133,17 +133,17 @@ export function mountSubtitleAI(container, { en = false, getData } = {}) {
   function refresh() {
     const data = getData(); const enabled = Boolean(data?.parsed?.cues.length);
     box.available(translate, 'translate', options(), enabled && source.value !== target.value);
-    box.available(summary, 'summary', options(), enabled);
+    box.available(summary, 'summary', options(), enabled || Boolean(data?.text?.trim()));
   }
   function update() {
     const data = getData();
-    const next = data ? `${data.name}:${serializeSubtitles(data.parsed)}` : '';
+    const next = data ? `${data.name}:${data.parsed ? serializeSubtitles(data.parsed) : data.text}` : '';
     if (next !== signature) { signature = next; box.invalidate(); refresh(); }
   }
   for (const select of [source, target, summaryLength]) select.addEventListener('change', () => { box.invalidate(); refresh(); });
   box.root.addEventListener('ai-refresh', refresh);
   translate.addEventListener('click', () => {
-    const data = getData(); if (!data) return;
+    const data = getData(); if (!data?.parsed) return;
     const config = options();
     box.run((runtime) => box.adapter.translateSubtitles(data.parsed, { ...config, ...runtime }), (parsed, output) => {
       const text = serializeSubtitles(parsed);
@@ -157,7 +157,7 @@ export function mountSubtitleAI(container, { en = false, getData } = {}) {
   summary.addEventListener('click', () => {
     const data = getData(); if (!data) return;
     const config = options();
-    box.run((runtime) => box.adapter.summarize(data.parsed.cues.map((cue) => cue.text.replace(/<[^>]*>/g, '')).join('\n'), { ...config, ...runtime }), (text, output) => {
+    box.run((runtime) => box.adapter.summarize(data.text ?? data.parsed.cues.map((cue) => cue.text.replace(/<[^>]*>/g, '')).join('\n'), { ...config, ...runtime }), (text, output) => {
       renderEditableSummary(output, text, config.targetLanguage, `${safeBase(data.name)}-summary`, en);
     });
   });

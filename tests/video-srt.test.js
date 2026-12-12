@@ -31,6 +31,8 @@ import {
   mergeCues,
   normalizeAudioLevel,
   normalizeCues,
+  speechWindowResult,
+  transcriptQualityWarnings,
   outputFileName,
   parseFfmpegDuration,
   parseMono16kWav,
@@ -244,6 +246,23 @@ test('normalizeCues does not invent segments when Whisper returns none', () => {
     normalizeCues([{ timestamp: [1, 2], text: '' }], 10),
     [],
   );
+});
+test('missing Whisper timestamps retain plain text without fabricating timed cues', () => {
+  const partial = speechWindowResult({ text: 'First second', chunks: [{ text: 'First', timestamp: [0, 1] }, { text: 'second', timestamp: [1, null] }] }, 3);
+  assert.equal(partial.text, 'First second'); assert.equal(partial.timingIncomplete, true);
+  assert.deepEqual(partial.cues, [{ start: 0, end: 1, text: 'First' }]);
+  assert.deepEqual(speechWindowResult({ text: 'plain model text', chunks: [] }, 3), { text: 'plain model text', cues: [], timingIncomplete: true });
+  for (const timestamp of [[null, 2], [0, null], ['', 2], [' ', 2], ['1', '2']]) {
+    assert.deepEqual(normalizeCues([{ text: 'Words', timestamp }], 3), []);
+    assert.equal(speechWindowResult({ chunks: [{ text: 'Words', timestamp }] }, 3).timingIncomplete, true);
+  }
+  assert.deepEqual(speechWindowResult({ text: '(music)', chunks: [] }, 3), { text: '', cues: [], timingIncomplete: false });
+  assert.deepEqual(speechWindowResult({ text: 'Спасибо за просмотр!', chunks: [{ text: 'Спасибо за просмотр!', timestamp: [0, null] }] }, 3), { text: '', cues: [], timingIncomplete: false });
+});
+test('pathological speech output is flagged without silently rewriting it', () => {
+  assert.deepEqual(transcriptQualityWarnings('Normal words. Обычная речь 123.'), []);
+  assert.deepEqual(transcriptQualityWarnings('Text ' + '篇'.repeat(20)), ['repetition', 'unexpected-script']);
+  assert.deepEqual(transcriptQualityWarnings('a'.repeat(13)), ['repetition']);
 });
 
 test('sound annotations and known hallucinations never become subtitles', () => {
@@ -644,7 +663,7 @@ test('browser code loads runtime, worker and model lazily from the same origin',
   assert.match(worker, /numThreads = 1/);
   assert.match(worker, /return_timestamps: true/);
   assert.match(worker, /chunk_length_s: 30/);
-  assert.match(worker, /normalizeCues/);
+  assert.match(worker, /speechWindowResult/);
 
   assert.match(html, /src="\.\/app\.js"/);
   assert.match(html, /vendor\/whisper\/NOTICE\.txt/);

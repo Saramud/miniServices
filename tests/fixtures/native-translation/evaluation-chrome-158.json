@@ -1,0 +1,38 @@
+{
+  "browser": "158.0.8127.109",
+  "availability": "available",
+  "native_api": true,
+  "ai_feature_flags_enabled": false,
+  "automation_defaults_removed": [
+    "--disable-component-update",
+    "--disable-background-networking",
+    "--disable-field-trial-config"
+  ],
+  "source": "WEBVTT controlled evaluation\n\nintro\n00:00:01.234 --> 00:00:06.567 align:start position:20%\nHello, Anna. The meeting starts at ten.\n\nnumbers\n00:00:07.234 --> 00:00:13.567\nThe document contains 12 pages and costs 250 rubles.\n\nnegation\n00:00:14.234 --> 00:00:21.567\nDo not approve the payment. We need to check the contract first.\n",
+  "page_errors": [],
+  "off_origin_page_requests": [],
+  "outcome": "translated",
+  "translation": [
+    "Здравствуйте, Анна. Встреча начинается в десять.",
+    "Документ содержит 12 страниц и стоит 250 рублей.",
+    "Не одобряйте оплату. Нам нужно сначала проверить договор."
+  ],
+  "seconds": 1.111,
+  "status": "Translation ready. Review the text and readability.",
+  "reverse": {
+    "source": "WEBVTT controlled evaluation\n\nintro\n00:00:01.234 --> 00:00:06.567 align:start position:20%\nЗдравствуйте, Анна. Встреча начинается в десять.\n\nnumbers\n00:00:07.234 --> 00:00:13.567\nДокумент содержит 12 страниц и стоит 250 рублей.\n\nnegation\n00:00:14.234 --> 00:00:21.567\nНе одобряйте оплату. Сначала нужно проверить договор.\n",
+    "seconds": 1.01,
+    "outcome": "translated",
+    "translation": [
+      "Hello Anna. The meeting starts at ten.",
+      "The document contains 12 pages and costs 250 rubles.",
+      "Don't approve the payment. First you need to check the contract."
+    ],
+    "status": "Translation ready. Review the text and readability."
+  },
+  "first_successful_prepare_seconds": 171.246,
+  "summarizer_availability": {
+    "en": "unavailable",
+    "ru": "unavailable"
+  }
+}

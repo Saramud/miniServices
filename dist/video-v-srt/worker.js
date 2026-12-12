@@ -9,7 +9,7 @@
 
 import {
   classifySpeechFailure,
-  normalizeCues,
+  speechWindowResult,
 } from './stt.js';
 
 const MODEL_ID = 'onnx-community/whisper-tiny';
@@ -138,37 +138,17 @@ async function transcribe(message) {
       Number.isFinite(Number(message.offset)) && Number(message.offset) > 0
         ? Number(message.offset)
         : 0;
-    const rawChunks = Array.isArray(result?.chunks) ? result.chunks : [];
-    const cues = normalizeCues(rawChunks, duration).map((cue) => ({
+    const window = speechWindowResult(result, duration);
+    const cues = window.cues.map((cue) => ({
       ...cue,
       start: cue.start + offset,
       end: cue.end + offset,
     }));
-    // An empty window is normal after VAD and after the annotation filter.
-    // Only a real text result without any usable timestamp is an error; a
-    // single filtered noise window must not abort the whole recording.
-    const hasTimestampedChunk = rawChunks.some((chunk) => {
-      const timestamp = chunk?.timestamp;
-      return (
-        Array.isArray(timestamp) &&
-        timestamp.length >= 2 &&
-        Number.isFinite(Number(timestamp[0])) &&
-        Number.isFinite(Number(timestamp[1])) &&
-        Number(timestamp[1]) > Number(timestamp[0])
-      );
-    });
-    if (
-      !cues.length &&
-      !hasTimestampedChunk &&
-      String(result?.text || '').trim()
-    ) {
-      throw new Error('timestamps unavailable');
-    }
-
     post({
       type: 'done',
       cues,
-      text: String(result?.text || '').trim(),
+      text: window.text,
+      timingIncomplete: window.timingIncomplete,
       duration,
       offset,
       elapsedMs: Date.now() - started,

@@ -402,8 +402,8 @@ export function mergeCues(cues, duration = Number.POSITIVE_INFINITY) {
     const text = normalizeCueText(cue?.text);
     if (!text || isNonSpeechCue(text) || isLikelyHallucination(text)) continue;
 
-    const rawStart = Number(cue?.start);
-    const rawEnd = Number(cue?.end);
+    const rawStart = cue?.start;
+    const rawEnd = cue?.end;
     if (!Number.isFinite(rawStart) || !Number.isFinite(rawEnd)) continue;
 
     const start = Math.max(0, Math.round(rawStart * 1000) / 1000);
@@ -441,15 +441,38 @@ export function normalizeCues(chunks, duration = Number.POSITIVE_INFINITY) {
     const text = normalizeCueText(chunk?.text);
     const timestamp = chunk?.timestamp;
     if (!text || !Array.isArray(timestamp) || timestamp.length < 2) continue;
-
-    const rawStart = Number(timestamp[0]);
-    const rawEnd = Number(timestamp[1]);
+    const rawStart = timestamp[0];
+    const rawEnd = timestamp[1];
     if (!Number.isFinite(rawStart) || !Number.isFinite(rawEnd)) continue;
 
     cues.push({ start: rawStart, end: rawEnd, text });
   }
 
   return mergeCues(cues, limit);
+}
+
+/** Keep meaningful model text even if its timestamps are missing; never invent times. */
+export function speechWindowResult(result, duration) {
+  const raw = Array.isArray(result?.chunks) ? result.chunks : [];
+  const meaningful = raw.filter((chunk) => {
+    const text = normalizeCueText(chunk?.text);
+    return text && !isNonSpeechCue(text) && !isLikelyHallucination(text);
+  });
+  const cues = normalizeCues(raw, duration);
+  if (meaningful.length) return {
+    cues,
+    text: meaningful.map((chunk) => normalizeCueText(chunk.text)).join(' '),
+    timingIncomplete: meaningful.some((chunk) => normalizeCues([chunk], duration).length === 0),
+  };
+  const text = raw.length ? '' : normalizeCueText(result?.text);
+  const clean = text && !isNonSpeechCue(text) && !isLikelyHallucination(text) ? text : '';
+  return { cues, text: clean, timingIncomplete: Boolean(clean) };
+}
+export function transcriptQualityWarnings(text) {
+  const value = String(text || ''), warnings = [];
+  if (/(\p{L})\1{12,}/u.test(value)) warnings.push('repetition');
+  if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(value)) warnings.push('unexpected-script');
+  return warnings;
 }
 
 /**

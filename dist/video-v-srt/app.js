@@ -43,6 +43,7 @@ import {
   audioDurationSeconds,
   validateAudioDuration,
   validateVideoFile,
+  transcriptQualityWarnings,
 } from './stt.js';
 import { canDecodeAudioNatively, decodeAudioNatively } from './audio.js';
 import { isActiveView } from '../shared/nav-guard.js';
@@ -157,9 +158,14 @@ exportFormat.onchange();
 const translationLink = document.createElement('a'); translationLink.className = 'button button--ghost'; translationLink.textContent = t('Перевести субтитры', 'Translate subtitles'); translationLink.href = new URL(IS_EN ? '../en/translate-subtitles/' : '../perevesti-subtitry/', import.meta.url).href;
 el.downloadBtn.after(translationLink);
 bindOutputAction(translationLink, () => state.result?.bytes ? [{ blob: new Blob([state.result.bytes], { type: 'application/x-subrip' }), filename: state.result.name, kind: 'text', mime: 'application/x-subrip' }] : [], showProcessError);
+const transcriptWrap = document.createElement('label'); transcriptWrap.textContent = t('Текст без подтверждённых таймкодов — можно исправить', 'Text without confirmed timestamps — editable'); transcriptWrap.hidden = true;
+const transcriptEditor = document.createElement('textarea'); transcriptEditor.id = 'untimedTranscript'; transcriptEditor.className = 'ai-text ai-editor'; transcriptEditor.rows = 12; transcriptWrap.append(transcriptEditor); el.cueList.after(transcriptWrap);
+transcriptEditor.oninput = () => { if (!state.result?.timingIncomplete) return; state.result.transcript = transcriptEditor.value; state.result.qualityWarnings = transcriptQualityWarnings(transcriptEditor.value); renderResultInfo(); updateButtons(); };
+const qualityNote = document.createElement('p'); qualityNote.id = 'transcriptQualityWarning'; qualityNote.className = 'error-text'; qualityNote.setAttribute('role','status'); qualityNote.hidden = true;
+qualityNote.textContent = t('В выводе модели обнаружены повторяющиеся символы или другой алфавит. Это может быть ошибкой распознавания. Проверьте язык и исправьте текст перед использованием; исходный вывод не удалён.', 'The model output contains repeated characters or another script. This may be a recognition error. Check the language and edit the text before using it; the original output has been retained.'); el.cueList.before(qualityNote);
 
 const subtitleAI = mountSubtitleAI(el.resultName.closest('.panel'), { en: IS_EN, getData: () =>
-  state.result?.bytes ? { name: state.result.name, parsed: parseSubtitles(new TextDecoder().decode(state.result.bytes), { format: 'srt' }) } : null });
+  state.result?.timingIncomplete ? { name: state.result.name, text: state.result.transcript } : state.result?.bytes ? { name: state.result.name, parsed: parseSubtitles(new TextDecoder().decode(state.result.bytes), { format: 'srt' }) } : null });
 init();
 
 function init() {
@@ -276,7 +282,7 @@ function selectEntry(entry) {
   hideProgress();
   resetStages();
   if (entry.result) {
-    setFileStatus(t('Субтитры готовы к правке и скачиванию.', 'Subtitles are ready to edit and download.'), 'is-success');
+    setFileStatus(entry.result.timingIncomplete ? t('Текст готов. Подтверждённых таймкодов не хватает; доступен TXT.', 'Text is ready. Some confirmed timestamps are missing; TXT is available.') : t('Субтитры готовы к правке и скачиванию.', 'Subtitles are ready to edit and download.'), 'is-success');
   } else {
     setSelectedFileStatus();
   }
@@ -485,13 +491,16 @@ async function start() {
 
     setStage('srt', 'active');
     setProgress(null, t('Готовим субтитры…', 'Preparing subtitles…'));
-    const srt = formatSrt(speech.cues);
-    if (!srt) throw makeError('no-speech');
-    const name = outputFileName(file.name, state.language);
+    const srt = speech.timingIncomplete ? '' : formatSrt(speech.cues);
+    if (!srt && !speech.text) throw makeError('no-speech');
+    const name = outputFileName(file.name, state.language).replace(/\.srt$/i, speech.timingIncomplete ? '-untimed.txt' : '.srt');
     if (token !== state.token) return;
 
     state.result = {
-      bytes: encoder.encode(srt),
+      bytes: srt ? encoder.encode(srt) : null,
+      timingIncomplete: speech.timingIncomplete,
+      transcript: speech.timingIncomplete ? speech.text : '',
+      qualityWarnings: transcriptQualityWarnings(speech.text),
       name,
       cues: speech.cues,
       duration: speech.duration,
@@ -502,21 +511,22 @@ async function start() {
         text: cue.text,
       })),
     };
+    if (speech.timingIncomplete) { exportFormat.value = 'txt'; exportFormat.onchange(); }
     state.failed = false;
     setStage('srt', 'done');
-    setStageDetail('srt', t('SRT готов', 'SRT is ready'));
+    setStageDetail('srt', speech.timingIncomplete ? t('Готов TXT; SRT/VTT недоступны без подтверждённых таймкодов', 'TXT is ready; SRT/VTT need confirmed timestamps') : t('SRT готов', 'SRT is ready'));
     setProgress(100, t('Готово: 100%', 'Done: 100%'));
     finishJob(state.jobId);
     clearInput();
     setFileStatus(
-      t(
+      speech.timingIncomplete ? t('Текст распознан. Не хватает таймкодов: исправьте текст и скачайте TXT.', 'Text recognized. Some timestamps are missing: edit the text and download TXT.') : t(
         'Речь распознана. SRT готов к скачиванию.',
         'Speech recognized. The SRT is ready to download.',
       ),
       'is-success',
     );
     setProcessStatus(
-      t(
+      speech.timingIncomplete ? t('Часть меток времени не получена. Полный текст модели сохранён без выдуманных таймкодов; проверьте слова и возможные повторы на границах частей.', 'Some timestamps were not returned. Model text is retained without invented timing; check wording and possible repetitions at chunk boundaries.') : t(
         'Распознавание завершено. Проверьте метки времени и скачайте SRT.',
         'Recognition finished. Check the timestamps and download the SRT.',
       ),
@@ -667,6 +677,7 @@ const WORKER_IDLE_TIMEOUT_MS = 60000;
 
 function transcribeChunks(worker, samples, chunks, totalDuration, token) {
   const cues = [];
+  const texts = []; let timingIncomplete = false;
 
   return chunks
     .reduce(
@@ -682,13 +693,15 @@ function transcribeChunks(worker, samples, chunks, totalDuration, token) {
             total: chunks.length,
           });
           cues.push(...(Array.isArray(result.cues) ? result.cues : []));
+          if (result.text?.trim()) texts.push(result.text.trim());
+          timingIncomplete ||= Boolean(result.timingIncomplete);
         }),
       Promise.resolve(),
     )
     .then(() => {
       const merged = mergeCues(cues, totalDuration);
-      if (!merged.length) throw makeError('no-speech');
-      return { cues: merged, duration: totalDuration };
+      if (!merged.length && !texts.length) throw makeError('no-speech');
+      return { cues: merged, duration: totalDuration, text: texts.join('\n\n'), timingIncomplete: timingIncomplete || (!merged.length && texts.length > 0) };
     });
 }
 
@@ -889,8 +902,12 @@ function releaseWorker() {
 
 function downloadResult() {
   const result = state.result;
-  if (!result?.bytes || state.queueRun) return;
+  if ((!result?.bytes && !result?.transcript?.trim()) || state.queueRun) return;
   const format = exportFormat.value;
+  if (result.timingIncomplete) {
+    if (format === 'txt') triggerDownload(new Blob([result.transcript], { type: 'text/plain;charset=utf-8' }), result.name);
+    return;
+  }
   const parsed = parseSubtitles(new TextDecoder().decode(result.bytes), { format: 'srt' });
   const text = format === 'txt' ? parsed.cues.map((cue) => cue.text).join('\n\n') : serializeSubtitles(parsed, format);
   const blob = new Blob([text], { type: format === 'srt' ? 'application/x-subrip;charset=utf-8' : format === 'vtt' ? 'text/vtt;charset=utf-8' : 'text/plain;charset=utf-8' });
@@ -1122,7 +1139,9 @@ function renderPreview() {
   el.cueList.hidden = !result;
   renderResultInfo();
   el.cueList.replaceChildren();
-  if (!result) return;
+  transcriptWrap.hidden = !result?.timingIncomplete;
+  if (result?.timingIncomplete) transcriptEditor.value = result.transcript;
+  if (!result || result.timingIncomplete) return;
   const rows = document.createDocumentFragment();
   result.edits.forEach((draft, index) => {
     const item = document.createElement('li');
@@ -1135,6 +1154,7 @@ function renderPreview() {
       if (cues.every(Boolean)) {
         result.cues = cues.sort((first, second) => first.start - second.start);
         result.bytes = encoder.encode(formatSrt(result.cues));
+        result.qualityWarnings = transcriptQualityWarnings(result.cues.map((cue) => cue.text).join('\n'));
       } else {
         result.bytes = null;
       }
@@ -1188,24 +1208,25 @@ function validateCueRow(item, draft, duration) {
 function renderResultInfo() {
   subtitleAI.update();
   const result = state.result;
-  el.resultBadge.textContent = state.busy ? t('Работаем', 'Working') : result
+  qualityNote.hidden = !result?.qualityWarnings?.length;
+  el.resultBadge.textContent = state.busy ? t('Работаем', 'Working') : result?.qualityWarnings?.length ? t('Требует проверки', 'Needs review') : result
     ? result.language === state.language ? t('Готово', 'Ready') : t('Предыдущий результат', 'Previous result')
     : t('Локально', 'Local');
   const cues = result?.cues || [];
-  el.cueError.hidden = !result || Boolean(result.bytes);
+  el.cueError.hidden = !result || result.timingIncomplete || Boolean(result.bytes);
   el.outCues.textContent = result ? String(cues.length) : '—';
   el.outDuration.textContent = result ? formatDuration(result.duration) : '—';
   el.outLanguage.textContent = result
     ? languageName(result.language, IS_EN ? 'en' : 'ru')
     : '—';
-  el.outSize.textContent = result?.bytes
+  el.outSize.textContent = result?.timingIncomplete ? formatFileSize(encoder.encode(result.transcript).length, IS_EN ? 'en' : 'ru') : result?.bytes
     ? formatFileSize(result.bytes.byteLength, IS_EN ? 'en' : 'ru')
     : '—';
   el.resultFile.hidden = !result;
   el.resultName.textContent = result ? result.name : '';
   if (result) el.resultName.title = result.name;
   else el.resultName.removeAttribute('title');
-  el.resultMeta.textContent = result?.bytes
+  el.resultMeta.textContent = result?.timingIncomplete ? t('TXT без подтверждённых таймкодов. SRT/VTT не создаются.', 'TXT without confirmed timestamps. SRT/VTT are not generated.') : result?.bytes
     ? t(
         `SRT · ${cues.length} реплик(и) · ${formatSrtTime(cues[0].start)} — ${formatSrtTime(cues.at(-1).end)}`,
         `SRT · ${cues.length} cue(s) · ${formatSrtTime(cues[0].start)} — ${formatSrtTime(cues.at(-1).end)}`,
@@ -1224,12 +1245,16 @@ function updateButtons() {
 
   setToolState(el.dropzone, {
     hasFile: state.file, processing: running, success: readyCount,
-    partial: readyCount > 0 && readyCount < state.queue.length,
-    error: state.failed || state.errors?.length || !el.processError.hidden || (result && !state.result.bytes),
+    partial: state.result?.timingIncomplete || state.result?.qualityWarnings?.length || (readyCount > 0 && readyCount < state.queue.length),
+    error: state.failed || state.errors?.length || !el.processError.hidden || (result && !state.result.bytes && !state.result.timingIncomplete),
   });
   el.downloadBtn.hidden = !result;
-  el.downloadBtn.disabled = running || !state.result?.bytes;
-  exportLabel.hidden = !result; exportFormat.disabled = running || !state.result?.bytes;
+  const untimed = Boolean(state.result?.timingIncomplete);
+  if (untimed) { exportFormat.value = 'txt'; exportFormat.onchange(); }
+  for (const option of exportFormat.options) option.disabled = untimed && option.value !== 'txt';
+  const canDownload = Boolean(state.result?.bytes || (untimed && state.result.transcript?.trim()));
+  el.downloadBtn.disabled = running || !canDownload;
+  exportLabel.hidden = !result; exportFormat.disabled = running || !result;
   translationLink.hidden = !state.result?.bytes || running;
   el.zipBtn.hidden = readyCount === 0 || (readyCount === 1 && Boolean(state.result?.bytes));
   el.zipBtn.disabled = el.zipBtn.hidden;
@@ -1242,7 +1267,7 @@ function updateButtons() {
   el.fileInput.disabled = running;
 
   let primary = el.startBtn;
-  if (!pendingCount && readyCount && (!result || state.result.language === state.language)) {
+  if (!pendingCount && (readyCount || canDownload) && (!result || state.result.language === state.language)) {
     primary = el.zipBtn.hidden ? el.downloadBtn : el.zipBtn;
   }
   for (const button of [el.startBtn, el.downloadBtn, el.zipBtn]) {
