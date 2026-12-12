@@ -69,6 +69,14 @@ function captureView() {
   };
 }
 
+function resolveHeadLinks(head, pageUrl) {
+  // Back/Forward changes location before popstate runs. Keep the outgoing
+  // document's icons and other head links anchored while the next view loads.
+  for (const link of head.querySelectorAll('link[href]')) {
+    link.href = new URL(link.getAttribute('href'), pageUrl).href;
+  }
+}
+
 async function fetchView(url) {
   const response = await fetch(url.href, {
     credentials: 'same-origin',
@@ -79,6 +87,7 @@ async function fetchView(url) {
   const html = await response.text();
   const parsed = new DOMParser().parseFromString(html, 'text/html');
   if (!parsed.head || !parsed.body) throw new Error('empty document');
+  resolveHeadLinks(parsed.head, url.href);
 
   // Scripts parsed from HTML are inert. Re-create them as live elements after
   // the new body is attached instead of letting the browser run them twice.
@@ -410,6 +419,7 @@ function onPopState() {
 }
 
 function init() {
+  resolveHeadLinks(document.head, location.href);
   history.scrollRestoration = 'manual';
   views.set(currentKey, captureView());
   history.replaceState({ miniNav: currentKey }, '', location.href);

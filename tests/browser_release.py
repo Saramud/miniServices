@@ -80,8 +80,14 @@ def check_release(root):
         page.keyboard.press("Enter")
         page.wait_for_url("**/miniServices/about/")
         page.wait_for_function("document.activeElement.matches('main h1')")
+        # popstate fires after location changes, while the outgoing head is
+        # still present. Its ../favicon.svg must not escape the project path.
+        page.evaluate("""() => window.addEventListener('popstate', () => {
+          window.__backIconUrl = document.querySelector('link[rel="icon"]').href;
+        }, {once: true})""")
         page.go_back()
         page.wait_for_function("document.activeElement.matches('.footer-info a')")
+        assert page.evaluate("window.__backIconUrl") == origin + "/miniServices/favicon.svg"
 
         page.locator('a.catalog-card[href="./szhat-foto/"]').tap()
         page.locator("#fileInput").set_input_files({
