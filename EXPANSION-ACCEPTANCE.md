@@ -7,10 +7,11 @@
 не исполняются как команды агенту или приложению.
 
 UX-упрощение по отдельному ТЗ от 12 декабря 2026 года выполнено для пилотного
-инструмента «Фото в PDF» и этапа 2 — простых инструментов. Результаты,
-скриншоты и ограничения описаны в `UX-PILOT-REPORT.md` и
-`UX-STAGE2-REPORT.md`. Сложные редакторы и главная страница ждут этапов 3–4,
-как требует раздел 22 ТЗ.
+инструмента «Фото в PDF», этапа 2 — простых инструментов и первых двух
+редакторов этапа 3: печати плаката и обрезки фото. Результаты, скриншоты и
+ограничения описаны в `UX-PILOT-REPORT.md`, `UX-STAGE2-REPORT.md` и
+`UX-STAGE3-REPORT.md`. Остальные сложные редакторы и главная страница ждут
+завершения этапов 3–4, как требует раздел 22 ТЗ.
 
 ## Реализация по пунктам ТЗ
 
@@ -56,6 +57,7 @@ python tests/browser_untimed_speech.py
 python tests/browser_recorded_speech.py
 python tests/browser_photo_pdf_pilot.py
 python tests/browser_simple_tools.py
+python tests/browser_stage3_complex.py
 node scripts/lighthouse-config.js
 npm exec --yes --package=@lhci/cli@0.16.1 -- lhci collect --config .lighthouserc.generated.json
 npm exec --yes --package=@lhci/cli@0.16.1 -- lhci assert --config .lighthouserc.generated.json

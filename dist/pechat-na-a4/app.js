@@ -1210,9 +1210,7 @@ function renderResult(layout) {
 
   const orientation = layout.page.orientation === 'portrait'
     ? t('книжная', 'portrait') : t('альбомная', 'landscape');
-  el.advancedSummary.textContent = `${name} · ${orientation} · ${layout.cols} × ${layout.rows}`;
-  el.resultSummary.textContent =
-    `${w} × ${h} · ${sheetPhrase(layout.sheetCount, name)} · ${orientation}`;
+  el.advancedSummary.textContent = `${name} · ${orientation}`;
   el.physicalSize.textContent = `${w} × ${h}`;
   el.physicalSizeSub.textContent = t('ширина × высота', 'width × height');
   el.sheetCount.textContent = String(layout.sheetCount);
@@ -1225,14 +1223,19 @@ function renderResult(layout) {
     ? t('включая контрольный лист', 'including the calibration sheet')
     : t('листы с изображением', 'image sheets');
 
+  let dpiText = '';
   if (state.image?.printCanvas) {
     const widthInches = layout.image.widthMm / 25.4;
     const dpi = Math.round(state.image.printCanvas.width / widthInches);
+    dpiText = ` · ${Math.max(1, dpi)} dpi`;
     el.dpiOut.textContent = `${Math.max(1, dpi)} dpi`;
   } else {
     el.dpiOut.textContent = '—';
   }
   el.dpiSub.textContent = t('эффективное, в PDF', 'effective, in the PDF');
+
+  el.resultSummary.textContent =
+    `${w} × ${h} · ${sheetPhrase(layout.sheetCount, name)} · ${orientation}${dpiText}`;
 
   el.resultBadge.textContent = `${layout.pageCount} ${t('стр.', 'p.')}`;
   el.printHint.hidden = false;

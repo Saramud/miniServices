@@ -390,7 +390,7 @@ function render() {
   showSelected(Boolean(state.file));
   const valid = Boolean(state.file) && Boolean(state.crop) && state.crop.width > 0 && state.crop.height > 0;
   el.cropBtn.disabled = !valid || state.busy;
-  el.cropBtn.hidden = state.busy;
+  el.cropBtn.hidden = state.busy || Boolean(state.result);
   el.resultEmpty.hidden = Boolean(state.result) || Boolean(state.file);
   el.resultBody.hidden = !state.result;
   el.resultBadge.textContent = state.busy

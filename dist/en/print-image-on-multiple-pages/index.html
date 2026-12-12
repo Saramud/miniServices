@@ -20,8 +20,9 @@
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../../pechat-na-a4/style.css">
       <link rel="stylesheet" href="../../refresh.css">
+    <link rel="stylesheet" href="../../shared/complex-tool.css">
   </head>
-  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+  <body class="tool-page poster-tool" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="site-header">
@@ -92,19 +93,10 @@
         ><span aria-hidden="true">×</span></button>
       </div>
 
-      <div class="workspace">
-        <section class="panel controls" id="controls" aria-labelledby="controls-title">
-          <div class="panel__head">
-            <h2 id="controls-title">Image and settings</h2>
-          </div>
-
-          <div class="controls__section">
-            <div class="section-head">
-              <h3>Image</h3>
-            </div>
-
-            <div class="file-pick">
-              <label class="dropzone" id="dropzone" for="fileInput">
+            <div class="workspace">
+        <section class="poster-file" id="controls" aria-label="Image and poster settings">
+          <div class="file-pick">
+            <label class="dropzone" id="dropzone" for="fileInput">
               <input
                 class="sr-only"
                 id="fileInput"
@@ -118,40 +110,34 @@
               </span>
               <span class="dropzone__title" id="dropTitle" data-ready-label="Replace image">Choose an image</span>
               <span class="dropzone__sub" id="dropSub">or drag a file into this area</span>
-
             </label>
-              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>JPG, PNG or WebP. Up to 25 MiB and 40 MP.</span><span class="file-privacy">Files stay on your device.</span></span>
-              <details class="device-size">
-                <summary>
-                  <span id="deviceSizeLabel">Service limit per file</span>
-                  <strong id="deviceSizeValue">up to 25 MiB</strong>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg>
-                </summary>
-                <p>The file size you can process depends on available memory and file contents.</p>
-              </details>
-              </div>
-
-            <div class="image-info" id="imageInfo" hidden>
-              <img class="image-info__thumb" id="imageThumb" alt="" width="52" height="52">
-              <div class="image-info__text">
-                <strong id="imageName"></strong>
-                <span id="imageMeta"></span>
-              </div>
-              <button class="icon-button icon-button--danger" id="removeImage" type="button" data-tip="Remove image" aria-label="Remove image">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg>
-              </button>
-            </div>
-
-            <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
-            <p class="error-text" id="fileError" role="alert" hidden></p>
-            <a class="file-error-help" href="#guide">File requirements</a>
+            <span class="dropzone__hint" id="fileHelp"><span data-file-limits>JPG, PNG or WebP. Up to 25 MiB and 40 MP.</span><span class="file-privacy">Files stay on your device.</span></span>
+            <details class="device-size">
+              <summary>
+                <span id="deviceSizeLabel">Service limit per file</span>
+                <strong id="deviceSizeValue">up to 25 MiB</strong>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg>
+              </summary>
+              <p>The file size you can process depends on available memory and file contents.</p>
+            </details>
           </div>
 
-          <div class="controls__section" data-file-ready>
-            <div class="section-head">
-              <h3>Size and sheets</h3>
+          <div class="image-info" id="imageInfo" hidden>
+            <img class="image-info__thumb" id="imageThumb" alt="" width="52" height="52">
+            <div class="image-info__text">
+              <strong id="imageName"></strong>
+              <span id="imageMeta"></span>
             </div>
+            <button class="button button--quiet image-info__remove" id="removeImage" type="button" aria-label="Remove image">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg>
+              <span>Remove</span>
+            </button>
+          </div>
 
+          <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
+          <p class="error-text" id="fileError" role="alert" hidden></p>
+
+          <div class="poster-settings" data-file-ready>
             <div class="field" id="fieldWidth">
               <label for="widthCm" id="widthLabel">Image width</label>
               <div class="input-wrap">
@@ -176,32 +162,31 @@
               <p class="field-error" id="widthError" hidden></p>
             </div>
 
+            <fieldset class="field field--fieldset" id="fieldPaper">
+              <legend>Paper size</legend>
+              <div class="segmented">
+                <label>
+                  <input type="radio" name="paper" value="a4" checked>
+                  <span>A4</span>
+                </label>
+                <label>
+                  <input type="radio" name="paper" value="a3">
+                  <span>A3</span>
+                </label>
+                <label>
+                  <input type="radio" name="paper" value="letter">
+                  <span>US Letter</span>
+                </label>
+              </div>
+              <p class="field-error" id="paperError" hidden></p>
+            </fieldset>
+
             <details class="advanced">
               <summary>
                 <span>More settings</span>
                 <span class="advanced__value" id="advancedSummary"></span>
               </summary>
               <div class="advanced__body">
-                <fieldset class="field field--fieldset" id="fieldPaper">
-                  <legend>Paper</legend>
-                  <div class="segmented">
-                    <label>
-                      <input type="radio" name="paper" value="a4" checked>
-                      <span>A4</span>
-                    </label>
-                    <label>
-                      <input type="radio" name="paper" value="a3">
-                      <span>A3</span>
-                    </label>
-                    <label>
-                      <input type="radio" name="paper" value="letter">
-                      <span>US Letter</span>
-                    </label>
-                  </div>
-                  <p class="field-error" id="paperError" hidden></p>
-                </fieldset>
-
-
                 <fieldset class="field field--fieldset" id="fieldOrientation" aria-describedby="orientationError">
                   <legend id="orientationLegend">Orientation: A4</legend>
                   <div class="segmented">
@@ -230,20 +215,7 @@
                   </div>
                   <p class="field-error" id="orientationError" hidden></p>
                 </fieldset>
-                <fieldset class="field field--fieldset" id="fieldUnit">
-                  <legend>Units</legend>
-                  <div class="segmented">
-                    <label>
-                      <input type="radio" name="unit" value="cm" checked>
-                      <span>Centimetres</span>
-                    </label>
-                    <label>
-                      <input type="radio" name="unit" value="in">
-                      <span>Inches</span>
-                    </label>
-                  </div>
-                  <p class="field-error" id="unitError" hidden></p>
-                </fieldset>
+
                 <div class="field-row">
                   <div class="field" id="fieldMargin">
                     <label for="marginMm" id="marginLabel">Page margins (mm)</label>
@@ -277,6 +249,21 @@
                   </div>
                 </div>
 
+                <fieldset class="field field--fieldset" id="fieldUnit">
+                  <legend>Units</legend>
+                  <div class="segmented">
+                    <label>
+                      <input type="radio" name="unit" value="cm" checked>
+                      <span>Centimetres</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="unit" value="in">
+                      <span>Inches</span>
+                    </label>
+                  </div>
+                  <p class="field-error" id="unitError" hidden></p>
+                </fieldset>
+
                 <label class="check">
                   <input id="calibration" type="checkbox">
                   <span>
@@ -288,62 +275,36 @@
                   </span>
                 </label>
                 <p class="help" id="calibrationHelp">
-                  This adds one page to the PDF.
+                  When enabled, the PDF has one extra page.
                 </p>
               </div>
             </details>
-            <div class="mobile-primary" id="mobilePrimary">
-              <button class="button button--primary download-button" id="mobileDownloadBtn" type="button" disabled>
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg>
-                <span id="mobileDownloadLabel">Download PDF</span>
-              </button>
-              <p class="status mobile-primary__status" id="mobilePdfStatus" role="status" aria-live="polite"></p>
-            </div>
-          </div>
-          <div class="poster-download-link">
-            <a href="#poster-download">Jump to PDF download <span aria-hidden="true">↓</span></a>
           </div>
         </section>
 
-        <section class="panel preview-panel" aria-labelledby="preview-title">
+        <section class="preview-panel" aria-labelledby="preview-title">
           <div class="preview-panel__head">
             <div>
-              <p class="eyebrow">Preview</p>
-              <h2 id="preview-title">Sheet layout</h2>
-              <p class="preview-panel__sub" id="previewSub">
-                The assembled image, seams and sheet order
-              </p>
+              <h2 id="preview-title">A4 sheet layout</h2>
+              <p class="preview-panel__sub" id="previewSub">The assembled image, seams and sheet order</p>
             </div>
             <span class="page-badge" id="previewBadge">A4</span>
           </div>
 
           <div class="preview-stage" id="previewStage" aria-busy="false">
-            <div class="preview-content" id="previewContent">
-              <div class="preview-empty">
-                <div class="preview-empty__art" aria-hidden="true"></div>
-                <h3>Your layout will appear here</h3>
-                <p>
-                  Choose a JPG, PNG or WebP to see the physical size, sheets and
-                  seams.
-                </p>
-              </div>
-            </div>
+            <div class="preview-content" id="previewContent"></div>
           </div>
 
           <div class="preview-caption" id="previewCaption" hidden>
-            <div>
-              <strong id="captionTitle"></strong>
-              <span id="captionMeta"></span>
-            </div>
+            <strong id="captionTitle"></strong>
+            <span id="captionMeta"></span>
             <span class="page-badge" id="captionBadge">A4</span>
           </div>
 
           <p class="preview-note" id="previewNote" hidden></p>
 
           <div class="preview-info" id="previewInfo" hidden>
-            <p class="preview-order" id="previewOrder">
-              Sheets run left to right and top to bottom.
-            </p>
+            <p class="preview-order" id="previewOrder">Sheets run left to right and top to bottom.</p>
             <div class="legend" role="group" aria-label="Legend">
               <span><i class="legend__seam"></i> Sheet seams</span>
               <span><i class="legend__overlap"></i> Overlap</span>
@@ -355,24 +316,25 @@
 
           <noscript>
             <p class="error-text">
-              JavaScript is required to build the PDF. Files are still processed
-              only in your browser.
+              JavaScript is required to build the PDF. Files are still
+              processed only in your browser.
             </p>
           </noscript>
         </section>
 
-        <section class="panel result-panel" aria-labelledby="result-title">
-          <div class="panel__head">
-            <h2 id="result-title" tabindex="-1">Your PDF</h2>
-            <span class="page-badge" id="resultBadge">Local</span>
-          </div>
+        <section class="poster-result" aria-labelledby="result-title">
+          <h2 id="result-title" tabindex="-1" class="sr-only">Ready PDF</h2>
+          <div class="poster-result__body" id="poster-download" tabindex="-1">
+            <div class="result-line">
+              <p class="result-summary" id="resultSummary">Choose an image to see its size, sheet count and PDF.</p>
+              <span class="page-badge" id="resultBadge">Local</span>
+            </div>
 
-          <div class="result-panel__body" id="poster-download" tabindex="-1">
-            <div class="stats" role="group" aria-label="Result details">
+            <div class="stats" role="group" aria-label="Result parameters">
               <div class="stat">
                 <span id="sheetCountLabel">A4 sheets</span>
                 <strong id="sheetCount">—</strong>
-                <small id="sheetGrid">upload an image</small>
+                <small id="sheetGrid">choose an image</small>
               </div>
               <div class="stat">
                 <span>Physical size</span>
@@ -392,24 +354,21 @@
             </div>
 
             <p class="print-hint" id="printHint" hidden>
-              <strong>Print at 100%</strong> and turn off “Fit to page”, or the
-              physical size will change.
-            </p>
-
-            <p class="result-summary" id="resultSummary">
-              Upload an image to see its size, sheet count and PDF.
+              <strong>Print at 100% scale</strong> and turn off “Fit to page” —
+              otherwise the physical size will change.
             </p>
 
             <button class="button button--primary download-button" id="downloadBtn" type="button" disabled data-tip="Download PDF">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg>
               <span id="downloadLabel">Download PDF</span>
             </button>
-            <a id="continueMerge" class="button button--ghost" href="../merge-pdf/" hidden>Merge with another PDF</a>
-            <a id="continueSplit" class="button button--ghost" href="../split-pdf/" hidden>Split PDF</a>
+            <div class="result-followup">
+              <a id="continueMerge" class="button button--ghost" href="../merge-pdf/" hidden>Merge with another PDF</a>
+              <a id="continueSplit" class="button button--ghost" href="../split-pdf/" hidden>Split PDF</a>
+            </div>
 
             <p class="status" id="pdfStatus" role="status" aria-live="polite"></p>
             <p class="error-text" id="pdfError" role="alert" hidden></p>
-
           </div>
         </section>
       </div>
