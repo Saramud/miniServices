@@ -3,6 +3,7 @@ from contextlib import ExitStack
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import re
 import tempfile
 import threading
 
@@ -307,6 +308,33 @@ def check_sign(browser, origin):
     page.close()
 
 
+def check_media(browser, origin):
+    cases = [
+        ("/konvertirovat-video/", "/en/video-converter/", "#convertBtn"),
+        ("/video-v-gif/", "/en/video-to-gif/", "#startBtn"),
+        ("/video-v-mp3/", "/en/video-to-mp3/", "#startBtn"),
+        ("/video-v-srt/", "/en/video-to-srt/", "#startBtn"),
+    ]
+    video = ROOT / "tests" / "fixtures" / "media" / "with-audio.mp4"
+    for ru_route, en_route, action in cases:
+        for route in (ru_route, en_route):
+            page = browser.new_page(viewport={"width": 1280, "height": 950})
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(origin + route)
+            expect(page.locator("body")).to_have_class(re.compile(r"tool-page media-tool.*"))
+            assert not visible(page, ".result-panel"), f"{route}: empty result must be hidden"
+            page.locator("#fileInput").set_input_files(str(video))
+            page.wait_for_function("document.body.dataset.hasFile === 'true'")
+            page.wait_for_timeout(300)
+            assert not visible(page, ".result-panel"), f"{route}: result must stay hidden before processing"
+            expect(page.locator(action)).to_be_visible()
+            expect(page.locator("#clearAll")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), route
+            assert not errors, (route, errors)
+            page.close()
+
+
 def check_mobile(browser, origin):
     for route in ["/pechat-na-a4/", "/en/print-image-on-multiple-pages/", "/obrezat-foto/", "/en/crop-image/"]:
         page = browser.new_page(viewport={"width": 320, "height": 740}, has_touch=True)
@@ -331,11 +359,25 @@ def check_mobile(browser, origin):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), route
         page.close()
 
-    for route, selector in [("/stranicy-pdf/", "#exportBtn"), ("/en/organize-pdf/", "#exportBtn"), ("/podpisat-pdf/", "#saveBtn"), ("/en/sign-pdf/", "#saveBtn")]:
+    video = ROOT / "tests" / "fixtures" / "media" / "with-audio.mp4"
+    for route, selector, fixture in [
+        ("/stranicy-pdf/", "#exportBtn", PDF),
+        ("/en/organize-pdf/", "#exportBtn", PDF),
+        ("/podpisat-pdf/", "#saveBtn", PDF),
+        ("/en/sign-pdf/", "#saveBtn", PDF),
+        ("/konvertirovat-video/", "#convertBtn", video),
+        ("/en/video-converter/", "#convertBtn", video),
+        ("/video-v-gif/", "#startBtn", video),
+        ("/en/video-to-gif/", "#startBtn", video),
+        ("/video-v-mp3/", "#startBtn", video),
+        ("/en/video-to-mp3/", "#startBtn", video),
+        ("/video-v-srt/", "#startBtn", video),
+        ("/en/video-to-srt/", "#startBtn", video),
+    ]:
         page = browser.new_page(viewport={"width": 320, "height": 740}, has_touch=True)
         page.goto(origin + route)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), route
-        page.locator("#fileInput").set_input_files(str(PDF))
+        page.locator("#fileInput").set_input_files(str(fixture))
         page.wait_for_function("document.body.dataset.hasFile === 'true'")
         expect(page.locator(selector)).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), route
@@ -354,9 +396,10 @@ def main():
         check_subtitles(browser, origin)
         check_organize(browser, origin)
         check_sign(browser, origin)
+        check_media(browser, origin)
         check_mobile(browser, origin)
         browser.close()
-    print("stage 3 poster, crop, subtitles and PDF editors: ok")
+    print("stage 3 complex tools: ok")
 
 
 if __name__ == "__main__":
