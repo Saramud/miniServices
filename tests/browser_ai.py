@@ -48,6 +48,11 @@ class QuietHandler(SimpleHTTPRequestHandler):
             # Navigation may cancel an in-flight local asset download.
             pass
 
+def fill_paste(page, text):
+    page.evaluate("() => { const box = document.getElementById('pasteText'); if (box) box.open = true; }")
+    page.locator('#documentText').fill(text)
+
+
 def run():
     Path('.playwright-mcp').mkdir(exist_ok=True)
     with ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory='dist')) as server, ExitStack() as cleanup, tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
@@ -63,7 +68,7 @@ def run():
         page.on('request', lambda request: external.append(request.url) if not request.url.startswith((origin,'blob:','data:')) else None)
 
         page.goto(origin+'/en/translate-pdf/')
-        page.locator('#documentText').fill('Hello world. This is a document for translation.')
+        fill_paste(page, 'Hello world. This is a document for translation.')
         translate = page.get_by_role('button', name='Translate text', exact=True)
         expect(translate).to_be_enabled()
         assert page.evaluate('__aiCreates.length') == 0
@@ -86,7 +91,7 @@ def run():
         print('PASS: text translation, user activation, TXT and valid PDF download')
 
         # A new input immediately removes an old translation and cancels work.
-        page.locator('#documentText').fill('New text')
+        fill_paste(page, 'New text')
         expect(page.locator('.ai-text')).to_have_count(0)
         page.evaluate('__aiDelay = 1000')
         translate.click()
@@ -105,7 +110,7 @@ def run():
         expect(page.locator('#fileStatus')).to_contain_text('no text layer')
         page.locator('#fileInput').set_input_files('tests/fixtures/encrypted.pdf')
         expect(page.locator('#fileStatus')).to_contain_text('Could not open')
-        page.locator('#documentText').fill('Recovered text')
+        fill_paste(page, 'Recovered text')
         expect(translate).to_be_enabled()
         print('PASS: scan/password errors and recovery')
 
@@ -148,7 +153,7 @@ def run():
         print('PASS: multi-file handoff rejected without silent data loss')
 
         page.goto(origin+'/konspekt-pdf/')
-        page.locator('#documentText').fill('Короткий документ о подготовке фотографий к печати.')
+        fill_paste(page, 'Короткий документ о подготовке фотографий к печати.')
         summarize = page.get_by_role('button', name='Создать конспект', exact=True)
         expect(summarize).to_be_enabled(); summarize.click()
         expect(page.locator('.ai-text')).to_contain_text('translated:A concise summary')
@@ -200,7 +205,7 @@ def run():
         for route in ['perevesti-pdf','konspekt-pdf','en/translate-pdf','en/summarize-pdf']:
             page.goto(origin+'/'+route+'/')
             expect(page.locator('.ai-box')).to_have_count(1)
-            page.locator('#documentText').fill('Text')
+            fill_paste(page, 'Text')
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), route
 
         page.emulate_media(color_scheme='dark')
@@ -212,7 +217,7 @@ def run():
         unsupported.add_init_script("for(const name of ['Translator','Summarizer','LanguageModel','LanguageDetector']) Object.defineProperty(window,name,{value:undefined,configurable:true});")
         fallback = unsupported.new_page(); fallback.on('pageerror', lambda error: errors.append(str(error)))
         fallback.goto(origin+'/en/summarize-pdf/')
-        fallback.locator('#documentText').fill('A test document.')
+        fill_paste(fallback, 'A test document.')
         expect(fallback.get_by_role('button',name='Create summary',exact=True)).to_be_disabled()
         expect(fallback.locator('.ai-status')).to_contain_text('unavailable')
         fallback.screenshot(path='.playwright-mcp/ai-unavailable-mobile.png',full_page=True)

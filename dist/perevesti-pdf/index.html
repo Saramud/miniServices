@@ -74,7 +74,7 @@
             <button type="button" class="button button--ghost" id="clearAll">Очистить</button>
             <p class="status" id="fileStatus" role="status" aria-live="polite"></p>
           </div>
-          <div class="ai-pdf-form"><label for="documentText">Или вставьте текст</label><textarea class="ai-input" id="documentText" rows="10" aria-describedby="textLimit"></textarea><p class="ai-note" id="textLimit">До 120 000 символов. При редактировании извлечённого текста границы страниц удаляются.</p></div>
+          <details class="ai-pdf-paste" id="pasteText"><summary>Или вставьте текст</summary><div class="ai-pdf-form"><label class="sr-only" for="documentText">Или вставьте текст</label><textarea class="ai-input" id="documentText" rows="6" placeholder="Вставьте текст сюда" aria-describedby="textLimit"></textarea><p class="ai-note" id="textLimit">До 120 000 символов. При редактировании извлечённого текста границы страниц удаляются.</p></div></details>
 
         </section>
         <section data-file-ready class="panel result-panel" aria-labelledby="result-title"><div class="panel__head"><h2 id="result-title" tabindex="-1">Результат</h2></div><div id="aiResult"></div></section>

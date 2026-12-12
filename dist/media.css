@@ -1,3 +1,4 @@
+.media-source:not([src]) { display: none; }
 .media-source { width: 100%; max-height: 220px; margin-top: 16px; background: var(--surface-secondary); border-radius: var(--radius-sm); }
 .media-fields { display: grid; gap: 16px; }
 .media-fields label { display: grid; gap: 6px; color: var(--ink); font-size: .9rem; }
@@ -11,5 +12,6 @@
 .media-result strong { display: block; }
 body[data-media-mode] .process-progress { width: 100%; margin-top: 14px; }
 body[data-media-mode] .tool-main .dropzone { background: var(--surface); color: var(--accent-strong); }
-body[data-media-mode] .tool-main .dropzone__title { color: inherit; }
+body[data-media-mode] .tool-main .dropzone__title { color: var(--on-accent); }
+body[data-media-mode][data-has-file="true"] .tool-main .dropzone__title { color: var(--accent-strong); }
 @media (max-width: 480px) { .media-actions button, .media-actions a { width: 100%; } .media-result { padding: 16px; } }

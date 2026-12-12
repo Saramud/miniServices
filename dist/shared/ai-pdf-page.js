@@ -18,9 +18,9 @@ if (isActiveView(import.meta.url)) {
   let pages = [], filename = 'document.txt', readToken = 0, reading = false, preview = null;
   let sourceFile;
   const search = element('input'); search.type = 'search'; search.placeholder = t('Найти в исходном документе', 'Find in the source document');
-  const searchLabel = element('label', t('Поиск по исходнику', 'Search the source')); searchLabel.append(search);
+  const searchLabel = element('label', t('Поиск по исходнику', 'Search the source'), 'ai-source-search'); searchLabel.append(search);
   const matches = element('div', '', 'ai-source-matches'); matches.setAttribute('role', 'status');
-  textarea.after(searchLabel, matches);
+  (textarea.closest('.ai-pdf-paste') || textarea).after(searchLabel, matches);
   search.oninput = () => {
     matches.replaceChildren(); const query = search.value.trim().toLocaleLowerCase(); if (!query) return;
     let count = 0;

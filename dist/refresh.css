@@ -816,7 +816,8 @@ body[data-has-file="true"] .dropzone__hint {
   display: none;
 }
 
-body:not([data-has-file="true"]) .inline-actions {
+body:not([data-has-file="true"]) .inline-actions,
+body:not([data-has-file="true"]) #clearAll {
   display: none;
 }
 
@@ -2557,4 +2558,11 @@ body[data-compression-results="false"] .result-panel { display: none; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* A result shell without a result is noise: show it only when a tool has
+   actually produced output. Empty and in-progress states keep the workspace
+   focused on the current action. */
+body:not([data-tool-state="success"]):not([data-tool-state="partial-success"]) .result-panel:has(#resultBody[hidden]) {
+  display: none;
 }
