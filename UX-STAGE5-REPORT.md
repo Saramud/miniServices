@@ -52,8 +52,13 @@ python tests/browser_simple_tools.py      ok
 python tests/browser_stage3_complex.py    ok
 python tests/browser_native_translation.py ok
 python tests/browser_stage4_catalog.py    ok
-Lighthouse                                66 URL, пороги заданы в .lighthouserc
+Lighthouse                                66/66 URL, пороги пройдены
 ```
+
+Lighthouse (локальная сборка, Chrome 158, 66 прогонов): Performance 99–100,
+Accessibility 100, SEO 100 на всех страницах; LCP ≤ 1.21 s, CLS ≤ 0.076,
+TBT 0 ms. `lhci assert` завершился с кодом 0: SEO = 1.0,
+Accessibility ≥ 0.95, CLS ≤ 0.1, LCP ≤ 2.5 s.
 
 `browser_stage5.py` проверяет:
 
