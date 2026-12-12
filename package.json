@@ -6,19 +6,21 @@
     "test": "node --test",
     "serve": "python -m http.server 8000 --bind 127.0.0.1 -d dist",
     "preview": "python -m http.server 8000 --bind 127.0.0.1 -d dist",
-    "vendor": "npm run vendor:video && npm run vendor:stt && npm run vendor:pdf && npm run vendor:heif && npm run vendor:vision",
+    "vendor": "npm run vendor:video && npm run vendor:stt && npm run vendor:pdf && npm run vendor:heif && npm run vendor:vision && npm run vendor:searchable-pdf",
     "vendor:video": "node scripts/vendor-video.js",
     "vendor:stt": "node scripts/vendor-stt.js",
     "vendor:pdf": "node scripts/vendor-pdf.js",
     "lighthouse:config": "node scripts/lighthouse-config.js",
     "release:stage": "node scripts/stage-release.js",
     "vendor:heif": "node scripts/vendor-heif.js",
-    "vendor:vision": "node scripts/vendor-vision.js"
+    "vendor:vision": "node scripts/vendor-vision.js",
+    "vendor:searchable-pdf": "node scripts/vendor-searchable-pdf.js"
   },
   "devDependencies": {
     "@ffmpeg/core": "0.12.10",
     "@ffmpeg/ffmpeg": "0.12.15",
     "@huggingface/transformers": "3.7.5",
+    "@pdf-lib/fontkit": "1.1.1",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/rus": "1.0.0",
     "libheif-js": "1.23.5",

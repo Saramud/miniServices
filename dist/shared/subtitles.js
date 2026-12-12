@@ -292,6 +292,7 @@ export function transformSubtitles(cues, options = {}) {
 export function serializeSubtitles(
   { format = 'srt', header = '', cues = [] },
   targetFormat = format,
+  { preserveIds = false } = {},
 ) {
   if (targetFormat === 'vtt') {
     const output = [header || 'WEBVTT', ''];
@@ -312,7 +313,7 @@ export function serializeSubtitles(
 
   const output = [];
   cues.forEach((cue, index) => {
-    output.push(String(index + 1));
+    output.push(preserveIds && format === 'srt' && cue.id ? String(cue.id) : String(index + 1));
     output.push(
       `${formatTimecode(cue.startMs, 'srt')} --> ${formatTimecode(
         cue.endMs,

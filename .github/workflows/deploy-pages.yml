@@ -41,7 +41,8 @@ jobs:
             dist/shared/vendor/pdf
             dist/shared/vendor/heif
             dist/shared/vendor/vision
-          key: vendor-${{ hashFiles('package-lock.json', 'scripts/vendor-video.js', 'scripts/vendor-stt.js', 'scripts/vendor-pdf.js', 'scripts/vendor-heif.js', 'scripts/vendor-vision.js') }}
+            dist/shared/vendor/searchable-pdf
+          key: vendor-${{ hashFiles('package-lock.json', 'scripts/vendor-video.js', 'scripts/vendor-stt.js', 'scripts/vendor-pdf.js', 'scripts/vendor-heif.js', 'scripts/vendor-vision.js', 'scripts/vendor-searchable-pdf.js') }}
 
       - name: Vendor FFmpeg.wasm and Whisper tiny
         if: steps.vendor.outputs.cache-hit != 'true'

@@ -16,4 +16,7 @@
 .translation-row textarea { display:block; min-height:96px; resize:vertical; margin-top:8px; }
 .controls__section:has(> #processStatus:empty) { display:none; }
 #processProgress { width:100%; }
+.scan-checkbox { display:flex; gap:8px; align-items:center; margin:12px 0; }
+.scan-checkbox input[type=checkbox] { width:auto; }
+#scanOcrOptions { margin-top:12px; }
 @media(max-width:600px) { .translation-row { grid-template-columns:1fr; } .stage3-result { padding:16px; } .corner-fields { grid-template-columns:1fr; } }

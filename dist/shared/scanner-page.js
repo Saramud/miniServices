@@ -5,6 +5,7 @@ import { registerDestination, bindOutputAction } from './handoff.js';
 import { acquireHeavyTask } from './heavy-task.js';
 import { decodeImageBlob, closeSource, drawCropPreview, canvasToBlob, triggerDownload, nextFrame, formatFileSize } from './image-tools.js';
 import { buildPhotoPdf } from './photo-pdf.js';
+import { OCRSession } from './ocr.js';
 import { fullPageCorners, validateCorners, rotateCorners, SCAN_MAX_PIXELS, SCAN_MAX_PAGES, SCAN_QUEUE_BYTES } from './scanner-geometry.js';
 
 if (isActiveView(import.meta.url)) {
@@ -106,14 +107,30 @@ if (isActiveView(import.meta.url)) {
     try { pages.forEach((p) => validateCorners(p.corners)); lease = acquireHeavyTask('scanner'); }
     catch (error) { report(error.message === 'corners' ? t('Углы должны образовывать выпуклый лист без пересечений, внутри фото и по часовой стрелке.', 'Corners must form a convex page, clockwise, inside the photo and without crossings.') : t('Во вкладке уже идёт тяжёлая обработка.', 'Another heavy task is running in this tab.')); return; }
     invalidate(); const token = serial, active = new AbortController(); controller = active; const unlock = lease; render();
+    let ocr;
+    const searchable = $('searchablePdf').checked;
     try {
       const photos = []; let first;
-      for (let i = 0; i < pages.length; i++) { active.signal.throwIfAborted(); report(t(`Выравниваем страницу ${i + 1} из ${pages.length}…`, `Straightening page ${i + 1} of ${pages.length}…`)); const item = await processPage(pages[i], active.signal); photos.push(item); first ||= item.blob; await nextFrame(); }
-      active.signal.throwIfAborted(); const bytes = buildPhotoPdf({ photos, title: 'miniServices scanned document' });
-      if (token !== serial) return; result = new Blob([bytes], { type: 'application/pdf' }); resultURL = URL.createObjectURL(first); $('resultImage').src = resultURL;
-      $('resultMeta').textContent = t(`PDF A4 · ${photos.length} страниц · ${formatFileSize(result.size, 'ru')}. Ниже — первая страница. Текстовый слой не добавляется.`, `A4 PDF · ${photos.length} pages · ${formatFileSize(result.size, 'en')}. First page preview below. No searchable text layer is added.`); report(t('Готово. Проверьте PDF перед печатью или отправкой.', 'Ready. Review the PDF before printing or sharing.'));
-    } catch (error) { if (token === serial) report(error.name === 'AbortError' ? t('Отменено.', 'Cancelled.') : t('Не удалось собрать PDF. Проверьте углы и попробуйте меньшие фотографии.', 'Could not create the PDF. Check the corners and try smaller images.')); }
-    finally { unlock(); if (lease === unlock) lease = null; if (token === serial) controller = null; render(); }
+      for (let i = 0; i < pages.length; i++) {
+        active.signal.throwIfAborted(); report(t(`Выравниваем страницу ${i + 1} из ${pages.length}…`, `Straightening page ${i + 1} of ${pages.length}…`)); const item = await processPage(pages[i], active.signal);
+        if (searchable) {
+          report(t(`Распознаём текст страницы ${i + 1} из ${pages.length}…`, `Recognizing text on page ${i + 1} of ${pages.length}…`));
+          ocr ||= new OCRSession({ language: $('scanLanguage').value, signal: active.signal });
+          const recognized = await ocr.recognize(item.blob, { includeWords: true }); active.signal.throwIfAborted();
+          if (recognized.text.trim() && !recognized.words?.length) throw new Error('ocr-boxes');
+          item.words = recognized.words || [];
+        }
+        photos.push(item); first ||= item.blob; await nextFrame();
+      }
+      active.signal.throwIfAborted();
+      let output;
+      if (searchable) { report(t('Встраиваем Unicode-шрифт и поисковый слой…', 'Embedding the Unicode font and searchable text layer…')); const { buildSearchablePhotoPdf } = await import('./searchable-pdf.js'); output = await buildSearchablePhotoPdf(photos, { signal: active.signal }); }
+      else output = new Blob([buildPhotoPdf({ photos, title: 'miniServices scanned document' })], { type: 'application/pdf' });
+      if (token !== serial) return; result = output; resultURL = URL.createObjectURL(first); $('resultImage').src = resultURL;
+      const empty = searchable ? photos.filter((photo) => !photo.words.length).length : 0;
+      $('resultMeta').textContent = t(`PDF A4 · ${photos.length} страниц · ${formatFileSize(result.size, 'ru')}. Ниже — первая страница. `, `A4 PDF · ${photos.length} pages · ${formatFileSize(result.size, 'en')}. First page preview below. `) + (searchable ? t(`Добавлен поисковый OCR-слой RU/EN. Страниц без распознанных слов: ${empty}. Проверьте найденный текст: возможны ошибки OCR.`, `A searchable RU/EN OCR layer was added. Pages without recognized words: ${empty}. Review the recognized text for OCR errors.`) : t('Текстовый слой не добавляется.', 'No searchable text layer is added.')); report(t('Готово. Проверьте PDF перед печатью или отправкой.', 'Ready. Review the PDF before printing or sharing.'));
+    } catch (error) { if (token === serial) report(error.name === 'AbortError' ? t('Отменено.', 'Cancelled.') : t('Не удалось собрать PDF. Проверьте углы, локальные OCR/шрифт и попробуйте меньшие фотографии. Неполный поисковый слой не выдаётся за успех.', 'Could not create the PDF. Check the corners, local OCR/font assets and try smaller images. An incomplete searchable layer is not reported as success.')); }
+    finally { ocr?.dispose(); unlock(); if (lease === unlock) lease = null; if (token === serial) controller = null; render(); }
   }
   const showSelected = bindFilePicker($('fileInput'), $('dropzone'), (files) => { void addFiles(files); });
   $('cameraInput').onchange = () => { const files = [...$('cameraInput').files]; $('cameraInput').value = ''; void addFiles(files); };
@@ -124,6 +141,7 @@ if (isActiveView(import.meta.url)) {
   $('resetCorners').onclick = () => { if (!pages[selected]) return; invalidate(); pages[selected].corners = fullPageCorners(); syncFields(); drawOverlay(); };
   for (let i = 0; i < 4; i++) for (const axis of ['X', 'Y']) $(`corner${i}${axis}`).oninput = () => { if (!pages[selected]) return; invalidate(); pages[selected].corners[i][axis.toLowerCase()] = Number($(`corner${i}${axis}`).value) / 100; drawOverlay(); };
   for (const id of ['scanMode', 'scanThreshold']) $(id).onchange = () => { if (!pages[selected]) return; invalidate(); pages[selected].mode = $('scanMode').value; pages[selected].threshold = Number($('scanThreshold').value); };
+  for (const id of ['searchablePdf', 'scanLanguage']) $(id).onchange = () => { invalidate(); $('scanOcrOptions').hidden = !$('searchablePdf').checked; };
   canvas.onpointerdown = (event) => { if (!preview || lease) return; const rect = canvas.getBoundingClientRect(); const x = (event.clientX - rect.x) / rect.width, y = (event.clientY - rect.y) / rect.height; const distances = pages[selected].corners.map((p) => Math.hypot((p.x - x) * rect.width, (p.y - y) * rect.height)); const index = distances.indexOf(Math.min(...distances)); if (distances[index] > 45) return; pointer = index; canvas.setPointerCapture(event.pointerId); event.preventDefault(); };
   canvas.onpointermove = (event) => { if (pointer === undefined) return; const rect = canvas.getBoundingClientRect(); invalidate(); pages[selected].corners[pointer] = { x: Math.max(0, Math.min(1, (event.clientX - rect.x) / rect.width)), y: Math.max(0, Math.min(1, (event.clientY - rect.y) / rect.height)) }; syncFields(); drawOverlay(); };
   canvas.onpointerup = canvas.onpointercancel = () => { pointer = undefined; };

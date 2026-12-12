@@ -1,5 +1,5 @@
 let session;
-self.onmessage = async ({ data: { blob, language } }) => {
+self.onmessage = async ({ data: { blob, language, includeWords = false } }) => {
   try {
     if (!session) {
       const { default: { createWorker } } = await import('./vendor/vision/ocr/tesseract.esm.min.js');
@@ -13,7 +13,8 @@ self.onmessage = async ({ data: { blob, language } }) => {
       });
       await session.setParameters({ tessedit_pageseg_mode: '3', preserve_interword_spaces: '1' });
     }
-    const { data } = await session.recognize(blob, {}, { text: true });
-    self.postMessage({ result: { text: data.text || '' } });
+    const { data } = await session.recognize(blob, {}, { text: true, blocks: includeWords });
+    const words = includeWords ? (data.blocks || []).flatMap((block) => (block.paragraphs || []).flatMap((paragraph) => (paragraph.lines || []).flatMap((line) => (line.words || []).map(({ text, bbox }) => ({ text, bbox }))))) : undefined;
+    self.postMessage({ result: { text: data.text || '', ...(includeWords ? { words } : {}) } });
   } catch { self.postMessage({ error: 'ocr-engine' }); }
 };

@@ -44,7 +44,8 @@ jobs:
             dist/shared/vendor/pdf
             dist/shared/vendor/heif
             dist/shared/vendor/vision
-          key: vendor-${{ hashFiles('package-lock.json', 'scripts/vendor-video.js', 'scripts/vendor-stt.js', 'scripts/vendor-pdf.js', 'scripts/vendor-heif.js', 'scripts/vendor-vision.js') }}
+            dist/shared/vendor/searchable-pdf
+          key: vendor-${{ hashFiles('package-lock.json', 'scripts/vendor-video.js', 'scripts/vendor-stt.js', 'scripts/vendor-pdf.js', 'scripts/vendor-heif.js', 'scripts/vendor-vision.js', 'scripts/vendor-searchable-pdf.js') }}
 
       - name: Vendor FFmpeg.wasm and Whisper tiny
         if: steps.vendor.outputs.cache-hit != 'true'
@@ -61,12 +62,14 @@ jobs:
 
       - name: Exercise the staged project site in Chrome
         run: |
-          python -m pip install playwright==1.65.2 pypdf==7.2.0 Pillow==13.0.0
+          python -m pip install playwright==1.65.2 pypdf==7.2.0 Pillow==13.0.0 pypdfium2==5.15.2
           python tests/browser_release.py
           python tests/browser_ai.py
           python tests/browser_media.py
           python tests/browser_vision.py
           python tests/browser_stage3.py
+          python tests/browser_subtitle_editor.py
+          python tests/browser_searchable_pdf.py
 
       - name: Check mobile SEO, accessibility and loading performance
         run: |

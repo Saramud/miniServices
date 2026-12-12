@@ -46,13 +46,13 @@ export class OCRSession {
     };
     this.worker.onerror = () => this.dispose(new Error('ocr-engine'));
   }
-  recognize(blob) {
+  recognize(blob, { includeWords = false } = {}) {
     this.signal?.throwIfAborted();
     if (!this.worker || this.pending) return Promise.reject(new Error('ocr-busy'));
     return new Promise((resolve, reject) => {
       this.pending = { resolve, reject };
       this.timer = setTimeout(() => this.dispose(new Error('ocr-timeout')), 180000);
-      this.worker.postMessage({ blob, language: this.language });
+      this.worker.postMessage({ blob, language: this.language, includeWords });
     });
   }
   dispose(error = new DOMException('cancelled', 'AbortError')) {
