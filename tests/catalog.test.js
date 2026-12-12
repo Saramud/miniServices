@@ -53,6 +53,17 @@ test('every scenario starts with a real tool from the registry', () => {
 
 test('both catalogs contain one card per tool with category and search tags', () => {
   const expectedRu = {
+    'skaner-dokumentov': 'pdf',
+    'perevesti-subtitry': 'text',
+    'audio-v-tekst': 'text',
+    'raspoznat-tekst-s-foto': 'text',
+    'pdf-v-tekst': 'pdf',
+    'udalit-fon': 'image',
+    'foto-na-dokumenty': 'image',
+    'video-v-mp3': 'video',
+    'szhat-video': 'video',
+    'video-v-gif': 'video',
+    'heic-v-jpg': 'image',
     'perevesti-pdf': 'pdf',
     'konspekt-pdf': 'pdf',
     'pechat-na-a4': 'image',
@@ -73,6 +84,17 @@ test('both catalogs contain one card per tool with category and search tags', ()
     'sinhronizaciya-subtitrov': 'text',
   };
   const expectedEn = {
+    'document-scanner': 'pdf',
+    'translate-subtitles': 'text',
+    'audio-to-text': 'text',
+    'image-to-text': 'text',
+    'pdf-to-text': 'pdf',
+    'remove-background': 'image',
+    'id-photo-maker': 'image',
+    'video-to-mp3': 'video',
+    'compress-video': 'video',
+    'video-to-gif': 'video',
+    'heic-to-jpg': 'image',
     'translate-pdf': 'pdf',
     'summarize-pdf': 'pdf',
     'print-image-on-multiple-pages': 'image',

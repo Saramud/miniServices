@@ -4,15 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>JPG, PNG and WebP image converter вЂ” miniServices</title>
-    <meta name="description" content="Convert up to 50 photos to JPG, PNG or WebP on your device. Transparency, quality and a batch ZIP. No registration or upload.">
+    <meta name="description" content="Convert up to 50 photos to JPG, PNG, WebP or HEIC/HEIF on your device. Transparency, quality and a batch ZIP. No registration or upload.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="miniServices">
     <meta property="og:locale" content="en_US">
     <meta property="og:title" content="JPG, PNG and WebP image converter вЂ” miniServices">
-    <meta property="og:description" content="Convert up to 50 photos to JPG, PNG or WebP on your device. Transparency, quality and a batch ZIP. No registration or upload.">
+    <meta property="og:description" content="Convert up to 50 photos to JPG, PNG, WebP or HEIC/HEIF on your device. Transparency, quality and a batch ZIP. No registration or upload.">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="JPG, PNG and WebP image converter вЂ” miniServices">
-    <meta name="twitter:description" content="Convert up to 50 photos to JPG, PNG or WebP on your device. Transparency, quality and a batch ZIP. No registration or upload.">
+    <meta name="twitter:description" content="Convert up to 50 photos to JPG, PNG, WebP or HEIC/HEIF on your device. Transparency, quality and a batch ZIP. No registration or upload.">
     <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../../pechat-na-a4/style.css">
@@ -53,7 +53,7 @@
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
           <h1 id="tool-title">Convert images</h1>
-          <p class="tool-hero__lead">Convert JPG, PNG or WebP to the format you need. When the format already matches, the original is kept without re-encoding.</p>
+          <p class="tool-hero__lead">Convert JPG, PNG, WebP or HEIC/HEIF to the format you need. When the format already matches, the original is kept without re-encoding.</p>
         </div>
       </section>
 
@@ -66,12 +66,12 @@
             <div class="section-head"><h3>Photos</h3></div>
             <div class="file-pick">
               <label class="dropzone" id="dropzone" for="fileInput">
-                <input class="sr-only" id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple aria-labelledby="dropTitle" aria-describedby="fileHelp">
+                <input class="sr-only" id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple aria-labelledby="dropTitle" aria-describedby="fileHelp">
                 <span class="dropzone__icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
                 </span>
                 <span class="dropzone__title" id="dropTitle" data-ready-label="Add photos">Choose or drop photos</span>
-                <span class="dropzone__sub">JPG, PNG or WebP, several at once</span>
+                <span class="dropzone__sub">JPG, PNG, WebP or HEIC/HEIF, several at once</span>
               </label>
               <span class="dropzone__hint" id="fileHelp"><span data-file-limits>Up to 50 photos, 25 MiB and 40 MP each.</span><span class="file-privacy">Files stay on your device.</span></span>
               <details class="device-size">
@@ -110,7 +110,7 @@
             </div>
             <label class="check-row"><input id="allowAnimated" type="checkbox">Keep the first frame of animated PNG/WebP</label>
             <p class="notice" id="formatNotice" hidden></p>
-            <div class="tool-actions"><button class="button button--primary" id="convertBtn" type="button" disabled>Convert photos</button></div>
+            <p class="help">HEIC/HEIF: primary image only; HDR, color profiles and extra frames may be lost. Preview follows conversion.</p><div class="tool-actions"><button class="button button--primary" id="convertBtn" type="button" disabled>Convert photos</button></div>
             <progress class="tool-progress" id="convertProgress" aria-label="Photo conversion" hidden></progress>
             <p class="status" id="processStatus" role="status" aria-live="polite"></p>
             <p class="error-text" id="processError" role="alert" hidden></p>
@@ -171,7 +171,7 @@
             <p><strong>Important:</strong> conversion does not deliberately strip metadata and does not replace compression. For an exact size limit use Compress photos.</p>
           </div>
           <div class="guide__grid">
-            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">01</span><h3>Add photos</h3><p>Up to 50 JPG, PNG or WebP files, each up to 25 MiB and 40 MP. Every file is checked by signature and decoded; a broken file is not skipped silently.</p></article>
+            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">01</span><h3>Add photos</h3><p>Up to 50 JPG, PNG, WebP or HEIC/HEIF files, each up to 25 MiB and 40 MP. Every file is checked by signature and decoded; a broken file is not skipped silently.</p></article>
             <article class="guide-card"><span class="guide-card__num" aria-hidden="true">02</span><h3>Choose a format</h3><p>JPG has no transparency, so it becomes white. PNG and WebP keep it. Animated files keep only the first frame when re-encoded, and that needs confirmation.</p></article>
             <article class="guide-card"><span class="guide-card__num" aria-hidden="true">03</span><h3>Download</h3><p>One result downloads alone; several are packed into a ZIP. If the format already matches, the file is copied byte for byte.</p></article>
           </div>

@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Audio to text and notes — miniServices</title>
+    <meta
+      name="description"
+      content="Transcribe speech, edit the text and download TXT, SRT or VTT."
+    >
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="miniServices">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="Audio to text and notes — miniServices">
+    <meta property="og:description" content="Transcribe speech, edit the text and download TXT, SRT or VTT.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Audio to text and notes — miniServices">
+    <meta name="twitter:description" content="Transcribe speech, edit the text and download TXT, SRT or VTT.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../pechat-na-a4/style.css">
+    <link rel="stylesheet" href="../../konvertirovat-video/style.css">
+    <link rel="stylesheet" href="../../tools.css">
+    <link rel="stylesheet" href="../../video-v-srt/style.css">
+      <link rel="stylesheet" href="../../refresh.css">
+    <link rel="stylesheet" href="../../ai.css">
+  </head>
+  <body class="tool-page" data-has-file="false" data-tool-state="empty" data-speech-default="txt">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <div class="header-identity">
+          <a class="brand" href="../" aria-label="miniServices — all tools">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2451cc" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11h6M11 14h6M11 17h4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="brand__name">mini<span>Services</span></span>
+          </a>
+        </div>
+
+        <nav class="site-nav" aria-label="Main navigation">
+          <a class="key key--icon" href="../" data-tip="All tools" aria-label="All tools">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
+          </a>
+        </nav>
+
+        <a
+          class="lang-switch"
+          aria-label="RU — по-русски"
+          href="../../audio-v-tekst/"
+          hreflang="ru"
+          lang="ru"
+          data-set-lang="ru"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-globe"></use></svg>
+          <span>RU</span>
+        </a>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1" class="container tool-main">
+      <section class="tool-hero" aria-labelledby="tool-title">
+        <div>
+          <h1 id="tool-title">Audio to text and notes</h1>
+          <p class="tool-hero__lead">Transcribe speech, edit the text and download TXT, SRT or VTT.</p>
+        </div>
+      </section>
+
+      <div
+        class="lang-suggestion"
+        id="langSuggestion"
+        role="region"
+        aria-label="Language suggestion"
+        hidden
+      >
+        <span class="lang-suggestion__text" lang="ru">Переключить на русский?</span>
+        <a
+          class="lang-suggestion__action"
+          href="../../audio-v-tekst/"
+          hreflang="ru"
+          lang="ru"
+          data-set-lang="ru"
+        >Переключить на русский</a>
+        <button
+          class="lang-suggestion__dismiss"
+          id="langSuggestionDismiss"
+          type="button"
+          aria-label="Dismiss language suggestion"
+          title="Dismiss"
+        ><span aria-hidden="true">×</span></button>
+      </div>
+
+      <div class="tool-layout">
+        <section class="panel controls" id="controls" aria-labelledby="controls-title">
+          <div class="panel__head">
+            <h2 id="controls-title">Video and speech language</h2>
+          </div>
+
+          <div class="controls__section">
+            <div class="section-head">
+              <h3>Video files</h3>
+            </div>
+
+            <div class="file-pick">
+              <label class="dropzone" id="dropzone" for="fileInput">
+              <input
+                class="sr-only"
+                id="fileInput"
+                type="file"
+                multiple
+                accept="video/*,audio/mpeg,audio/wav,audio/mp4,.mp4,.mov,.webm,.mkv,.avi,.mp3,.wav,.m4a"
+                aria-labelledby="dropTitle"
+                aria-describedby="fileHelp deviceSizeLabel deviceSizeValue"
+              >
+              <span class="dropzone__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
+              </span>
+              <span class="dropzone__title" id="dropTitle" data-ready-label="Add audio or videos">Choose audio or videos</span>
+              <span class="dropzone__sub" id="dropSub">or drop files here</span>
+
+            </label>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>MP4, MOV, WebM, MKV or AVI. Up to 10 videos, each up to 200 MiB and 10 minutes.</span><span class="file-privacy">Files stay on your device.</span></span>
+              <details class="device-size">
+                <summary>
+                  <span id="deviceSizeLabel">Service limit per file</span>
+                  <strong id="deviceSizeValue">up to 200 MiB</strong>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg>
+                </summary>
+                <p>The file size you can process depends on available memory and file contents.</p>
+              </details>
+              </div>
+
+            <div class="inline-actions">
+              <button class="icon-button icon-button--danger" id="clearAll" type="button" disabled data-tip="Clear" aria-label="Clear">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg>
+              </button>
+            </div>
+
+            <div class="image-info" id="selectedFile" hidden>
+              <span class="result-file__mark" aria-hidden="true">
+                <svg viewBox="0 0 28 28" fill="none">
+                  <rect x="3" y="5" width="22" height="16" rx="2.4" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="m11 10 7 4-7 4z" fill="currentColor"/>
+                  <path d="M8 24h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <div class="image-info__text">
+                <strong id="selectedName"></strong>
+                <span id="selectedMeta"></span>
+              </div>
+            </div>
+
+            <p class="status" id="queueCount"></p>
+            <ul class="video-queue" id="fileQueue" aria-label="Video queue" hidden></ul>
+            <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
+            <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
+            <a class="file-error-help" href="#guide">File requirements</a>
+          </div>
+
+          <div class="controls__section" data-file-ready>
+            <fieldset class="language-choice" id="languageFieldset">
+              <legend>Speech language</legend>
+              <label class="language-option">
+                <input type="radio" name="speechLanguage" value="ru">
+                <span>Russian</span>
+              </label>
+              <label class="language-option">
+                <input type="radio" name="speechLanguage" value="en" checked>
+                <span>English</span>
+              </label>
+            </fieldset>
+            <p class="field-help" id="firstRunHint">The first run downloads about 68 MB. Some videos need another 32 MB to read the audio.</p>
+            <div class="convert-actions">
+              <button class="button button--primary download-button" id="downloadBtn" type="button" hidden disabled data-tip="Download SRT">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg>
+                <span>Download SRT</span>
+              </button>
+              <button class="button button--ghost" id="zipBtn" type="button" hidden disabled>Download all SRTs as ZIP</button>
+              <button class="button button--primary" id="startBtn" aria-describedby="firstRunHint" type="button" disabled data-tip="Transcribe speech">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-play"></use></svg>
+                <span id="startLabel">Transcribe speech</span>
+              </button>
+              <button class="button button--ghost" id="cancelBtn" type="button" hidden data-tip="Cancel recognition">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-square"></use></svg>
+                <span>Cancel recognition</span>
+              </button>
+            </div>
+
+            <div class="progress-box" id="progressBox" hidden>
+              <div
+                class="progress-track"
+                id="progressTrack"
+                role="progressbar"
+                aria-label="Recognition progress"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+              >
+                <div class="progress-bar" id="progressBar"></div>
+              </div>
+              <div class="progress-meta">
+                <span id="progressText"></span>
+                <span id="progressPercent"></span>
+              </div>
+            </div>
+
+            <p class="status" id="processStatus" role="status" aria-live="polite"></p>
+            <p class="error-text" id="processError" role="alert" hidden></p>
+
+            <details class="media-details">
+              <summary>Output details</summary>
+              <ul class="video-facts">
+                <li><span>Format</span><strong>SRT, UTF-8</strong></li>
+                <li><span>Timestamps</span><strong>predicted by Whisper</strong></li>
+                <li><span>Audio</span><strong>mono, 16 kHz</strong></li>
+                <li><span>Limits</span><strong>200 MiB · 10 minutes</strong></li>
+              </ul>
+            </details>
+          </div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="result-title">
+          <div class="panel__head">
+            <h2 id="result-title" tabindex="-1">Cues and SRT</h2>
+            <span class="page-badge" id="resultBadge">Local</span>
+          </div>
+
+          <div class="result-panel__body">
+            <div class="stats stats--four" role="group" aria-label="Result details">
+              <div class="stat">
+                <span>Cues</span>
+                <strong id="outCues">—</strong>
+                <small>timestamped segments</small>
+              </div>
+              <div class="stat">
+                <span>Duration</span>
+                <strong id="outDuration">—</strong>
+                <small>up to 10 minutes</small>
+              </div>
+              <div class="stat">
+                <span>Language</span>
+                <strong id="outLanguage">—</strong>
+                <small>chosen manually</small>
+              </div>
+              <div class="stat">
+                <span>SRT size</span>
+                <strong id="outSize">—</strong>
+                <small>finished file</small>
+              </div>
+            </div>
+
+            <div id="previewEmpty" class="result-empty" style="margin-top:14px">
+              <strong>Timestamped cues will appear here</strong>
+              <p>
+                Choose a clip, pick the speech language and press
+                “Transcribe speech”. Download stays disabled until a
+                real file exists, and a failed run can be retried.
+              </p>
+            </div>
+
+            <div id="resultCard" style="margin-top:14px">
+              <div class="result-file" hidden id="resultFile">
+                <span class="result-file__mark" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" fill="none">
+                    <rect x="5" y="3" width="18" height="22" rx="2.2" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M9 9h10M9 13h10M9 17h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </span>
+                <div class="result-file__text">
+                  <strong id="resultName"></strong>
+                  <span id="resultMeta"></span>
+                </div>
+              </div>
+
+            </div>
+
+            <p class="error-text" id="cueError" role="status" hidden>Check the marked cues. Enter text and use the 00:00:00,000 time format. The start must come before the end, and the end must be within the video.</p>
+            <ol class="cue-list" id="cueList" aria-label="Recognized cues" hidden></ol>
+          </div>
+        </section>
+      </div>
+
+      <section class="controls__section stages-panel" aria-labelledby="stages-title">
+        <div class="section-head">
+          <h3 id="stages-title">Recognition stages</h3>
+          <span class="field-hint">Updated as work progresses</span>
+        </div>
+        <ol class="stage-list" id="stageList"></ol>
+      </section>
+
+      <p class="related-tool">
+        Need to adjust the timing of your new subtitles?
+        <a href="../subtitle-sync/">Fix subtitle timing</a>
+      </p>
+
+      <p class="help">After transcription, edit the cues and export plain TXT or timestamped SRT/VTT. Create an editable summary below if your browser supports it; Russian summaries use English as an intermediate language. Speaker diarization is not provided.</p><details class="guide" id="guide">
+        <summary>
+          <span class="guide__summary-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-help"></use></svg>
+            Help: from video to a real SRT
+          </span>
+          <span class="guide__summary-chevron" aria-hidden="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg>
+          </span>
+        </summary>
+        <div class="guide__body">
+        <div class="guide__head">
+          <div>
+            <p class="eyebrow">How it works</p>
+            <h2 id="guide-title">From video to a real SRT</h2>
+          </div>
+          <p>The file is selected separately from the run: nothing starts by itself.</p>
+        </div>
+
+        <div class="guide__callout">
+          <span class="guide__callout-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 7.5v5.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <p>
+            <strong>Everything stays local:</strong> the browser can decode short clips. FFmpeg.wasm
+            handles longer videos and rare codecs.
+            Mono 16 kHz audio is split at pauses, Whisper tiny recognizes speech
+            and returns its own timed segments. Video, audio and text are never
+            uploaded. The model and worker load only after you press the button.
+          </p>
+        </div>
+
+        <div class="guide__grid">
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">01</span>
+            <h3>Choose a clip and language</h3>
+            <p>
+              MP4, MOV, WebM, MKV and AVI up to 200 MiB are supported. The
+              duration is checked from metadata and the FFmpeg log: a clip over
+              10 minutes stops the run with a clear error even if its audio
+              track is shorter.
+            </p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">02</span>
+            <h3>Wait for recognition</h3>
+            <p>
+              The page shows each stage: check, audio preparation, model load,
+              recognition and SRT assembly. Pauses are removed before the model
+              runs, and sound tags or repeated phrases never reach the file.
+              Cancel terminates FFmpeg and the worker immediately; retry starts
+              a clean run.
+            </p>
+          </article>
+          <article class="guide-card">
+            <span class="guide-card__num" aria-hidden="true">03</span>
+            <h3>Check and download</h3>
+            <p>
+              Edit the text or the start and end times of any cue. Download an SRT
+              for the selected video or save all completed subtitles in a ZIP.
+            </p>
+          </article>
+        </div>
+
+        <p class="guide__footnote">
+          Russian and English speech are supported. Powered by
+          <a href="https://github.com/ffmpegwasm/ffmpeg.wasm" rel="noopener">FFmpeg.wasm</a>,
+          <a href="https://github.com/huggingface/transformers.js" rel="noopener">Transformers.js</a>
+          and the
+          <a href="https://huggingface.co/onnx-community/whisper-tiny" rel="noopener">Whisper tiny</a> model.
+          <a href="../../video-v-srt/vendor/whisper/NOTICE.txt">Notices and licenses</a> ·
+          <a href="../../video-v-srt/vendor/whisper/README.txt">Versions, files and reproduction</a>.
+        </p>
+        </div>
+      </details>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <div class="footer-info">
+          <span>© 2026 miniServices</span>
+          <a href="../about/">About and privacy</a>
+        </div>
+        <nav class="footer-tools" aria-label="Other tools">
+          <a href="../print-image-on-multiple-pages/" data-tip="Poster" aria-label="Poster"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-poster"></use></svg><span class="footer-tool-name">Poster</span></a>
+          <a href="../photos-to-pdf/" data-tip="Photos to PDF" aria-label="Photos to PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg><span class="footer-tool-name">Photos to PDF</span></a>
+          <a href="../batch-image-compressor/" data-tip="Compress photos" aria-label="Compress photos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-compress"></use></svg><span class="footer-tool-name">Compress photos</span></a>
+          <a href="../subtitle-sync/" data-tip="Subtitle sync" aria-label="Subtitle sync"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-sync"></use></svg><span class="footer-tool-name">Subtitle sync</span></a>
+          <a href="../video-converter/" data-tip="Video to MP4/MP3" aria-label="Video to MP4/MP3"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-video-convert"></use></svg><span class="footer-tool-name">Video to MP4/MP3</span></a>
+          <a href="../" data-tip="All tools" aria-label="All tools"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg><span class="footer-tool-name">All tools</span></a>
+        </nav>
+      </div>
+    </footer>
+
+    <script type="module" src="../../video-v-srt/app.js"></script>
+    <script type="module" src="../../shared/nav.js"></script>
+  </body>
+</html>

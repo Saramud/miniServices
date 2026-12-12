@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Распознать текст с фото — miniServices</title>
+    <meta name="description" content="Извлеките печатный текст на русском и английском из фотографии.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="miniServices">
+    <meta property="og:locale" content="ru_RU">
+    <meta property="og:title" content="Распознать текст с фото — miniServices">
+    <meta property="og:description" content="Извлеките печатный текст на русском и английском из фотографии.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Распознать текст с фото — miniServices">
+    <meta name="twitter:description" content="Извлеките печатный текст на русском и английском из фотографии.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../pechat-na-a4/style.css">
+    <link rel="stylesheet" href="../tools.css">
+    <link rel="stylesheet" href="../refresh.css">
+
+  <link rel="stylesheet" href="../vision.css">
+</head>
+  <body class="tool-page" data-has-file="false" data-tool-state="empty" data-vision-mode="ocr">
+    <a class="skip-link" href="#main">К содержимому</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <div class="header-identity">
+          <a class="brand" href="../" aria-label="miniServices — каталог инструментов">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2451cc" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11h6M11 14h6M11 17h4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="brand__name">mini<span>Services</span></span>
+          </a>
+        </div>
+        <nav class="site-nav" aria-label="Основная навигация">
+          <a class="key key--icon" href="../" data-tip="Каталог инструментов" aria-label="Каталог инструментов">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
+          </a>
+        </nav>
+        <a class="lang-switch" aria-label="EN — in English" href="../en/image-to-text/" hreflang="en" lang="en" data-set-lang="en">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-globe"></use></svg>
+          <span>EN</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="container tool-main" id="main" tabindex="-1"><section class="tool-hero"><div><h1>Распознать текст с фото</h1><p class="tool-hero__lead">Извлеките печатный текст на русском и английском из фотографии.</p></div></section>
+<div class="tool-layout"><section class="panel controls"><div class="panel__head"><h2>Файл и настройки</h2></div><div class="controls__section"><div class="file-pick"><label class="dropzone" id="dropzone" for="fileInput"><input class="sr-only" id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-labelledby="dropTitle" aria-describedby="fileHelp"><span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#icon-folder-open"></use></svg></span><span class="dropzone__title" id="dropTitle" data-ready-label="Заменить файл">Выбрать или перетащить файл</span></label><p class="help" id="fileHelp">Один JPEG, PNG или WebP до 25 МиБ и 40 Мп. Анимация: только первый кадр. Файлы обрабатываются на устройстве и не сохраняются автоматически.</p><details class="device-size"><summary>Лимит файла: 25 МиБ</summary><p>При медленной обработке или нехватке памяти выберите меньший файл.</p></details></div><button id="clearAll" type="button" class="button button--ghost">Очистить</button><p class="status" id="fileStatus" role="status" aria-live="polite"></p><img id="sourceImage" class="vision-source" alt="Исходное фото"></div>
+<div class="controls__section" data-file-ready><div class="vision-fields"><label for="ocrLanguage">Язык текста</label><select id="ocrLanguage" data-setting><option value="rus+eng">Русский + English</option><option value="rus">Русский</option><option value="eng">English</option></select><label for="rotation">Поворот</label><select id="rotation" data-setting><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select><label class="checkbox" for="grayscale"><input type="checkbox" id="grayscale" data-setting>Градации серого (необязательно)</label></div><p class="help">Для первого OCR загрузятся локальный движок и выбранные языки (до 15 МБ). Проверьте распознанные цифры и имена.</p><div class="vision-actions"><button id="startBtn" type="button" class="button button--primary" disabled>Распознать текст</button><button id="cancelBtn" type="button" class="button button--ghost" hidden>Отменить</button><a id="cropLink" href="../obrezat-foto/" class="button button--ghost">Обрезать перед OCR</a></div><progress id="processProgress" aria-label="Обработка" hidden></progress></div><div class="controls__section"><p id="processStatus" role="status" aria-live="polite"></p></div></section>
+<section class="panel result-panel" aria-labelledby="result-title"><div class="panel__head"><h2 id="result-title" tabindex="-1">Результат</h2></div><div class="vision-result"><p id="resultEmpty">Здесь появится результат обработки.</p><div id="resultBody" hidden><p id="resultMeta"></p><label for="textResult">Текст — можно редактировать</label><textarea id="textResult" spellcheck="false"></textarea><div class="vision-actions"><button id="downloadBtn" type="button" class="button button--primary">Скачать TXT</button><a id="continueLink" class="button button--ghost" href="../konspekt-pdf/">Составить конспект текста</a><button type="button" class="button button--ghost" id="copyBtn">Копировать</button></div></div></div></section></div>
+<details class="guide" id="guide"><summary>Помощь и ограничения</summary><div class="guide__body"><p>Один JPEG, PNG или WebP до 25 МиБ и 40 Мп. Анимация: только первый кадр. Файлы обрабатываются на устройстве и не сохраняются автоматически. Печатный текст; рукопись, таблицы и точное форматирование не поддерживаются. Для OCR фото уменьшается до 4 Мп; мелкое изображение может быть увеличено до 2×. Переносы сохраняются, результат можно исправить. В первый запуск загружаются движок и выбранные языки (до 15 МБ).</p><p><a href="../shared/vendor/vision/NOTICE.txt">Локальные движки и лицензии</a></p></div></details></main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <div class="footer-info">
+          <span>&copy; 2026 miniServices</span>
+          <a href="../about/">О сервисе и конфиденциальности</a>
+        </div>
+        <nav class="footer-tools" aria-label="Другие инструменты">
+          <a href="../pechat-na-a4/" data-tip="Печать" aria-label="Печать"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-poster"></use></svg><span class="footer-tool-name">Печать</span></a>
+          <a href="../foto-v-pdf/" data-tip="Фото в PDF" aria-label="Фото в PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg><span class="footer-tool-name">Фото в PDF</span></a>
+          <a href="../szhat-foto/" data-tip="Сжать фото" aria-label="Сжать фото"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-compress"></use></svg><span class="footer-tool-name">Сжать фото</span></a>
+          <a href="../obedinit-pdf/" data-tip="Объединить PDF" aria-label="Объединить PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-merge-pdf"></use></svg><span class="footer-tool-name">Объединить PDF</span></a>
+          <a href="../konvertirovat-video/" data-tip="Видео" aria-label="Видео"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg><span class="footer-tool-name">Видео</span></a>
+          <a href="../video-v-srt/" data-tip="Субтитры" aria-label="Субтитры"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-subtitles"></use></svg><span class="footer-tool-name">Субтитры</span></a>
+        </nav>
+      </div>
+    </footer>
+
+    <script type="module" src="../shared/vision-page.js"></script>
+    <script type="module" src="../shared/nav.js"></script>
+  </body>
+</html>

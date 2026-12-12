@@ -78,17 +78,17 @@ test('routes and handoff targets are read from the real tool table', () => {
   const targets = handoffTargets('compress', ['image']);
   assert.deepEqual(
     targets.map((tool) => tool.id).sort(),
-    ['crop-image', 'image-converter', 'photos-to-pdf', 'print', 'remove-exif', 'resize-image'],
+    ['crop-image', 'document-scanner', 'id-photo', 'image-converter', 'image-to-text', 'photos-to-pdf', 'print', 'remove-background', 'remove-exif', 'resize-image'],
   );
   assert.deepEqual(
     handoffTargets('compress', ['pdf']).map((tool) => tool.id).sort(),
-    ['compress-pdf', 'merge-pdf', 'organize-pdf', 'pdf-to-image', 'sign-pdf', 'split-pdf', 'summarize-pdf', 'translate-pdf'],
+    ['compress-pdf', 'merge-pdf', 'organize-pdf', 'pdf-to-image', 'pdf-to-text', 'sign-pdf', 'split-pdf', 'summarize-pdf', 'translate-pdf'],
   );
   assert.deepEqual(
     handoffTargets('organize-pdf', ['pdf']).map((tool) => tool.id).sort(),
-    ['compress-pdf', 'merge-pdf', 'pdf-to-image', 'sign-pdf', 'split-pdf', 'summarize-pdf', 'translate-pdf'],
+    ['compress-pdf', 'merge-pdf', 'pdf-to-image', 'pdf-to-text', 'sign-pdf', 'split-pdf', 'summarize-pdf', 'translate-pdf'],
   );
-  assert.deepEqual(handoffTargets('video-to-srt', ['text']).map((tool) => tool.id), ['subtitles']);
+  assert.deepEqual(handoffTargets('video-to-srt', ['text']).map((tool) => tool.id), ['translate-subtitles', 'subtitles']);
 });
 
 test('a staged transfer can be consumed once and releases its records on cancel', () => {

@@ -626,9 +626,11 @@ test('browser code loads runtime, worker and model lazily from the same origin',
     assert.doesNotMatch(source, /unpkg\.com|cdn\.jsdelivr|cdnjs|huggingface\.co/);
   }
 
-  assert.match(app, /konvertirovat-video\/vendor\/ffmpeg\/index\.js/);
-  assert.match(app, /konvertirovat-video\/vendor\/core\/ffmpeg-core\.wasm/);
-  assert.match(app, /await import\(FFMPEG_MODULE_URL\)/);
+  const engine = fs.readFileSync('dist/shared/ffmpeg-engine.js', 'utf8');
+  assert.match(app, /loadFFmpeg/);
+  assert.match(engine, /konvertirovat-video\/vendor\/ffmpeg\/index\.js/);
+  assert.match(engine, /konvertirovat-video\/vendor\/core\/ffmpeg-core\.wasm/);
+  assert.match(engine, /await import\(FFMPEG_MODULE_URL\)/);
   assert.match(app, /new Worker\(WORKER_URL/);
   assert.match(app, /buildExtractArgs/);
   assert.match(app, /parseMono16kWav/);

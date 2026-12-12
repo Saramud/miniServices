@@ -156,7 +156,7 @@ test('notices name both dependencies, licenses and source links', () => {
 
 test('the browser loads JS, worker, core and WASM same-origin and lazily', () => {
   const app = fs.readFileSync(
-    path.join('dist', 'konvertirovat-video', 'app.js'),
+    path.join('dist', 'shared', 'ffmpeg-engine.js'),
     'utf8',
   );
   assert.match(app, /vendor\/ffmpeg\/index\.js/);

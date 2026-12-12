@@ -25,8 +25,8 @@ export function splitText(text, limit = 2400) {
   if (rest) chunks.push(rest);
   return chunks;
 }
-function summaryOptions(language) {
-  return { type: 'key-points', format: 'plain-text', length: 'medium',
+function summaryOptions(language, length = 'medium') {
+  return { type: 'key-points', format: 'plain-text', length: ['short', 'medium', 'long'].includes(length) ? length : 'medium',
     expectedInputLanguages: [language], outputLanguage: language };
 }
 function promptOptions(image = false) {
@@ -36,14 +36,14 @@ function promptOptions(image = false) {
 
 export class AIAdapter {
   constructor(scope = globalThis) { this.scope = scope; }
-  specs(kind, { sourceLanguage = 'en', targetLanguage = 'en' } = {}) {
+  specs(kind, { sourceLanguage = 'en', targetLanguage = 'en', summaryLength = 'medium' } = {}) {
     if (kind === 'translate') return [['Translator', { sourceLanguage, targetLanguage }]];
     if (kind === 'detect') return [['LanguageDetector', {}]];
     if (kind === 'summary') {
       const pivot = SUMMARY_LANGUAGES.includes(sourceLanguage) ? sourceLanguage : 'en';
       return [
         ...(pivot !== sourceLanguage ? [['Translator', { sourceLanguage, targetLanguage: pivot }]] : []),
-        ['Summarizer', summaryOptions(pivot)],
+        ['Summarizer', summaryOptions(pivot, summaryLength)],
         ...(pivot !== targetLanguage ? [['Translator', { sourceLanguage: pivot, targetLanguage }]] : []),
       ];
     }
@@ -125,6 +125,31 @@ export class AIAdapter {
           partIndex % 2 === 0 && part.trim() ? (part.match(/^\s*/)[0] + translated[index++].replace(/\r?\n+/g, ' ') + part.match(/\s*$/)[0]) : part).join(''));
         return { ...cue, textLines, text: textLines.join('\n') };
       }) };
+    });
+  }
+  translateSubtitleCues(parsed, options) {
+    checkedText(parsed.cues.map((cue) => cue.text).join('\n'));
+    if (options.sourceLanguage === options.targetLanguage) throw new AIError('same-language');
+    return this.sessions('translate', options, async ([session]) => {
+      const cues = [];
+      for (let index = 0; index < parsed.cues.length; index++) {
+        check(options.signal);
+        const cue = parsed.cues[index], lines = [];
+        for (const line of cue.textLines || [cue.text]) {
+          const parts = line.split(/(<[^>]*>|\{\\[^}]*\}|&(?:#\d+|#x[\da-f]+|[a-z]+);)/gi);
+          for (let part = 0; part < parts.length; part += 2) if (parts[part].trim()) {
+            const original = parts[part];
+            const translated = await translateText(session, original.trim(), options.signal);
+            parts[part] = original.match(/^\s*/)[0] + translated.replace(/\r?\n+/g, ' ') + original.match(/\s*$/)[0];
+          }
+          lines.push(parts.join(''));
+        }
+        check(options.signal);
+        const translated = { ...cue, textLines: lines, text: lines.join('\n') }; cues.push(translated);
+        options.onCue?.(index, translated);
+        options.onProgress?.({ stage: 'work', progress: (index + 1) / parsed.cues.length });
+      }
+      return { ...parsed, cues };
     });
   }
   summarize(text, options) {

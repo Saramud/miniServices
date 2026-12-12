@@ -1,0 +1,75 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Translate subtitles — miniServices</title>
+    <meta name="description" content="Translate and edit SRT/VTT while retaining timestamps.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="miniServices">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="Translate subtitles — miniServices">
+    <meta property="og:description" content="Translate and edit SRT/VTT while retaining timestamps.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Translate subtitles — miniServices">
+    <meta name="twitter:description" content="Translate and edit SRT/VTT while retaining timestamps.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../pechat-na-a4/style.css">
+    <link rel="stylesheet" href="../../tools.css">
+    <link rel="stylesheet" href="../../refresh.css">
+
+  <link rel="stylesheet" href="../../stage3.css">
+</head>
+  <body class="tool-page" data-has-file="false" data-tool-state="empty" data-stage3-mode="translation">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <div class="header-identity">
+          <a class="brand" href="../../en/" aria-label="miniServices tools catalogue">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2451cc" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11h6M11 14h6M11 17h4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="brand__name">mini<span>Services</span></span>
+          </a>
+        </div>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a class="key key--icon" href="../../en/" data-tip="Tools catalogue" aria-label="Tools catalogue">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
+          </a>
+        </nav>
+        <a class="lang-switch" aria-label="На русском" href="../../perevesti-subtitry/" hreflang="ru" lang="ru" data-set-lang="ru">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-globe"></use></svg>
+          <span>RU</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="container tool-main" id="main" tabindex="-1"><section class="tool-hero"><div><h1>Translate subtitles</h1><p class="tool-hero__lead">Translate and edit SRT/VTT while retaining timestamps.</p></div></section><div class="tool-layout"><section class="panel controls"><div class="panel__head"><h2>File and settings</h2></div><div class="controls__section"><div class="file-pick"><label class="dropzone" id="dropzone" for="fileInput"><input class="sr-only" id="fileInput" type="file" accept=".srt,.vtt,text/vtt,application/x-subrip,text/plain" aria-labelledby="dropTitle" aria-describedby="fileHelp"><span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg></span><span class="dropzone__title" id="dropTitle" data-ready-label="Replace file">Choose or drop a file</span></label><p class="help" id="fileHelp">One SRT/VTT up to 2 MiB, 1000 cues and 120,000 characters. Timestamps and positioning are kept separate from translated text.</p><details class="device-size"><summary>File limits</summary><p>One SRT/VTT up to 2 MiB, 1000 cues and 120,000 characters. Timestamps and positioning are kept separate from translated text.</p></details></div><button id="clearAll" class="button button--ghost" type="button">Clear</button><p id="fileStatus" role="status" aria-live="polite"></p></div><div class="controls__section stage3-fields" data-file-ready><label for="sourceLanguage">Source language</label><select id="sourceLanguage"><option value="en">English</option><option value="ru">Русский</option></select><label for="targetLanguage">Target language</label><select id="targetLanguage"><option value="ru">Русский</option><option value="en">English</option></select><p id="availabilityStatus" role="status" class="help"></p><label for="exportFormat">Export format</label><select id="exportFormat"><option value="srt">SRT</option><option value="vtt">VTT</option></select><p class="help" id="formatNote"></p><div class="stage3-actions"><button class="button button--primary" type="button" id="translateBtn" disabled>Translate subtitles</button><button id="cancelBtn" class="button button--ghost" type="button" hidden>Cancel</button></div><progress id="processProgress" aria-label="Processing" hidden></progress></div><div class="controls__section"><p id="processStatus" role="status" aria-live="polite"></p></div></section><section class="panel result-panel" aria-labelledby="result-title"><div class="panel__head"><h2 id="result-title">Result</h2></div><div class="stage3-result"><p id="resultMeta"></p><div class="stage3-actions"><button id="downloadBtn" type="button" class="button button--primary" disabled>Download result</button><button id="downloadOriginal" type="button" class="button button--ghost" disabled>Download original</button><a id="continueSync" class="button button--ghost" href="../../en/subtitle-sync/" hidden>Adjust timing</a></div><div id="translationRows"></div></div></section></div><details class="guide" id="guide"><summary>Help and limits</summary><div class="guide__body"><p>Automatic translation uses only the built-in Translator API when the language pair is supported. First use may download browser-owned models. Without the API, manual editing and export remain available. Cancellation retains completed cues: a partial file has partial in its name and marks unfinished cues explicitly. The original is available separately. Check long translations for readability; timing is never changed automatically. SRT does not retain VTT positioning. Tags are displayed as text, never as HTML.</p></div></details></main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <div class="footer-info">
+          <span>&copy; 2026 miniServices</span>
+          <a href="../about/">About and privacy</a>
+        </div>
+        <nav class="footer-tools" aria-label="Other tools">
+          <a href="../../en/print-image-on-multiple-pages/" data-tip="Print" aria-label="Print"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-poster"></use></svg><span class="footer-tool-name">Print</span></a>
+          <a href="../../en/photos-to-pdf/" data-tip="Photos to PDF" aria-label="Photos to PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg><span class="footer-tool-name">Photos to PDF</span></a>
+          <a href="../../en/batch-image-compressor/" data-tip="Compress" aria-label="Compress"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-compress"></use></svg><span class="footer-tool-name">Compress</span></a>
+          <a href="../../en/merge-pdf/" data-tip="Merge PDF" aria-label="Merge PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-merge-pdf"></use></svg><span class="footer-tool-name">Merge PDF</span></a>
+          <a href="../../en/video-converter/" data-tip="Video" aria-label="Video"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-video-convert"></use></svg><span class="footer-tool-name">Video</span></a>
+          <a href="../../en/video-to-srt/" data-tip="Subtitles" aria-label="Subtitles"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-subtitles"></use></svg><span class="footer-tool-name">Subtitles</span></a>
+        </nav>
+      </div>
+    </footer>
+
+    <script type="module" src="../../shared/translate-subtitles-page.js"></script>
+    <script type="module" src="../../shared/nav.js"></script>
+  </body>
+</html>

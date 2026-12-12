@@ -26,3 +26,7 @@ body[data-ai-mode] .tool-main .dropzone .dropzone__title { color: inherit; }
 .ai-catalog { margin: 28px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .ai-box [hidden] { display: none; }
 @media (max-width: 480px) { .ai-box, .ai-pdf-form { padding: 16px; } .ai-actions > button { width: 100%; } }
+textarea.ai-editor { display:block; width:100%; min-height:240px; padding:12px; border:1px solid #c7d2e6; border-radius:8px; background:#fff; resize:vertical; font:inherit; line-height:1.55; }
+.ai-source-matches { overflow-wrap:anywhere; font-size:14px; }
+.speech-export-format { display:grid; gap:5px; }
+.speech-export-format select { padding:9px; border:1px solid #c7d2e6; border-radius:8px; font:inherit; }

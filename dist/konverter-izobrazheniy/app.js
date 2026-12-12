@@ -7,6 +7,7 @@ import { registerDestination, bindOutputAction } from '../shared/handoff.js';
 import { bindScenarioBar } from '../shared/scenario-bar.js';
 import {
   MAX_FILES,
+  decodeImageBlob, makeThumbnail, closeSource,
   extensionForType,
   formatFileSize,
   mimeForFormat,
@@ -20,11 +21,15 @@ import {
   readPhotoFiles,
 } from '../shared/image-batch-ui.js';
 import { buildBlobZip } from '../shared/zip.js';
+import { convertHeif, MAX_HEIF_FILES, heifErrorMessage } from '../shared/heif.js';
+import { acquireHeavyTask } from '../shared/heavy-task.js';
 
 if (isActiveView(import.meta.url)) {
 
 const IS_EN = String(document.documentElement.lang || 'ru').toLowerCase().startsWith('en');
 const t = (ru, en) => (IS_EN ? en : ru);
+const HEIF_ONLY = document.body.dataset.imageInput === 'heif';
+const BATCH_LIMIT = HEIF_ONLY ? MAX_HEIF_FILES : MAX_FILES;
 const $ = (id) => document.getElementById(id);
 
 const el = {
@@ -67,17 +72,22 @@ const state = {
   nextId: 1,
   reserved: 0,
   zipRun: null,
+  controller: null,
 };
 
 const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
   blocked: () => Boolean(state.busy),
   limits: t(
-    `JPG, PNG или WebP. До ${MAX_FILES} фото, каждое до 25 МиБ и 40 Мп.`,
-    `JPG, PNG or WebP. Up to ${MAX_FILES} photos, each up to 25 MiB and 40 MP.`,
+    `${HEIF_ONLY ? 'HEIC/HEIF' : 'JPG, PNG, WebP или HEIC/HEIF'}. До ${BATCH_LIMIT} фото${HEIF_ONLY ? '' : ' (HEIC — до 20)'}, каждое до 25 МиБ и 40 Мп.`,
+    `${HEIF_ONLY ? 'HEIC/HEIF' : 'JPG, PNG, WebP or HEIC/HEIF'}. Up to ${BATCH_LIMIT} photos${HEIF_ONLY ? '' : ' (HEIC: up to 20)'}, each up to 25 MiB and 40 MP.`,
   ),
 });
 
-const imageAI = mountImageDescription(el.resultName.closest('.panel'), { en: IS_EN, getImages: () => state.items });
+const imageAI = HEIF_ONLY ? { update() {} } : mountImageDescription(el.resultName.closest('.panel'), { en: IS_EN, getImages: () => state.items.filter((item) => !item.heif) });
+const cancelHeif = document.createElement('button');
+cancelHeif.type = 'button'; cancelHeif.className = 'button button--ghost'; cancelHeif.textContent = t('Отменить', 'Cancel'); cancelHeif.hidden = true;
+el.convertBtn.after(cancelHeif);
+cancelHeif.addEventListener('click', () => { state.controller?.abort(); state.token += 1; state.busy = null; state.controller = null; setStatus(el.processStatus, t('Обработка отменена. Доступны только уже готовые файлы.', 'Processing cancelled. Only completed files are available.')); render(); });
 init();
 
 function init() {
@@ -90,7 +100,7 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files, { mode }) => addFiles(files, { replace: mode === 'replace' }),
   });
-  bindScenarioBar(pageBody, { toolId: 'image-converter', getOutputs });
+  bindScenarioBar(pageBody, { toolId: HEIF_ONLY ? 'heic-to-jpg' : 'image-converter', getOutputs });
   initLanguage();
   el.clearAll.addEventListener('click', () => {
     clearAll();
@@ -206,11 +216,11 @@ function validate(settings = readSettings()) {
 async function addFiles(files, { replace = false } = {}) {
   if (state.busy) return;
   const generation = state.generation;
-  const room = MAX_FILES - (replace ? 0 : state.items.length) - state.reserved;
+  const room = BATCH_LIMIT - (replace ? 0 : state.items.length) - state.reserved;
   if (room <= 0) {
     state.errors = [t(
-      `Уже добавлено ${MAX_FILES} файлов — это предел. Удалите часть файлов.`,
-      `There are already ${MAX_FILES} files, which is the limit. Remove some files.`,
+      `Уже добавлено ${BATCH_LIMIT} файлов — это предел. Удалите часть файлов.`,
+      `There are already ${BATCH_LIMIT} files, which is the limit. Remove some files.`,
     )];
     renderErrors();
     render();
@@ -223,7 +233,9 @@ async function addFiles(files, { replace = false } = {}) {
   try {
     const read = await readPhotoFiles(files, {
       currentCount: replace ? 0 : state.items.length,
-      maxFiles: MAX_FILES,
+      maxFiles: BATCH_LIMIT,
+      allowHeif: true,
+      currentHeifCount: replace ? 0 : state.items.filter((item) => item.heif).length,
       isCurrent: () => generation === state.generation,
       en: IS_EN,
       onProgress: (done, total) => setStatus(el.fileStatus,
@@ -232,20 +244,23 @@ async function addFiles(files, { replace = false } = {}) {
     if (generation !== state.generation) return;
     if (read.limitReached) {
       state.errors = [t(
-        `Уже добавлено ${MAX_FILES} файлов — это предел. Удалите часть файлов.`,
-        `There are already ${MAX_FILES} files, which is the limit. Remove some files.`,
+        `Уже добавлено ${BATCH_LIMIT} файлов — это предел. Удалите часть файлов.`,
+        `There are already ${BATCH_LIMIT} files, which is the limit. Remove some files.`,
       )];
     } else {
       state.errors = read.errors;
       if (read.skipped) {
         state.errors.push(t(
-          `Добавлено только ${read.accepted}: всего можно ${MAX_FILES} файлов.`,
-          `Only ${read.accepted} added: the limit is ${MAX_FILES} files.`,
+          `Добавлено только ${read.accepted}: всего можно ${BATCH_LIMIT} файлов.`,
+          `Only ${read.accepted} added: the limit is ${BATCH_LIMIT} files.`,
         ));
       }
       if (read.added.length) {
         if (replace) state.items = [];
         for (const item of read.added) {
+          if (item.heif && state.items.filter((candidate) => candidate.heif).length >= MAX_HEIF_FILES) {
+            state.errors.push(heifErrorMessage('heif-count', IS_EN)); continue;
+          }
           item.id = state.nextId;
           state.nextId += 1;
           state.items.push(item);
@@ -276,6 +291,7 @@ function invalidateResults() {
 }
 
 function render() {
+  cancelHeif.hidden = !state.controller;
   imageAI.update();
   showSelected(state.items.length > 0);
   renderQueue();
@@ -343,6 +359,8 @@ function renderResults() {
   const successful = state.items
     .map((item) => state.results.get(item.id))
     .filter((result) => result?.status === 'ok');
+  el.convertBtn.classList.toggle('button--primary', !successful.length);
+  el.convertBtn.classList.toggle('button--ghost', Boolean(successful.length));
   const totalIn = successful.reduce((sum, result) => sum + result.originalBytes, 0);
   const totalOut = successful.reduce((sum, result) => sum + result.finalBytes, 0);
   el.resultEmpty.hidden = state.items.length > 0;
@@ -438,6 +456,10 @@ function onResultAction(event) {
 }
 
 async function processAll(token) {
+  let release;
+  try { release = acquireHeavyTask('image-converter'); }
+  catch { showProcessError(t('Во вкладке уже идёт тяжёлая обработка. Дождитесь её окончания или отмените её.', 'Another heavy task is running in this tab. Wait for it to finish or cancel it.')); return; }
+  const controller = new AbortController(); state.controller = controller;
   const settings = readSettings();
   state.busy = 'convert';
   clearProcessError();
@@ -452,7 +474,25 @@ async function processAll(token) {
         const targetMime = mimeForFormat(settings.format);
         const extension = extensionForType(targetMime);
         const base = sanitizeFileBase(item.name, t('изображение', 'image'));
-        if (item.sourceType === targetMime) {
+        if (item.heif) {
+          const rendered = await convertHeif(item.blob, { format: settings.format, quality: settings.quality / 100, signal: controller.signal,
+            onStage: (stage) => {
+              if (token !== state.token || controller.signal.aborted) return;
+              const labels = { engine: t('Загружаем локальный HEIC-декодер…', 'Loading the local HEIC decoder…'),
+                decode: t('Декодируем HEIC на устройстве…', 'Decoding HEIC on your device…'), encode: t('Готовим изображение…', 'Preparing the image…') };
+              setStatus(el.processStatus, labels[stage] || labels.decode);
+            } });
+          result = { status: 'ok', unchanged: false, finalBlob: rendered.blob, finalBytes: rendered.blob.size, originalBytes: item.sizeBytes,
+            finalName: `${base}.${extension}`, widthPx: rendered.widthPx, heightPx: rendered.heightPx };
+          const decoded = await decodeImageBlob(rendered.blob, { allowWebp: true });
+          try {
+            const original = state.items.find((candidate) => candidate.id === item.id);
+            if (original && token === state.token) {
+              original.thumb = makeThumbnail(decoded.source, rendered.widthPx, rendered.heightPx);
+              original.widthPx = rendered.widthPx; original.heightPx = rendered.heightPx;
+            }
+          } finally { closeSource(decoded.source); }
+        } else if (item.sourceType === targetMime) {
           result = {
             status: 'ok',
             unchanged: true,
@@ -489,7 +529,7 @@ async function processAll(token) {
           originalBytes: item.sizeBytes,
           finalBytes: 0,
           finalName: item.name,
-          message: error?.message === 'animated'
+          message: item.heif ? heifErrorMessage(error?.message, IS_EN) : error?.message === 'animated'
             ? t('Анимированный файл не перекодирован без подтверждения.', 'Animated file was not re-encoded without confirmation.')
             : error?.message === 'encoder-mismatch'
               ? t('Браузер вернул другой формат. Выберите PNG или JPG.', 'The browser returned a different format. Choose PNG or JPG.')
@@ -505,7 +545,9 @@ async function processAll(token) {
       ? t('Готово. Проверьте файлы и скачайте нужные.', 'Ready. Check the files and download what you need.')
       : t('Не удалось конвертировать файлы.', 'The files could not be converted.'), ok ? 'is-success' : 'is-error');
   } finally {
+    release();
     if (token === state.token) {
+      state.controller = null;
       state.busy = null;
       render();
     }
@@ -537,6 +579,7 @@ async function downloadZip() {
 }
 
 function clearAll() {
+  state.controller?.abort(); state.controller = null;
   state.generation += 1;
   state.token += 1;
   state.items = [];

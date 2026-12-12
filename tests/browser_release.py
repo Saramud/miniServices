@@ -66,11 +66,11 @@ def check_release(root):
         page.locator("#catalogSearchClear").click()
         page.locator('.catalog-filters [data-category="pdf"]').click()
         page.wait_for_function(
-            "document.querySelectorAll('.catalog-card:not([hidden])').length === 9"
+            "document.querySelectorAll('.catalog-card:not([hidden])').length === 11"
         )
         page.locator('.catalog-filters [data-category="all"]').click()
         page.wait_for_function(
-            "document.querySelectorAll('.catalog-card:not([hidden])').length === 18"
+            "document.querySelectorAll('.catalog-card:not([hidden])').length === 29"
         )
         assert page.locator(".scenario-card").count() == 3
         assert page.locator("#catalogScenarios").is_visible()

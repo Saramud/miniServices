@@ -1,6 +1,9 @@
 import { mountSubtitleAI } from '../shared/ai-ui.js';
-import { parseSubtitles } from '../shared/subtitles.js';
+import { parseSubtitles, serializeSubtitles } from '../shared/subtitles.js';
 import { initLanguage } from '../shared/lang.js';
+import { registerDestination, bindOutputAction } from '../shared/handoff.js';
+import { acquireHeavyTask } from '../shared/heavy-task.js';
+import { loadFFmpeg } from '../shared/ffmpeg-engine.js';
 import { setIcon } from '../shared/icons.js';
 import {
   startJob,
@@ -55,18 +58,7 @@ const $ = (id) => document.getElementById(id);
 
 // The converter already vendors a pinned, single-threaded FFmpeg.wasm. This
 // tool imports that same runtime from the same origin instead of copying it.
-const FFMPEG_MODULE_URL = new URL(
-  '../konvertirovat-video/vendor/ffmpeg/index.js',
-  import.meta.url,
-).href;
-const CORE_URL = new URL(
-  '../konvertirovat-video/vendor/core/ffmpeg-core.js',
-  import.meta.url,
-).href;
-const WASM_URL = new URL(
-  '../konvertirovat-video/vendor/core/ffmpeg-core.wasm',
-  import.meta.url,
-).href;
+
 const WORKER_URL = new URL('./worker.js', import.meta.url);
 const MAX_QUEUE_FILES = 10;
 const NATIVE_MAX_SECONDS = 60;
@@ -152,16 +144,27 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
   deviceSize: { kind: 'transcription', maxBytes: MAX_INPUT_BYTES },
   blocked: () => Boolean(state.queueRun),
   limits: t(
-    `MP4, MOV, WebM, MKV или AVI. До ${MAX_QUEUE_FILES} видео, каждое до ${MAX_INPUT_BYTES / 1024 ** 2} МиБ и ${MAX_DURATION_SECONDS / 60} минут.`,
-    `MP4, MOV, WebM, MKV or AVI. Up to ${MAX_QUEUE_FILES} videos, each up to ${MAX_INPUT_BYTES / 1024 ** 2} MiB and ${MAX_DURATION_SECONDS / 60} minutes.`,
+    `MP4, MOV, WebM, MKV, AVI, MP3, WAV или M4A. До ${MAX_QUEUE_FILES} файлов, каждый до ${MAX_INPUT_BYTES / 1024 ** 2} МиБ и ${MAX_DURATION_SECONDS / 60} минут.`,
+    `MP4, MOV, WebM, MKV, AVI, MP3, WAV or M4A. Up to ${MAX_QUEUE_FILES} files, each up to ${MAX_INPUT_BYTES / 1024 ** 2} MiB and ${MAX_DURATION_SECONDS / 60} minutes.`,
   ),
 });
+const exportFormat = document.createElement('select'); exportFormat.id = 'exportFormat';
+for (const value of ['srt', 'vtt', 'txt']) { const option = document.createElement('option'); option.value = value; option.textContent = value.toUpperCase(); exportFormat.append(option); }
+exportFormat.value = document.body.dataset.speechDefault === 'txt' ? 'txt' : 'srt';
+const exportLabel = document.createElement('label'); exportLabel.className = 'speech-export-format'; exportLabel.textContent = t('Формат скачивания', 'Download format'); exportLabel.append(exportFormat); el.downloadBtn.before(exportLabel);
+exportFormat.onchange = () => { el.downloadBtn.querySelector('span').textContent = t(`Скачать ${exportFormat.value.toUpperCase()}`, `Download ${exportFormat.value.toUpperCase()}`); };
+exportFormat.onchange();
+const translationLink = document.createElement('a'); translationLink.className = 'button button--ghost'; translationLink.textContent = t('Перевести субтитры', 'Translate subtitles'); translationLink.href = new URL(IS_EN ? '../en/translate-subtitles/' : '../perevesti-subtitry/', import.meta.url).href;
+el.downloadBtn.after(translationLink);
+bindOutputAction(translationLink, () => state.result?.bytes ? [{ blob: new Blob([state.result.bytes], { type: 'application/x-subrip' }), filename: state.result.name, kind: 'text', mime: 'application/x-subrip' }] : [], showProcessError);
 
 const subtitleAI = mountSubtitleAI(el.resultName.closest('.panel'), { en: IS_EN, getData: () =>
   state.result?.bytes ? { name: state.result.name, parsed: parseSubtitles(new TextDecoder().decode(state.result.bytes), { format: 'srt' }) } : null });
 init();
 
 function init() {
+  registerDestination(el.dropzone.closest('body'), { hasInputs: () => state.queue.length > 0, busy: () => Boolean(state.busy || state.queueRun), report: showProcessError,
+    acceptInputs: (files, { mode }) => { if (mode === 'replace') clearAll(); return addFiles(files); } });
   initLanguage();
   resetStages();
   setLanguage(state.language);
@@ -375,7 +378,11 @@ function readVideoMetadata(blob) {
 
 async function start() {
   if (!state.file || state.busy) return;
+  let releaseHeavy;
+  try { releaseHeavy = acquireHeavyTask('video-srt'); }
+  catch { showProcessError(t('Во вкладке уже идёт тяжёлая обработка. Дождитесь её окончания или отмените её.', 'Another heavy task is running in this tab. Wait for it to finish or cancel it.')); return; }
   if (isKnownTooLong()) {
+    releaseHeavy();
     state.failed = true;
     state.result = null;
     showProcessError(fileErrorMessage('too-long', state.file));
@@ -530,6 +537,7 @@ async function start() {
     failWith(code, error);
     cleanupAfterFailure();
   } finally {
+    releaseHeavy();
     if (token === state.token) {
       state.busy = false;
       state.progressToken = null;
@@ -603,25 +611,12 @@ async function prepareAudio(file, token, inputName, outputName) {
   }
 
   setStageDetail('audio', t('Подготавливаем чтение звука…', 'Preparing to read audio…'));
-  const module = await import(FFMPEG_MODULE_URL).catch(() => {
-    throw makeError('engine');
-  });
-  if (token !== state.token) throw makeError('cancelled');
-
-  if (!state.ffmpeg) {
-    const instance = new module.FFmpeg();
-    instance.on('log', onFfmpegLog);
-    instance.on('progress', onFfmpegProgress);
-    state.ffmpeg = instance;
-  }
-  const ffmpeg = state.ffmpeg;
-
-  if (!ffmpeg.loaded) {
-    await ffmpeg
-      .load({ coreURL: CORE_URL, wasmURL: WASM_URL })
-      .catch(() => {
-        throw makeError('engine');
-      });
+  let ffmpeg = state.ffmpeg;
+  if (!ffmpeg?.loaded) {
+    try {
+      ffmpeg = await loadFFmpeg({ onLog: onFfmpegLog, onProgress: onFfmpegProgress,
+        onInstance: (instance) => { if (token !== state.token) { instance.terminate(); throw makeError('cancelled'); } state.ffmpeg = instance; } });
+    } catch (error) { throw makeError(token !== state.token ? 'cancelled' : 'engine', error); }
   }
   if (token !== state.token) throw makeError('cancelled');
 
@@ -895,8 +890,11 @@ function releaseWorker() {
 function downloadResult() {
   const result = state.result;
   if (!result?.bytes || state.queueRun) return;
-  const blob = new Blob([result.bytes], { type: 'application/x-subrip;charset=utf-8' });
-  triggerDownload(blob, result.name);
+  const format = exportFormat.value;
+  const parsed = parseSubtitles(new TextDecoder().decode(result.bytes), { format: 'srt' });
+  const text = format === 'txt' ? parsed.cues.map((cue) => cue.text).join('\n\n') : serializeSubtitles(parsed, format);
+  const blob = new Blob([text], { type: format === 'srt' ? 'application/x-subrip;charset=utf-8' : format === 'vtt' ? 'text/vtt;charset=utf-8' : 'text/plain;charset=utf-8' });
+  triggerDownload(blob, result.name.replace(/\.srt$/i, `.${format}`));
 }
 
 function downloadZip() {
@@ -1231,6 +1229,8 @@ function updateButtons() {
   });
   el.downloadBtn.hidden = !result;
   el.downloadBtn.disabled = running || !state.result?.bytes;
+  exportLabel.hidden = !result; exportFormat.disabled = running || !state.result?.bytes;
+  translationLink.hidden = !state.result?.bytes || running;
   el.zipBtn.hidden = readyCount === 0 || (readyCount === 1 && Boolean(state.result?.bytes));
   el.zipBtn.disabled = el.zipBtn.hidden;
   el.zipBtn.textContent = t(`Скачать готовые SRT в ZIP (${readyCount})`, `Download ready SRTs as ZIP (${readyCount})`);
@@ -1318,8 +1318,8 @@ function makeError(code, cause) {
 function fileErrorMessage(code, file) {
   if (code === 'format') {
     return t(
-      'Поддерживаются MP4, MOV, WebM, MKV и AVI. Выберите файл с одним из этих расширений.',
-      'MP4, MOV, WebM, MKV and AVI are supported. Choose a file with one of these extensions.',
+      'Поддерживаются MP4, MOV, WebM, MKV, AVI, MP3, WAV и M4A. Выберите файл с одним из этих расширений.',
+      'MP4, MOV, WebM, MKV, AVI, MP3, WAV and M4A are supported. Choose a file with one of these extensions.',
     );
   }
   if (code === 'size') {

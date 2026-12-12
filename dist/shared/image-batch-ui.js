@@ -10,8 +10,10 @@ import {
   formatFileSize,
   makeThumbnail,
 } from './image-tools.js';
+import { isHeifBlob, heifErrorMessage, MAX_HEIF_FILES } from './heif.js';
 
 export function imageErrorMessage(error, en = false) {
+  if (error?.message?.startsWith('heif-')) return heifErrorMessage(error.message, en);
   if (error instanceof ImageToolError) {
     if (error.code === 'format') {
       return en
@@ -48,6 +50,7 @@ export function imageErrorMessage(error, en = false) {
 }
 
 export function photoDetail(item, en = false) {
+  if (item.heif) return `${item.widthPx ? `${item.widthPx} × ${item.heightPx} px · ` : ''}HEIC/HEIF · ${formatFileSize(item.sizeBytes, en ? 'en' : 'ru')} · ${en ? 'Primary image only' : 'Только основное изображение'}`;
   const format = item.sourceType === 'image/webp'
     ? 'WebP'
     : item.sourceType === 'image/png'
@@ -67,6 +70,8 @@ export async function readPhotoFiles(files, {
   isCurrent = () => true,
   onProgress = () => {},
   en = false,
+  allowHeif = false,
+  currentHeifCount = 0,
 } = {}) {
   const room = maxFiles - currentCount - reserved;
   if (room <= 0) {
@@ -88,6 +93,12 @@ export async function readPhotoFiles(files, {
     try {
       if (file.size > MAX_FILE_BYTES) {
         throw new ImageToolError('size', String(file.size));
+      }
+      if (allowHeif && await isHeifBlob(file)) {
+        if (currentHeifCount + added.filter((item) => item.heif).length >= MAX_HEIF_FILES) throw new Error('heif-count');
+        added.push({ name: file.name || 'image.heic', blob: file, heif: true, widthPx: null, heightPx: null,
+          thumb: new URL('../favicon.svg', import.meta.url).href, sizeBytes: file.size, sourceType: 'image/heic', animated: false, kind: 'file' });
+        completed += 1; onProgress(completed, accepted.length); continue;
       }
       const decoded = await decodeImageBlob(file, { allowWebp: true });
       let thumb = '';

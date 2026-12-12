@@ -1,0 +1,13 @@
+﻿WEBVTT sample
+
+a
+00:00:01.234 --> 00:00:02.567 align:start position:20%
+<b>Hello &amp; world</b>
+Second line
+
+b
+00:00:03.234 --> 00:00:04.567
+Next <img src=x onerror=alert(1)>
+
+c
+00:00:05.000 --> 00:00:06.000

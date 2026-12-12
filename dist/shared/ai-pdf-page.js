@@ -1,10 +1,10 @@
 import { initLanguage } from './lang.js';
 import { isActiveView } from './nav-guard.js';
 import { bindFilePicker, setToolState } from './tool-ui.js';
-import { registerDestination } from './handoff.js';
+import { registerDestination, bindOutputAction } from './handoff.js';
 import { openPdfPreview } from './pdf-preview.js';
 import { MAX_AI_TEXT } from './ai-adapter.js';
-import { createAIBox, element, renderText, appendTextDownload, safeBase, aiErrorMessage } from './ai-ui.js';
+import { createAIBox, element, renderText, renderEditableSummary, addSummaryLength, appendTextDownload, safeBase, aiErrorMessage } from './ai-ui.js';
 import { exportTextPdf } from './ai-pdf-export.js';
 import { triggerDownload } from './image-tools.js';
 
@@ -16,14 +16,32 @@ if (isActiveView(import.meta.url)) {
   const input = $('fileInput'), textarea = $('documentText'), status = $('fileStatus');
   const mode = body.dataset.aiMode;
   let pages = [], filename = 'document.txt', readToken = 0, reading = false, preview = null;
+  let sourceFile;
+  const search = element('input'); search.type = 'search'; search.placeholder = t('Найти в исходном документе', 'Find in the source document');
+  const searchLabel = element('label', t('Поиск по исходнику', 'Search the source')); searchLabel.append(search);
+  const matches = element('div', '', 'ai-source-matches'); matches.setAttribute('role', 'status');
+  textarea.after(searchLabel, matches);
+  search.oninput = () => {
+    matches.replaceChildren(); const query = search.value.trim().toLocaleLowerCase(); if (!query) return;
+    let count = 0;
+    pages.forEach((text, index) => {
+      const position = text.toLocaleLowerCase().indexOf(query); if (position < 0) return; count++;
+      if (count <= 20) matches.append(element('p', `${t('Страница', 'Page')} ${index + 1}: …${text.slice(Math.max(0, position - 60), position + query.length + 100)}…`));
+    });
+    if (!count) matches.append(element('p', t('В исходном тексте не найдено.', 'Not found in the source text.')));
+  };
+  const ocrLink = element('a', t('Распознать скан PDF', 'Recognize a scanned PDF'), 'button button--ghost');
+  ocrLink.href = new URL(en ? '../en/pdf-to-text/' : '../pdf-v-tekst/', import.meta.url).href; ocrLink.hidden = true; status.after(ocrLink);
+  bindOutputAction(ocrLink, () => sourceFile ? [{ blob: sourceFile, filename: sourceFile.name, kind: 'pdf', mime: 'application/pdf' }] : [], (message) => { status.textContent = message; });
   const box = createAIBox($('aiResult'), { en, title: t('Языки и обработка', 'Languages and processing') });
   const source = box.language(t('Язык документа', 'Document language'), en ? 'en' : 'ru');
   const target = box.language(t('Язык результата', 'Result language'), en ? (mode === 'summary' ? 'en' : 'ru') : (mode === 'summary' ? 'ru' : 'en'));
   const detect = box.button(t('Определить язык', 'Detect language'));
+  const summaryLength = mode === 'summary' ? addSummaryLength(box.controls, en) : null;
   const action = box.button(mode === 'summary' ? t('Создать конспект', 'Create summary') : t('Перевести текст', 'Translate text'));
   action.classList.replace('button--ghost', 'button--primary');
   box.controls.append(element('p', t('Конспект русского текста создаётся через английский. Перевод PDF сохраняет порядок страниц, но не исходную вёрстку.', 'Russian summaries use English as an intermediate language. PDF translation preserves page order, but reflows the layout.'), 'ai-note'));
-  const options = () => ({ sourceLanguage: source.value, targetLanguage: target.value });
+  const options = () => ({ sourceLanguage: source.value, targetLanguage: target.value, summaryLength: summaryLength?.value || 'medium' });
   function refresh() {
     showSelected(pages.some((page) => page.trim()));
     const ready = !reading && pages.some((page) => page.trim()) && pages.join('\n').length <= MAX_AI_TEXT;
@@ -33,6 +51,7 @@ if (isActiveView(import.meta.url)) {
   function invalidate() { box.invalidate(); refresh(); }
   box.root.addEventListener('ai-refresh', refresh);
   source.addEventListener('change', invalidate); target.addEventListener('change', invalidate);
+  summaryLength?.addEventListener('change', invalidate);
   const showSelected = bindFilePicker(input, $('dropzone'), ([file]) => readFile(file));
   initLanguage();
   async function readFile(file) {
@@ -41,6 +60,7 @@ if (isActiveView(import.meta.url)) {
     const old = preview; preview = null; old?.destroy();
     box.invalidate(); pages = []; textarea.value = ''; reading = true;
     filename = file.name; status.textContent = t('Читаем документ…', 'Reading document…');
+    sourceFile = file; ocrLink.hidden = /\.txt$/i.test(file.name); search.value = ''; matches.replaceChildren();
     setToolState($('dropzone'), { hasFile: true, processing: true });
     let active;
     try {
@@ -79,6 +99,7 @@ if (isActiveView(import.meta.url)) {
       if (token !== readToken) return;
       pages = [];
       const messages = {
+        permissions: t('В этом PDF запрещено копирование текста.', 'This PDF restricts copying text.'),
         scan: t('В документе нет текстового слоя. Для сканов сначала выполните OCR; распознавание сканов здесь не подключено.', 'This document has no text layer. Run OCR on scans first; scan recognition is not included here.'),
         'file-limit': t('Выберите файл до 25 МиБ.', 'Choose a file up to 25 MiB.'),
         'page-limit': t('Выберите PDF до 200 страниц.', 'Choose a PDF with up to 200 pages.'),
@@ -97,7 +118,7 @@ if (isActiveView(import.meta.url)) {
     setToolState($('dropzone'), { hasFile: Boolean(textarea.value.trim()) }); invalidate();
   });
   $('clearAll').addEventListener('click', () => {
-    ++readToken; preview?.destroy(); preview = null; reading = false; pages = []; input.value = ''; textarea.value = ''; status.textContent = '';
+    ++readToken; preview?.destroy(); preview = null; reading = false; pages = []; sourceFile = null; ocrLink.hidden = true; search.value = ''; matches.replaceChildren(); input.value = ''; textarea.value = ''; status.textContent = '';
     setToolState($('dropzone'), { hasFile: false }); invalidate(); input.focus();
   });
   detect.addEventListener('click', () => {
@@ -113,8 +134,8 @@ if (isActiveView(import.meta.url)) {
       ? box.adapter.summarize(snapshot.join('\n\n'), { ...config, ...runtime })
       : box.adapter.translateSegments(snapshot, { ...config, ...runtime }), (result, output) => {
       const text = Array.isArray(result) ? result.map((page, index) => `${t('Страница', 'Page')} ${index + 1}\n${page}`).join('\n\n') : result;
-      renderText(output, text, config.targetLanguage);
-      appendTextDownload(output, text, `${name}-${mode}-${config.targetLanguage}.txt`, en);
+      if (mode === 'summary') renderEditableSummary(output, text, config.targetLanguage, `${name}-summary-${config.targetLanguage}`, en);
+      else { renderText(output, text, config.targetLanguage); appendTextDownload(output, text, `${name}-${mode}-${config.targetLanguage}.txt`, en); }
       if (mode !== 'summary') {
         const pdf = element('button', t('Скачать PDF перевода', 'Download translated PDF'), 'button button--primary'); pdf.type = 'button';
         const note = element('p', t('PDF содержит заново набранные страницы как изображения. Исходная вёрстка, ссылки и выделяемый текст не сохраняются; для текста скачайте TXT.', 'The PDF contains reflowed pages as images. Original layout, links and selectable text are not preserved; download TXT for text.'), 'ai-note');

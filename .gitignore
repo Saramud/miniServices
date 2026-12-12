@@ -7,6 +7,8 @@ release/
 dist/konvertirovat-video/vendor/
 dist/video-v-srt/vendor/
 dist/shared/vendor/pdf/
+dist/shared/vendor/heif/
+dist/shared/vendor/vision/
 
 .lighthouserc.generated.json
 

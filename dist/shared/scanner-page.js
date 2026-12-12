@@ -1,0 +1,134 @@
+import { isActiveView } from './nav-guard.js';
+import { initLanguage } from './lang.js';
+import { bindFilePicker, setToolState } from './tool-ui.js';
+import { registerDestination, bindOutputAction } from './handoff.js';
+import { acquireHeavyTask } from './heavy-task.js';
+import { decodeImageBlob, closeSource, drawCropPreview, canvasToBlob, triggerDownload, nextFrame, formatFileSize } from './image-tools.js';
+import { buildPhotoPdf } from './photo-pdf.js';
+import { fullPageCorners, validateCorners, rotateCorners, SCAN_MAX_PIXELS, SCAN_MAX_PAGES, SCAN_QUEUE_BYTES } from './scanner-geometry.js';
+
+if (isActiveView(import.meta.url)) {
+  const body = document.body, en = document.documentElement.lang === 'en', t = (ru, english) => en ? english : ru;
+  const $ = (id) => body.querySelector(`#${id}`), canvas = $('scanCanvas'), ctx = canvas.getContext('2d');
+  let pages = [], selected = 0, serial = 0, controller, lease, result, resultURL, preview, pointer, importing = false, drawToken = 0;
+  const report = (message) => { $('processStatus').textContent = message; };
+  function clearResult() { result = null; if (resultURL) URL.revokeObjectURL(resultURL); resultURL = null; $('resultImage').removeAttribute('src'); $('resultBody').hidden = true; }
+  function invalidate() { serial++; controller?.abort(); controller = null; clearResult(); render(); }
+  function render() {
+    showSelected(pages.length > 0);
+    const busy = Boolean(controller || lease || importing);
+    setToolState($('dropzone'), { hasFile: pages.length > 0, processing: Boolean(controller), success: Boolean(result) });
+    $('startBtn').disabled = !pages.length || busy; $('startBtn').hidden = Boolean(controller); $('cancelBtn').hidden = !controller;
+    $('processProgress').hidden = !controller; $('resultEmpty').hidden = Boolean(result); $('resultBody').hidden = !result;
+    $('startBtn').classList.toggle('button--primary', !result); $('startBtn').classList.toggle('button--ghost', Boolean(result));
+    $('fileStatus').textContent = pages.length ? t(`${pages.length} из ${SCAN_MAX_PAGES} страниц · ${formatFileSize(pages.reduce((s, p) => s + p.file.size, 0), 'ru')}`, `${pages.length} of ${SCAN_MAX_PAGES} pages · ${formatFileSize(pages.reduce((s, p) => s + p.file.size, 0), 'en')}`) : '';
+    for (const control of body.querySelectorAll('[data-scan-setting]')) control.disabled = busy;
+    $('fileInput').disabled = busy; $('cameraInput').disabled = busy;
+    $('scanPages').replaceChildren();
+    pages.forEach((entry, index) => {
+      const row = document.createElement('li'); row.className = 'scan-page-row';
+      const choose = document.createElement('button'); choose.type = 'button'; choose.className = 'button button--ghost'; choose.textContent = `${index + 1}. ${entry.file.name}`; choose.disabled = busy; choose.setAttribute('aria-pressed', String(index === selected));
+      choose.onclick = () => { selected = index; syncFields(); render(); void draw(); }; row.append(choose);
+      for (const [label, delta] of [[t('Выше', 'Up'), -1], [t('Ниже', 'Down'), 1], [t('Удалить', 'Remove'), 0]]) {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'button button--ghost'; button.textContent = label; button.setAttribute('aria-label', `${label}: ${entry.file.name}`);
+        button.disabled = busy || (delta && (index + delta < 0 || index + delta >= pages.length));
+        button.onclick = () => { invalidate(); if (delta) { const other = index + delta; [pages[index], pages[other]] = [pages[other], pages[index]]; selected = other; } else { pages.splice(index, 1); selected = Math.min(selected, pages.length - 1); } syncFields(); render(); void draw(); };
+        row.append(button);
+      }
+      $('scanPages').append(row);
+    });
+  }
+  function syncFields() {
+    const page = pages[selected]; if (!page) return;
+    page.corners.forEach((p, index) => { $(`corner${index}X`).value = (p.x * 100).toFixed(2); $(`corner${index}Y`).value = (p.y * 100).toFixed(2); });
+    $('scanMode').value = page.mode; $('scanThreshold').value = page.threshold;
+  }
+  function drawOverlay() {
+    if (!preview || !pages[selected]) return;
+    canvas.width = preview.canvas.width; canvas.height = preview.canvas.height; ctx.drawImage(preview.canvas, 0, 0);
+    const points = pages[selected].corners; ctx.strokeStyle = '#2451cc'; ctx.fillStyle = '#2451cc'; ctx.lineWidth = 3;
+    ctx.beginPath(); points.forEach((p, i) => { if (!i) ctx.moveTo(p.x * canvas.width, p.y * canvas.height); else ctx.lineTo(p.x * canvas.width, p.y * canvas.height); }); ctx.closePath(); ctx.stroke();
+    points.forEach((p, index) => { const x = Math.max(13, Math.min(canvas.width - 13, p.x * canvas.width)), y = Math.max(13, Math.min(canvas.height - 13, p.y * canvas.height)); ctx.beginPath(); ctx.arc(x, y, 13, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(index + 1), x, y); ctx.fillStyle = '#2451cc'; });
+  }
+  async function draw() {
+    const generation = ++drawToken, entry = pages[selected];
+    if (preview) preview.canvas.width = 0; preview = null; canvas.width = 0;
+    if (!entry) return;
+    let decoded;
+    try { decoded = await decodeImageBlob(entry.file, { allowWebp: true }); if (generation !== drawToken) return; preview = drawCropPreview(decoded.source, decoded.widthPx, decoded.heightPx, entry.rotation, 1000); drawOverlay(); }
+    catch { if (generation === drawToken) report(t('Не удалось открыть фото.', 'Could not open the image.')); }
+    finally { closeSource(decoded?.source); }
+  }
+  async function addFiles(files, replace = false) {
+    if (controller || lease || importing) return;
+    invalidate(); const token = serial; importing = true; render(); const errors = [];
+    if (replace) { pages = []; selected = 0; }
+    try {
+      for (const file of files) {
+        if (token !== serial) return;
+        if (pages.length >= SCAN_MAX_PAGES || pages.reduce((s, p) => s + p.file.size, 0) + file.size > SCAN_QUEUE_BYTES) { errors.push(t('Лимит: 10 страниц и 100 МиБ суммарно.', 'Limit: 10 pages and 100 MiB total.')); break; }
+        let decoded;
+        try {
+          if (!file.size || file.size > 25 * 1024 ** 2) throw new Error('size');
+          decoded = await decodeImageBlob(file, { allowWebp: true }); if (token !== serial) return;
+          pages.push({ file, corners: fullPageCorners(), rotation: 0, mode: 'color', threshold: 160 });
+        } catch { errors.push(`${file.name}: ${t('нужен JPEG/PNG/WebP до 25 МиБ и 40 Мп', 'choose JPEG/PNG/WebP up to 25 MiB and 40 MP')}`); }
+        finally { closeSource(decoded?.source); }
+      }
+      syncFields(); await draw(); report(errors.join('\n') || t('Укажите четыре угла листа. Порядок: по часовой стрелке, начиная с верхнего левого.', 'Set the four page corners clockwise, starting with the top-left corner.'));
+    } finally { importing = false; render(); }
+  }
+  async function processPage(page, signal) {
+    let decoded, source, outputCanvas, worker;
+    try {
+      validateCorners(page.corners); decoded = await decodeImageBlob(page.file, { allowWebp: true }); signal.throwIfAborted();
+      const maxSide = Math.sqrt(SCAN_MAX_PIXELS * Math.max(decoded.widthPx, decoded.heightPx) / Math.min(decoded.widthPx, decoded.heightPx));
+      source = drawCropPreview(decoded.source, decoded.widthPx, decoded.heightPx, page.rotation, maxSide).canvas;
+      const pixels = source.getContext('2d').getImageData(0, 0, source.width, source.height).data;
+      worker = new Worker(new URL('./scanner-worker.js', import.meta.url), { type: 'module' });
+      const processed = await new Promise((resolve, reject) => {
+        const done = (error, value) => { clearTimeout(timer); signal.removeEventListener('abort', stop); error ? reject(error) : resolve(value); };
+        const stop = () => { worker.terminate(); done(signal.reason); };
+        const timer = setTimeout(() => { worker.terminate(); done(new Error('timeout')); }, 90000);
+        signal.addEventListener('abort', stop, { once: true });
+        worker.onmessage = ({ data }) => done(data.error ? new Error(data.error) : null, data.result); worker.onerror = () => done(new Error('scan'));
+        if (signal.aborted) { stop(); return; }
+        worker.postMessage({ pixels, width: source.width, height: source.height, corners: page.corners, options: { mode: page.mode, threshold: page.threshold } }, [pixels.buffer]);
+      });
+      signal.throwIfAborted(); outputCanvas = document.createElement('canvas'); outputCanvas.width = processed.width; outputCanvas.height = processed.height;
+      outputCanvas.getContext('2d').putImageData(new ImageData(processed.pixels, processed.width, processed.height), 0, 0);
+      const blob = await canvasToBlob(outputCanvas, 'image/jpeg', .92); signal.throwIfAborted();
+      return { blob, jpeg: { bytes: new Uint8Array(await blob.arrayBuffer()), widthPx: processed.width, heightPx: processed.height } };
+    } finally { worker?.terminate(); closeSource(decoded?.source); if (source) source.width = 0; if (outputCanvas) outputCanvas.width = 0; }
+  }
+  async function start() {
+    if (!pages.length || controller || lease || importing) return;
+    try { pages.forEach((p) => validateCorners(p.corners)); lease = acquireHeavyTask('scanner'); }
+    catch (error) { report(error.message === 'corners' ? t('Углы должны образовывать выпуклый лист без пересечений, внутри фото и по часовой стрелке.', 'Corners must form a convex page, clockwise, inside the photo and without crossings.') : t('Во вкладке уже идёт тяжёлая обработка.', 'Another heavy task is running in this tab.')); return; }
+    invalidate(); const token = serial, active = new AbortController(); controller = active; const unlock = lease; render();
+    try {
+      const photos = []; let first;
+      for (let i = 0; i < pages.length; i++) { active.signal.throwIfAborted(); report(t(`Выравниваем страницу ${i + 1} из ${pages.length}…`, `Straightening page ${i + 1} of ${pages.length}…`)); const item = await processPage(pages[i], active.signal); photos.push(item); first ||= item.blob; await nextFrame(); }
+      active.signal.throwIfAborted(); const bytes = buildPhotoPdf({ photos, title: 'miniServices scanned document' });
+      if (token !== serial) return; result = new Blob([bytes], { type: 'application/pdf' }); resultURL = URL.createObjectURL(first); $('resultImage').src = resultURL;
+      $('resultMeta').textContent = t(`PDF A4 · ${photos.length} страниц · ${formatFileSize(result.size, 'ru')}. Ниже — первая страница. Текстовый слой не добавляется.`, `A4 PDF · ${photos.length} pages · ${formatFileSize(result.size, 'en')}. First page preview below. No searchable text layer is added.`); report(t('Готово. Проверьте PDF перед печатью или отправкой.', 'Ready. Review the PDF before printing or sharing.'));
+    } catch (error) { if (token === serial) report(error.name === 'AbortError' ? t('Отменено.', 'Cancelled.') : t('Не удалось собрать PDF. Проверьте углы и попробуйте меньшие фотографии.', 'Could not create the PDF. Check the corners and try smaller images.')); }
+    finally { unlock(); if (lease === unlock) lease = null; if (token === serial) controller = null; render(); }
+  }
+  const showSelected = bindFilePicker($('fileInput'), $('dropzone'), (files) => { void addFiles(files); });
+  $('cameraInput').onchange = () => { const files = [...$('cameraInput').files]; $('cameraInput').value = ''; void addFiles(files); };
+  $('startBtn').onclick = start; $('cancelBtn').onclick = () => { invalidate(); report(t('Отменено.', 'Cancelled.')); };
+  function clear() { invalidate(); pages = []; selected = 0; drawToken++; if (preview) preview.canvas.width = 0; preview = null; canvas.width = 0; render(); report(''); }
+  $('clearAll').onclick = clear;
+  $('rotatePage').onclick = () => { if (!pages[selected]) return; invalidate(); const page = pages[selected]; page.rotation = (page.rotation + 90) % 360; page.corners = rotateCorners(page.corners); syncFields(); void draw(); };
+  $('resetCorners').onclick = () => { if (!pages[selected]) return; invalidate(); pages[selected].corners = fullPageCorners(); syncFields(); drawOverlay(); };
+  for (let i = 0; i < 4; i++) for (const axis of ['X', 'Y']) $(`corner${i}${axis}`).oninput = () => { if (!pages[selected]) return; invalidate(); pages[selected].corners[i][axis.toLowerCase()] = Number($(`corner${i}${axis}`).value) / 100; drawOverlay(); };
+  for (const id of ['scanMode', 'scanThreshold']) $(id).onchange = () => { if (!pages[selected]) return; invalidate(); pages[selected].mode = $('scanMode').value; pages[selected].threshold = Number($('scanThreshold').value); };
+  canvas.onpointerdown = (event) => { if (!preview || lease) return; const rect = canvas.getBoundingClientRect(); const x = (event.clientX - rect.x) / rect.width, y = (event.clientY - rect.y) / rect.height; const distances = pages[selected].corners.map((p) => Math.hypot((p.x - x) * rect.width, (p.y - y) * rect.height)); const index = distances.indexOf(Math.min(...distances)); if (distances[index] > 45) return; pointer = index; canvas.setPointerCapture(event.pointerId); event.preventDefault(); };
+  canvas.onpointermove = (event) => { if (pointer === undefined) return; const rect = canvas.getBoundingClientRect(); invalidate(); pages[selected].corners[pointer] = { x: Math.max(0, Math.min(1, (event.clientX - rect.x) / rect.width)), y: Math.max(0, Math.min(1, (event.clientY - rect.y) / rect.height)) }; syncFields(); drawOverlay(); };
+  canvas.onpointerup = canvas.onpointercancel = () => { pointer = undefined; };
+  $('downloadBtn').onclick = () => { if (result) triggerDownload(result, 'scanned-document.pdf'); };
+  for (const id of ['continueCompress', 'continueOcr']) bindOutputAction($(id), () => result ? [{ blob: result, filename: 'scanned-document.pdf', kind: 'pdf', mime: 'application/pdf' }] : [], report);
+  registerDestination(body, { hasInputs: () => pages.length > 0, busy: () => Boolean(controller || lease || importing), report, acceptInputs: (files, { mode }) => addFiles(files, mode === 'replace') });
+  window.addEventListener('pagehide', clear); document.addEventListener('miniservices:navigated', () => { if (document.body !== body && pages.length) clear(); }); initLanguage(); render();
+}

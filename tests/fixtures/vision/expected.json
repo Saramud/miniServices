@@ -1,0 +1,9 @@
+{
+  "english": "Local files stay on your device.\nHello world 12345\nDocuments ready for printing.",
+  "russian": "Файлы остаются на устройстве.\nРусский текст на фотографии\nДокументы готовы к печати.",
+  "mixed": "MiniServices local OCR\nHello world 12345\nРусский текст на фотографии\nДокументы готовы к печати.",
+  "long-word": "electroencephalographically\n1234567890 ABCDEFGHIJKLMNOP",
+  "low-contrast": "Слабый контраст фотографии\nHello world 12345",
+  "blank": "",
+  "rotated": "Файлы остаются на устройстве.\nРусский текст на фотографии\nДокументы готовы к печати."
+}

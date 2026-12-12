@@ -280,7 +280,8 @@ async function withStore(mode, action) {
   });
 }
 
-export async function saveInput(file, tool) {
+export async function saveInput(file, tool, { persist = false } = {}) {
+  if (!persist) return false;
   if (!file || typeof file.arrayBuffer !== 'function') return false;
   try {
     await withStore('readwrite', (store) =>
@@ -302,7 +303,8 @@ export async function saveInput(file, tool) {
   }
 }
 
-export async function loadInput(tool) {
+export async function loadInput(tool, { persist = false } = {}) {
+  if (!persist) return null;
   try {
     const db = await openDb();
     const record = await new Promise((resolve, reject) => {
@@ -335,7 +337,8 @@ export async function clearInput() {
 
 const QUEUE_SLOT = 'queue';
 
-export async function saveQueue(records, tool) {
+export async function saveQueue(records, tool, { persist = false } = {}) {
+  if (!persist) return false;
   if (!Array.isArray(records) || !records.length) return false;
   const plain = records
     .filter((record) => record && record.blob && !record.temporary)
@@ -358,7 +361,8 @@ export async function saveQueue(records, tool) {
   }
 }
 
-export async function loadQueue(tool) {
+export async function loadQueue(tool, { persist = false } = {}) {
+  if (!persist) return null;
   try {
     const db = await openDb();
     const record = await new Promise((resolve, reject) => {

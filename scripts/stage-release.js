@@ -17,7 +17,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROUTE_PAIRS = Object.freeze([
+  Object.freeze({ name: 'audio-to-text', ru: '/audio-v-tekst/', en: '/en/audio-to-text/' }),
+  Object.freeze({ name: 'translate-subtitles', ru: '/perevesti-subtitry/', en: '/en/translate-subtitles/' }),
+  Object.freeze({ name: 'document-scanner', ru: '/skaner-dokumentov/', en: '/en/document-scanner/' }),
+  Object.freeze({ name: 'id-photo', ru: '/foto-na-dokumenty/', en: '/en/id-photo-maker/' }),
+  Object.freeze({ name: 'remove-background', ru: '/udalit-fon/', en: '/en/remove-background/' }),
+  Object.freeze({ name: 'pdf-to-text', ru: '/pdf-v-tekst/', en: '/en/pdf-to-text/' }),
+  Object.freeze({ name: 'image-to-text', ru: '/raspoznat-tekst-s-foto/', en: '/en/image-to-text/' }),
   Object.freeze({ name: 'catalog', ru: '/', en: '/en/' }),
+  Object.freeze({ name: 'heic-to-jpg', ru: '/heic-v-jpg/', en: '/en/heic-to-jpg/' }),
+  Object.freeze({ name: 'gifEnd', ru: '/video-v-gif/', en: '/en/video-to-gif/' }),
+  Object.freeze({ name: 'compress-video', ru: '/szhat-video/', en: '/en/compress-video/' }),
+  Object.freeze({ name: 'video-to-mp3', ru: '/video-v-mp3/', en: '/en/video-to-mp3/' }),
   Object.freeze({ name: 'summarize-pdf', ru: '/konspekt-pdf/', en: '/en/summarize-pdf/' }),
   Object.freeze({ name: 'translate-pdf', ru: '/perevesti-pdf/', en: '/en/translate-pdf/' }),
   Object.freeze({

@@ -1,0 +1,79 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PDF to text — miniServices</title>
+    <meta name="description" content="Extract a PDF text layer or recognize scanned pages on your device.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="miniServices">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="PDF to text — miniServices">
+    <meta property="og:description" content="Extract a PDF text layer or recognize scanned pages on your device.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="PDF to text — miniServices">
+    <meta name="twitter:description" content="Extract a PDF text layer or recognize scanned pages on your device.">
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../../pechat-na-a4/style.css">
+    <link rel="stylesheet" href="../../tools.css">
+    <link rel="stylesheet" href="../../refresh.css">
+
+  <link rel="stylesheet" href="../../vision.css">
+</head>
+  <body class="tool-page" data-has-file="false" data-tool-state="empty" data-vision-mode="pdf">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <div class="header-identity">
+          <a class="brand" href="../../en/" aria-label="miniServices tools catalogue">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="4" y="3.5" width="12" height="16" rx="1.4" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="8" y="7" width="12" height="13.5" rx="1.4" fill="#2451cc" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M11 11h6M11 14h6M11 17h4" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="brand__name">mini<span>Services</span></span>
+          </a>
+        </div>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a class="key key--icon" href="../../en/" data-tip="Tools catalogue" aria-label="Tools catalogue">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
+          </a>
+        </nav>
+        <a class="lang-switch" aria-label="На русском" href="../../pdf-v-tekst/" hreflang="ru" lang="ru" data-set-lang="ru">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-globe"></use></svg>
+          <span>RU</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="container tool-main" id="main" tabindex="-1"><section class="tool-hero"><div><h1>PDF to text</h1><p class="tool-hero__lead">Extract a PDF text layer or recognize scanned pages on your device.</p></div></section>
+<div class="tool-layout"><section class="panel controls"><div class="panel__head"><h2>File and settings</h2></div><div class="controls__section"><div class="file-pick"><label class="dropzone" id="dropzone" for="fileInput"><input class="sr-only" id="fileInput" type="file" accept="application/pdf,.pdf" aria-labelledby="dropTitle" aria-describedby="fileHelp"><span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg></span><span class="dropzone__title" id="dropTitle" data-ready-label="Replace file">Choose or drop a file</span></label><p class="help" id="fileHelp">One PDF up to 100 MiB and 200 pages. Up to 20 OCR pages per run, processed sequentially. Up to 1,000,000 characters. Text and pages are never uploaded.</p><details class="device-size"><summary>File limit: 100 MiB</summary><p>Choose a smaller file if processing is slow or memory is limited.</p></details></div><button id="clearAll" type="button" class="button button--ghost">Clear</button><p class="status" id="fileStatus" role="status" aria-live="polite"></p></div>
+<div class="controls__section" data-file-ready><div class="vision-fields"><label for="pageRange">Pages: empty for all; e.g. 1-3, 5</label><input id="pageRange" type="text" value=""  data-setting><label for="ocrLanguage">Text language</label><select id="ocrLanguage" data-setting><option value="rus+eng">Russian + English</option><option value="rus">Russian</option><option value="eng">English</option></select><details class="advanced"><summary>Advanced</summary><div class="vision-fields"><label class="checkbox" for="forceOcr"><input type="checkbox" id="forceOcr" data-setting>OCR selected pages instead of using the text layer</label><label for="pdfPassword">PDF password (if needed)</label><input id="pdfPassword" type="password" value="" autocomplete="off" data-setting></div></details></div><p class="help">On first OCR use, the local engine and selected language packages download (up to 15 MB). Review recognized numbers and names.</p><div class="vision-actions"><button id="startBtn" type="button" class="button button--primary" disabled>Extract text</button><button id="cancelBtn" type="button" class="button button--ghost" hidden>Cancel</button></div><progress id="processProgress" aria-label="Processing" hidden></progress></div><div class="controls__section"><p id="processStatus" role="status" aria-live="polite"></p></div></section>
+<section class="panel result-panel" aria-labelledby="result-title"><div class="panel__head"><h2 id="result-title" tabindex="-1">Result</h2></div><div class="vision-result"><p id="resultEmpty">Your result will appear here.</p><div id="resultBody" hidden><p id="resultMeta"></p><label for="textResult">Text — editable</label><textarea id="textResult" spellcheck="false"></textarea><div class="vision-actions"><button id="downloadBtn" type="button" class="button button--primary">Download TXT</button><a id="continueLink" class="button button--ghost" href="../summarize-pdf/">Summarize this text</a><button type="button" class="button button--ghost" id="copyBtn">Copy</button></div></div></div></section></div>
+<details class="guide" id="guide"><summary>Help and limits</summary><div class="guide__body"><p>One PDF up to 100 MiB and 200 pages. Up to 20 OCR pages per run, processed sequentially. Up to 1,000,000 characters. Text and pages are never uploaded. The text layer is used first; empty pages use local OCR. Enable forced OCR for a poor text layer. Skipped and failed pages are marked explicitly, without duplicate text. Columns, tables and handwriting may be read incorrectly. Passwords stay local; copy restrictions are respected.</p><p><a href="../../shared/vendor/vision/NOTICE.txt">Local engines and licenses</a></p></div></details></main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <div class="footer-info">
+          <span>&copy; 2026 miniServices</span>
+          <a href="../about/">About and privacy</a>
+        </div>
+        <nav class="footer-tools" aria-label="Other tools">
+          <a href="../../en/print-image-on-multiple-pages/" data-tip="Print" aria-label="Print"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-poster"></use></svg><span class="footer-tool-name">Print</span></a>
+          <a href="../../en/photos-to-pdf/" data-tip="Photos to PDF" aria-label="Photos to PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg><span class="footer-tool-name">Photos to PDF</span></a>
+          <a href="../../en/batch-image-compressor/" data-tip="Compress" aria-label="Compress"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-compress"></use></svg><span class="footer-tool-name">Compress</span></a>
+          <a href="../../en/merge-pdf/" data-tip="Merge PDF" aria-label="Merge PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-merge-pdf"></use></svg><span class="footer-tool-name">Merge PDF</span></a>
+          <a href="../../en/video-converter/" data-tip="Video" aria-label="Video"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-video-convert"></use></svg><span class="footer-tool-name">Video</span></a>
+          <a href="../../en/video-to-srt/" data-tip="Subtitles" aria-label="Subtitles"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-subtitles"></use></svg><span class="footer-tool-name">Subtitles</span></a>
+        </nav>
+      </div>
+    </footer>
+
+    <script type="module" src="../../shared/vision-page.js"></script>
+    <script type="module" src="../../shared/nav.js"></script>
+  </body>
+</html>

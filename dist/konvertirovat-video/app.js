@@ -1,3 +1,5 @@
+import { loadFFmpeg } from '../shared/ffmpeg-engine.js';
+import { acquireHeavyTask } from '../shared/heavy-task.js';
 import { initLanguage } from '../shared/lang.js';
 import { formatFileSize, triggerDownload } from '../shared/image-tools.js';
 import { mountVideoInput } from '../shared/ffmpeg-input.js';
@@ -35,10 +37,7 @@ const IS_EN = String(document.documentElement.lang || 'ru')
 const t = (ru, en) => (IS_EN ? en : ru);
 const $ = (id) => document.getElementById(id);
 
-const FFMPEG_MODULE_URL = new URL('./vendor/ffmpeg/index.js', import.meta.url)
-  .href;
-const CORE_URL = new URL('./vendor/core/ffmpeg-core.js', import.meta.url).href;
-const WASM_URL = new URL('./vendor/core/ffmpeg-core.wasm', import.meta.url).href;
+
 
 const el = {
   fileInput: $('fileInput'),
@@ -317,6 +316,9 @@ function readVideoMetadata(blob) {
 
 async function convert() {
   if (!state.file || state.busy) return;
+  let releaseHeavy;
+  try { releaseHeavy = acquireHeavyTask('video-convert'); }
+  catch { showProcessError(t('Во вкладке уже идёт тяжёлая обработка. Дождитесь её окончания или отмените её.', 'Another heavy task is running in this tab. Wait for it to finish or cancel it.')); return; }
 
   const token = state.token + 1;
   const format = state.format;
@@ -360,29 +362,11 @@ async function convert() {
   let input = null;
 
   try {
-    const module = await import(FFMPEG_MODULE_URL).catch(() => {
-      throw makeError('engine');
-    });
-    if (token !== state.token) return;
-
-    if (!state.ffmpeg) {
-      const instance = new module.FFmpeg();
-      instance.on('log', onFfmpegLog);
-      instance.on('progress', onFfmpegProgress);
-      state.ffmpeg = instance;
-    }
-    ffmpeg = state.ffmpeg;
-
-    if (!ffmpeg.loaded) {
-      try {
-        await ffmpeg.load({ coreURL: CORE_URL, wasmURL: WASM_URL });
-      } catch (error) {
-        if (token !== state.token) return;
-        throw makeError('engine', error);
-      }
-    }
-    if (token !== state.token) return;
-
+    if (!state.ffmpeg?.loaded) {
+      ffmpeg = await loadFFmpeg({ onLog: onFfmpegLog, onProgress: onFfmpegProgress,
+        onInstance: (instance) => { if (token !== state.token) { instance.terminate(); throw makeError('cancelled'); } state.ffmpeg = instance; } });
+    } else ffmpeg = state.ffmpeg;
+    if (token !== state.token) { ffmpeg.terminate(); return; }
     el.firstRunHint.hidden = true;
     setProgress(null, t('Открываем выбранный файл…', 'Opening the selected file…'));
     input = await mountVideoInput(ffmpeg, file, inputName, `/input-${token}`).catch((error) => {
@@ -502,6 +486,7 @@ async function convert() {
     }
     render();
   } finally {
+    releaseHeavy();
     if (ffmpeg && state.ffmpeg === ffmpeg && ffmpeg.loaded) {
       await safeDelete(ffmpeg, outputName);
       await input?.close();

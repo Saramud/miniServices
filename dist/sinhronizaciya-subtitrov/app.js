@@ -14,6 +14,7 @@ import {
 } from '../shared/subtitles.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindAdvancedSettings, bindFilePicker, setToolState } from '../shared/tool-ui.js';
+import { registerDestination } from '../shared/handoff.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -90,6 +91,17 @@ const subtitleAI = mountSubtitleAI(el.downloadBtn.closest('.panel'), { en: IS_EN
 init();
 
 function init() {
+  registerDestination(pageBody, {
+    hasInputs: () => Boolean(state.parsed),
+    busy: () => pageBody.dataset.toolState === 'processing',
+    report: (message) => setFileStatus(message),
+    acceptInputs: (files, { mode }) => {
+      if (files.length !== 1 || (mode === 'add' && state.parsed)) {
+        setFileStatus(t('Нужен один SRT/VTT. При повторной передаче выберите замену.', 'One SRT/VTT is required. Choose replacement when transferring again.')); return;
+      }
+      return readFile(files[0]);
+    },
+  });
   initLanguage();
   bindAdvancedSettings(pageBody);
   $('clearAll').addEventListener('click', () => {

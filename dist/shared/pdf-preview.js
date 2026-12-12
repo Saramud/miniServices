@@ -6,7 +6,7 @@
  * worker, CMaps, standard fonts and WASM decoders all stay on this origin.
  */
 
-import { MAX_PDF_PAGE_PIXELS } from './pdf-tools.js';
+import { MAX_PDF_PAGE_PIXELS } from './pdf-limits.js';
 
 let pdfjsPromise;
 
@@ -31,11 +31,14 @@ function assetUrl(path) {
   return new URL(`./vendor/pdf/${path}`, import.meta.url).href;
 }
 
-export async function openPdfPreview(blob) {
+export async function openPdfPreview(blob, { password, signal } = {}) {
+  signal?.throwIfAborted();
   const pdfjs = await getPdfjs();
   const bytes = new Uint8Array(await blob.arrayBuffer());
+  signal?.throwIfAborted();
   const loadingTask = pdfjs.getDocument({
     data: bytes,
+    password,
     isEvalSupported: false,
     disableAutoFetch: true,
     disableStream: true,
@@ -46,10 +49,13 @@ export async function openPdfPreview(blob) {
     iccUrl: assetUrl('iccs/'),
     verbosity: 0,
   });
+  const abort = () => { void loadingTask.destroy(); };
+  signal?.addEventListener('abort', abort, { once: true });
   let document;
   try {
     document = await loadingTask.promise;
   } catch (error) {
+    signal?.removeEventListener('abort', abort);
     try { await loadingTask.destroy(); } catch { /* loading already failed */ }
     throw new Error(`preview:${error?.name || 'failed'}`);
   }
@@ -107,6 +113,8 @@ export async function openPdfPreview(blob) {
   }
 
   async function getText(pageNumber) {
+    if (destroyed) throw new Error('preview:destroyed');
+    if (!canExtractText) throw new Error('permissions');
     const page = await document.getPage(pageNumber);
     const content = await page.getTextContent();
     const text = content.items.map((item) => item.str + (item.hasEOL ? '\n' : ' ')).join('').trim();
@@ -115,6 +123,7 @@ export async function openPdfPreview(blob) {
   }
 
   async function destroy() {
+    signal?.removeEventListener('abort', abort);
     destroyed = true;
     if (activeTask) {
       try {
@@ -136,7 +145,9 @@ export async function openPdfPreview(blob) {
     }
   }
 
-  return { pageCount: document.numPages, renderPage, getText, destroy };
+  const permissions = await document.getPermissions();
+  const canExtractText = !permissions || permissions.has(pdfjs.PermissionFlag.COPY);
+  return { pageCount: document.numPages, canExtractText, renderPage, getText, destroy };
 }
 
 export async function renderPdfThumbnail(blob, pageNumber, { maxSide = 220 } = {}) {

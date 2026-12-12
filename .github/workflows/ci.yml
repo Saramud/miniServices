@@ -42,7 +42,9 @@ jobs:
             dist/konvertirovat-video/vendor
             dist/video-v-srt/vendor
             dist/shared/vendor/pdf
-          key: vendor-${{ hashFiles('package-lock.json', 'scripts/vendor-video.js', 'scripts/vendor-stt.js', 'scripts/vendor-pdf.js') }}
+            dist/shared/vendor/heif
+            dist/shared/vendor/vision
+          key: vendor-${{ hashFiles('package-lock.json', 'scripts/vendor-video.js', 'scripts/vendor-stt.js', 'scripts/vendor-pdf.js', 'scripts/vendor-heif.js', 'scripts/vendor-vision.js') }}
 
       - name: Vendor FFmpeg.wasm and Whisper tiny
         if: steps.vendor.outputs.cache-hit != 'true'
@@ -50,11 +52,21 @@ jobs:
 
       - run: npm test
 
+      - name: Install native media validation tools if needed
+        run: |
+          if ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+
       - name: Exercise the staged project site in Chrome
         run: |
-          python -m pip install playwright==1.65.2 pypdf==7.2.0
+          python -m pip install playwright==1.65.2 pypdf==7.2.0 Pillow==13.0.0
           python tests/browser_release.py
           python tests/browser_ai.py
+          python tests/browser_media.py
+          python tests/browser_vision.py
+          python tests/browser_stage3.py
 
       - name: Check mobile SEO, accessibility and loading performance
         run: |

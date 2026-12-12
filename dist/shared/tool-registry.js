@@ -5,8 +5,19 @@
  */
 
 export const TOOL_REGISTRY = Object.freeze([
-  Object.freeze({ id: 'summarize-pdf', ru: '/konspekt-pdf/', en: '/en/summarize-pdf/', accepts: Object.freeze(['pdf']), produces: Object.freeze(['text']), icon: 'catalog-icon-pdf-jpg' }),
-  Object.freeze({ id: 'translate-pdf', ru: '/perevesti-pdf/', en: '/en/translate-pdf/', accepts: Object.freeze(['pdf']), produces: Object.freeze(['text']), icon: 'catalog-icon-pdf-jpg' }),
+  Object.freeze({ id: 'audio-to-text', ru: '/audio-v-tekst/', en: '/en/audio-to-text/', accepts: Object.freeze(['video', 'audio']), produces: Object.freeze(['text', 'plain-text']), icon: 'catalog-icon-subtitles' }),
+  Object.freeze({ id: 'translate-subtitles', ru: '/perevesti-subtitry/', en: '/en/translate-subtitles/', accepts: Object.freeze(['text']), produces: Object.freeze(['text']), icon: 'catalog-icon-subtitles' }),
+  Object.freeze({ id: 'document-scanner', ru: '/skaner-dokumentov/', en: '/en/document-scanner/', accepts: Object.freeze(['image']), produces: Object.freeze(['pdf']), icon: 'catalog-icon-photo-pdf' }),
+  Object.freeze({ id: 'id-photo', ru: '/foto-na-dokumenty/', en: '/en/id-photo-maker/', accepts: Object.freeze(['image']), produces: Object.freeze(['image', 'pdf']), icon: 'catalog-icon-crop' }),
+  Object.freeze({ id: 'remove-background', ru: '/udalit-fon/', en: '/en/remove-background/', accepts: Object.freeze(['image']), produces: Object.freeze(['image']), icon: 'catalog-icon-clean-metadata' }),
+  Object.freeze({ id: 'pdf-to-text', ru: '/pdf-v-tekst/', en: '/en/pdf-to-text/', accepts: Object.freeze(['pdf']), produces: Object.freeze(['plain-text']), icon: 'catalog-icon-pdf-jpg' }),
+  Object.freeze({ id: 'image-to-text', ru: '/raspoznat-tekst-s-foto/', en: '/en/image-to-text/', accepts: Object.freeze(['image']), produces: Object.freeze(['plain-text']), icon: 'catalog-icon-subtitles' }),
+  Object.freeze({ id: 'heic-to-jpg', ru: '/heic-v-jpg/', en: '/en/heic-to-jpg/', accepts: Object.freeze(['heif']), produces: Object.freeze(['image']), icon: 'catalog-icon-convert-image' }),
+  Object.freeze({ id: 'gifEnd', ru: '/video-v-gif/', en: '/en/video-to-gif/', accepts: Object.freeze(['video']), produces: Object.freeze(['gif']), icon: 'catalog-icon-video-convert' }),
+  Object.freeze({ id: 'compress-video', ru: '/szhat-video/', en: '/en/compress-video/', accepts: Object.freeze(['video']), produces: Object.freeze(['video']), icon: 'catalog-icon-video-convert' }),
+  Object.freeze({ id: 'video-to-mp3', ru: '/video-v-mp3/', en: '/en/video-to-mp3/', accepts: Object.freeze(['video']), produces: Object.freeze(['audio']), icon: 'catalog-icon-video-convert' }),
+  Object.freeze({ id: 'summarize-pdf', ru: '/konspekt-pdf/', en: '/en/summarize-pdf/', accepts: Object.freeze(['pdf', 'plain-text']), produces: Object.freeze(['plain-text']), icon: 'catalog-icon-pdf-jpg' }),
+  Object.freeze({ id: 'translate-pdf', ru: '/perevesti-pdf/', en: '/en/translate-pdf/', accepts: Object.freeze(['pdf', 'plain-text']), produces: Object.freeze(['plain-text']), icon: 'catalog-icon-pdf-jpg' }),
   Object.freeze({
     id: 'print',
     ru: '/pechat-na-a4/',
@@ -35,7 +46,7 @@ export const TOOL_REGISTRY = Object.freeze([
     id: 'image-converter',
     ru: '/konverter-izobrazheniy/',
     en: '/en/image-converter/',
-    accepts: Object.freeze(['image']),
+    accepts: Object.freeze(['image', 'heif']),
     produces: Object.freeze(['image']),
     icon: 'catalog-icon-convert-image',
   }),
@@ -171,6 +182,8 @@ export function handoffTargets(sourceToolId, kinds) {
 
 export function artifactKindForMime(mime, fallback = 'file') {
   const type = String(mime || '').toLowerCase();
+  if (type === 'image/heic' || type === 'image/heif') return 'heif';
+  if (type === 'image/gif') return 'gif';
   if (type === 'application/pdf') return 'pdf';
   if (type.startsWith('image/')) return 'image';
   if (type.startsWith('video/')) return 'video';

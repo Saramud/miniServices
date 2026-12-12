@@ -1,0 +1,35 @@
+{
+  "landscape.heic": {
+    "size": [
+      256,
+      144
+    ],
+    "top_left": [
+      254,
+      0,
+      0
+    ]
+  },
+  "portrait.heic": {
+    "size": [
+      144,
+      256
+    ],
+    "top_left": [
+      254,
+      0,
+      0
+    ]
+  },
+  "rotated.heic": {
+    "size": [
+      144,
+      256
+    ],
+    "top_left": [
+      0,
+      0,
+      254
+    ]
+  }
+}

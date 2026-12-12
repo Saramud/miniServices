@@ -9,10 +9,8 @@
 
 import { PDFDocument, degrees } from './vendor/pdf/pdf-lib.esm.min.js';
 
-export const MAX_PDF_FILES = 10;
-export const MAX_PDF_BYTES = 100 * 1024 * 1024;
-export const MAX_PDF_PAGES = 200;
-export const MAX_PDF_PAGE_PIXELS = 1_200_000;
+import { MAX_PDF_FILES, MAX_PDF_BYTES, MAX_PDF_PAGES, MAX_PDF_PAGE_PIXELS } from './pdf-limits.js';
+export { MAX_PDF_FILES, MAX_PDF_BYTES, MAX_PDF_PAGES, MAX_PDF_PAGE_PIXELS };
 
 export class PdfToolError extends Error {
   constructor(code, message = '', detail = '') {

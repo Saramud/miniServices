@@ -23,6 +23,7 @@ export const EXTRACT_LIMIT_SECONDS = MAX_DURATION_SECONDS + 1;
 export const DURATION_TOLERANCE_SECONDS = 0.05;
 
 export const INPUT_EXTENSIONS = Object.freeze([
+  'mp3', 'wav', 'm4a',
   'mp4',
   'mov',
   'webm',

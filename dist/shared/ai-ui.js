@@ -1,6 +1,7 @@
 import { AIAdapter, MAX_AI_TEXT } from './ai-adapter.js';
 import { serializeSubtitles } from './subtitles.js';
 import { triggerDownload } from './image-tools.js';
+import { acquireHeavyTask } from './heavy-task.js';
 
 export const AI_LANGUAGES = { ru: 'Русский', en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español', ja: '日本語' };
 export function element(tag, text = '', className = '') {
@@ -65,6 +66,9 @@ export function createAIBox(container, { en = false, title, experimental = false
     buttons.push(node); actions.append(node); return node;
   }
   function run(work, render) {
+    let releaseHeavy;
+    try { releaseHeavy = acquireHeavyTask('ai'); }
+    catch { status.textContent = t('Во вкладке уже идёт тяжёлая обработка. Дождитесь её окончания или отмените её.', 'Another heavy task is running in this tab. Wait for it to finish or cancel it.'); return; }
     invalidate();
     const token = generation;
     const active = new AbortController(); controller = active;
@@ -90,6 +94,7 @@ export function createAIBox(container, { en = false, title, experimental = false
       if (token !== generation) return;
       status.textContent = aiErrorMessage(error, en);
     }).finally(() => {
+      releaseHeavy();
       if (token !== generation) return;
       clearTimeout(timer); controller = null; cancel.hidden = true; progress.hidden = true;
       root.dispatchEvent(new Event('ai-refresh'));
@@ -122,8 +127,9 @@ export function mountSubtitleAI(container, { en = false, getData } = {}) {
   box.controls.append(element('p', t('Для конспекта русского текста используется перевод через английский. Таймкоды перевода сохраняются.', 'Russian summaries use English as an intermediate language. Translation preserves timestamps.'), 'ai-note'));
   const translate = box.button(t('Перевести субтитры', 'Translate subtitles'));
   const summary = box.button(t('Создать конспект', 'Create summary'));
+  const summaryLength = addSummaryLength(box.controls, en);
   let signature = '';
-  const options = () => ({ sourceLanguage: source.value, targetLanguage: target.value });
+  const options = () => ({ sourceLanguage: source.value, targetLanguage: target.value, summaryLength: summaryLength.value });
   function refresh() {
     const data = getData(); const enabled = Boolean(data?.parsed?.cues.length);
     box.available(translate, 'translate', options(), enabled && source.value !== target.value);
@@ -134,7 +140,7 @@ export function mountSubtitleAI(container, { en = false, getData } = {}) {
     const next = data ? `${data.name}:${serializeSubtitles(data.parsed)}` : '';
     if (next !== signature) { signature = next; box.invalidate(); refresh(); }
   }
-  for (const select of [source, target]) select.addEventListener('change', () => { box.invalidate(); refresh(); });
+  for (const select of [source, target, summaryLength]) select.addEventListener('change', () => { box.invalidate(); refresh(); });
   box.root.addEventListener('ai-refresh', refresh);
   translate.addEventListener('click', () => {
     const data = getData(); if (!data) return;
@@ -152,7 +158,7 @@ export function mountSubtitleAI(container, { en = false, getData } = {}) {
     const data = getData(); if (!data) return;
     const config = options();
     box.run((runtime) => box.adapter.summarize(data.parsed.cues.map((cue) => cue.text.replace(/<[^>]*>/g, '')).join('\n'), { ...config, ...runtime }), (text, output) => {
-      renderText(output, text, config.targetLanguage); appendTextDownload(output, text, `${safeBase(data.name)}-summary.txt`, en);
+      renderEditableSummary(output, text, config.targetLanguage, `${safeBase(data.name)}-summary`, en);
     });
   });
   refresh(); return { update, invalidate: () => { signature = ''; box.invalidate(); refresh(); } };
@@ -160,6 +166,23 @@ export function mountSubtitleAI(container, { en = false, getData } = {}) {
 export function safeBase(name) { return String(name || 'document').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').slice(0, 80) || 'document'; }
 export function renderText(output, text, language) {
   const pre = element('pre', text, 'ai-text'); pre.lang = language; output.append(pre);
+}
+export function addSummaryLength(container, en) {
+  const label = element('label', en ? 'Summary length' : 'Краткость конспекта');
+  const select = element('select'); select.dataset.summaryLength = '';
+  for (const [value, ru, english] of [['short', 'Коротко', 'Short'], ['medium', 'Средне', 'Medium'], ['long', 'Подробно', 'Detailed']]) { const option = element('option', en ? english : ru); option.value = value; select.append(option); }
+  select.value = 'medium'; label.append(select); container.append(label); return select;
+}
+export function renderEditableSummary(output, text, language, name, en) {
+  const label = element('label', en ? 'Summary — review and edit' : 'Конспект — проверьте и исправьте');
+  const editor = element('textarea', text, 'ai-text ai-editor'); editor.value = text; editor.lang = language; editor.rows = 10; label.append(editor); output.append(label);
+  output.append(element('p', en ? 'Generated summaries may contain errors. Check names, numbers and conclusions against the original. This is not a verified meeting record.' : 'В конспекте могут быть ошибки. Сверьте имена, числа и выводы с исходником. Это не проверенный протокол.', 'ai-note'));
+  const copy = element('button', en ? 'Copy summary' : 'Копировать конспект', 'button button--ghost'); copy.type = 'button';
+  copy.onclick = async () => { try { await navigator.clipboard.writeText(editor.value); copy.textContent = en ? 'Copied' : 'Скопировано'; } catch { editor.focus(); editor.select(); copy.textContent = en ? 'Press Ctrl+C' : 'Нажмите Ctrl+C'; } }; output.append(copy);
+  for (const extension of ['txt', 'md']) {
+    const button = element('button', en ? `Download ${extension.toUpperCase()}` : `Скачать ${extension.toUpperCase()}`, 'button button--ghost'); button.type = 'button';
+    button.onclick = () => triggerDownload(new Blob([editor.value], { type: 'text/plain;charset=utf-8' }), `${name}.${extension}`); output.append(button);
+  }
 }
 export function appendTextDownload(output, text, name, en) {
   const button = element('button', en ? 'Download TXT' : 'Скачать TXT', 'button button--ghost'); button.type = 'button';
