@@ -3,6 +3,7 @@ import { makeIcon } from '../shared/icons.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
+import { registerResultAction } from '../shared/files-action.js';
 import {
   MAX_PDF_BYTES,
   MAX_PDF_PAGES,
@@ -15,7 +16,7 @@ import {
   pdfImageName,
   renderPdfPages,
 } from '../shared/pdf-to-image.js';
-import { formatPdfBytes, pdfErrorMessage, setStatus } from '../shared/pdf-ui.js';
+import { formatPdfBytes, pdfErrorMessage, plural, setStatus } from '../shared/pdf-ui.js';
 import { buildBlobZip } from '../shared/zip.js';
 import { triggerDownload } from '../shared/image-tools.js';
 
@@ -114,6 +115,7 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files) => addFile(files, { replace: true }),
   });
+  registerResultAction(getOutputs);
   initLanguage();
   render();
 }
@@ -196,8 +198,8 @@ async function addFile(files, { replace = false } = {}) {
     state.info = info;
     invalidateResult();
     setStatus(el.fileStatus, t(
-      `Открыт PDF: ${info.pageCount} страниц.`,
-      `PDF opened: ${info.pageCount} pages.`,
+      `Открыт PDF: ${file.name} · ${plural(info.pageCount, 'страница', 'страницы', 'страниц')}.`,
+      `PDF opened: ${file.name} · ${info.pageCount === 1 ? 'page' : 'pages'}.`,
     ), 'is-success');
     render();
   } catch (error) {

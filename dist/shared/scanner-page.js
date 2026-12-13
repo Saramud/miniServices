@@ -2,6 +2,7 @@ import { isActiveView } from './nav-guard.js';
 import { initLanguage } from './lang.js';
 import { bindFilePicker, setToolState } from './tool-ui.js';
 import { registerDestination, bindOutputAction } from './handoff.js';
+import { registerResultAction } from './files-action.js';
 import { acquireHeavyTask } from './heavy-task.js';
 import { decodeImageBlob, closeSource, drawCropPreview, canvasToBlob, triggerDownload, nextFrame, formatFileSize } from './image-tools.js';
 import { buildPhotoPdf } from './photo-pdf.js';
@@ -269,7 +270,9 @@ if (isActiveView(import.meta.url)) {
   canvas.onpointerup = canvas.onpointercancel = (event) => { pointer = undefined; canvas.classList.remove('is-dragging'); if (event) markCanvasCursor(event); };
   canvas.onpointerleave = () => { if (pointer === undefined) canvas.classList.remove('is-over-corner'); };
   $('downloadBtn').onclick = () => { if (result) triggerDownload(result, 'scanned-document.pdf'); };
-  for (const id of ['continueCompress', 'continueOcr']) bindOutputAction($(id), () => result ? [{ blob: result, filename: 'scanned-document.pdf', kind: 'pdf', mime: 'application/pdf' }] : [], report);
+  const currentOutput = () => result ? [{ blob: result, filename: 'scanned-document.pdf', kind: 'pdf', mime: 'application/pdf' }] : [];
+  registerResultAction(currentOutput);
+  for (const id of ['continueCompress', 'continueOcr']) bindOutputAction($(id), currentOutput, report);
   registerDestination(body, { hasInputs: () => pages.length > 0, busy: () => Boolean(controller || lease || importing), report, acceptInputs: (files, { mode }) => addFiles(files, mode === 'replace') });
   window.addEventListener('pagehide', clear); document.addEventListener('miniservices:navigated', () => { if (document.body !== body && pages.length) clear(); }); initLanguage(); render();
 }

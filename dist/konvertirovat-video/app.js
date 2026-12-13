@@ -27,6 +27,7 @@ import {
   validateVideoFile,
 } from './convert.js';
 import { isActiveView } from '../shared/nav-guard.js';
+import { registerResultAction } from '../shared/files-action.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 
 if (isActiveView(import.meta.url)) {
@@ -122,6 +123,7 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, selectFiles, {
 init();
 
 function init() {
+  registerResultAction(currentOutput);
   initLanguage();
 
 
@@ -573,6 +575,18 @@ function cancelActive({ silent = false } = {}) {
   clearJob(state.jobId);
   clearInput();
   return true;
+}
+
+
+function currentOutput() {
+  const result = state.result;
+  if (!result || result.token !== state.token) return [];
+  return [{
+    blob: result.blob,
+    filename: result.name,
+    kind: state.format === 'mp3' ? 'audio' : 'video',
+    mime: result.blob.type,
+  }];
 }
 
 function downloadResult() {

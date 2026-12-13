@@ -102,12 +102,17 @@ def check_desktop(browser, origin):
 
         page.locator("#fileInput").set_input_files([str(path) for path in case["files"]])
         page.wait_for_function("document.body.dataset.hasFile === 'true'")
+        if case["name"] == "compress-pdf":
+            expect(page.locator("#fileStatus")).to_be_visible()
+            expect(page.locator("#fileStatus")).to_contain_text("Открыт PDF")
+            expect(page.locator("#fileStatus")).to_contain_text("merge-a.pdf")
         assert not result_visible(page, case), f"{case['name']}: result before the action"
         expect(page.locator(case["build"])).to_be_enabled()
 
         page.locator(case["build"]).click()
         wait_result(page, case)
         expect(page.locator(case["download"])).to_be_visible()
+        expect(page.locator(".save-to-files")).to_be_visible()
         if case["name"] == "merge":
             with page.expect_download(timeout=30000) as download:
                 page.locator(case["download"]).click()

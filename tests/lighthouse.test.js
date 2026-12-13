@@ -10,7 +10,7 @@ test('Lighthouse config is generated from every release route', () => {
   const config = buildLighthouseConfig(base);
   const urls = config.ci.collect.url;
   assert.equal(urls.length, allRoutes().length);
-  for (const route of ['/podgotovit-fotografii/', '/en/prepare-documents/', '/obrezat-foto/', '/en/sign-pdf/']) {
+  for (const route of ['/audio-v-tekst/', '/en/audio-to-text/', '/obrezat-foto/', '/en/sign-pdf/']) {
     assert.ok(urls.includes(`http://localhost${route}`), route);
   }
   assert.equal(new Set(urls).size, urls.length);

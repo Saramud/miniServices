@@ -31,14 +31,6 @@ def check_release(root):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("response", lambda response: errors.append(response.url) if response.status >= 400 else None)
-
-        def replace_if_asked():
-            button = page.locator(".handoff-dialog button", has_text="Replace files")
-            try:
-                button.first.wait_for(state="visible", timeout=2000)
-                button.first.click()
-            except Exception:
-                pass
         sitemap = page.request.get(origin + "/miniServices/sitemap.xml")
         assert sitemap.ok
         robots = page.request.get(origin + "/miniServices/robots.txt")
@@ -72,8 +64,6 @@ def check_release(root):
         page.wait_for_function(
             "document.querySelectorAll('.catalog-card:not([hidden])').length === 29"
         )
-        assert page.locator(".scenario-card").count() == 3
-        assert page.locator("#catalogScenarios").is_visible()
 
         privacy = page.locator('.footer-info a[href="./about/"]')
         privacy.focus()
@@ -266,95 +256,6 @@ def check_release(root):
           const jobs = await import('/miniServices/shared/jobs.js');
           jobs.clearJob();
         }""")
-
-        # Guided photo scenario: complete crop, test back cancel/confirm,
-        # skip optional steps and finish with the current compression result.
-        page.goto(origin + "/miniServices/en/prepare-photos/")
-        page.locator("#fileInput").set_input_files(str(FIXTURES / "photo-1000x500.png"))
-        page.wait_for_function("!document.querySelector('#startBtn').disabled")
-        page.locator("#startBtn").click()
-        page.wait_for_url("**/miniServices/en/crop-image/")
-        page.wait_for_function("document.querySelector('#cropCanvas').width > 0")
-        page.locator("#cropW").fill("200")
-        page.locator("#cropW").press("Enter")
-        page.locator("#cropH").fill("200")
-        page.locator("#cropH").press("Enter")
-        page.locator("#cropBtn").click()
-        page.locator("#scenarioBarContinue").wait_for(state="visible")
-        page.locator("#scenarioBarContinue").click()
-        page.wait_for_url("**/miniServices/en/resize-image/")
-        page.wait_for_selector(".scenario-bar")
-
-        page.once("dialog", lambda dialog: dialog.dismiss())
-        page.locator("#scenarioBarBack").click()
-        page.wait_for_timeout(300)
-        assert "/en/resize-image/" in page.url
-        page.once("dialog", lambda dialog: dialog.accept())
-        page.locator("#scenarioBarBack").click()
-        page.wait_for_url("**/miniServices/en/crop-image/")
-        replace_if_asked()
-        page.wait_for_selector(".scenario-bar")
-        page.locator("#scenarioBarSkip").click()
-        page.wait_for_url("**/miniServices/en/resize-image/")
-        replace_if_asked()
-        page.wait_for_selector(".scenario-bar")
-        page.locator("#scenarioBarSkip").click()
-        page.wait_for_url("**/miniServices/en/image-converter/")
-        page.wait_for_selector(".scenario-bar")
-        page.locator("#scenarioBarSkip").click()
-        page.wait_for_url("**/miniServices/en/remove-exif/")
-        page.wait_for_selector(".scenario-bar")
-        page.locator("#scenarioBarSkip").click()
-        page.wait_for_url("**/miniServices/en/batch-image-compressor/")
-        page.wait_for_selector(".scenario-bar")
-        page.locator("#compressionAdvanced summary").click()
-        page.locator('input[name="format"][value="jpeg"]').check()
-        page.locator('[data-photo-preset="custom"]').click()
-        page.locator("#limitMb").fill("0.05")
-        page.locator("#limitMb").press("Enter")
-        page.locator("#compressBtn").click()
-        page.locator("#scenarioBarContinue").wait_for(state="visible")
-        page.locator("#scenarioBarFinish").click()
-        page.wait_for_url("**/miniServices/en/prepare-photos/")
-        page.locator("#summaryList .small-download").first.wait_for(state="visible")
-        with page.expect_download() as result:
-            page.locator("#summaryList .small-download").first.click()
-        finished = Path(result.value.path()).read_bytes()
-        assert finished.startswith(b"\xff\xd8\xff")
-        assert len(finished) < (FIXTURES / "photo-1000x500.png").stat().st_size
-
-        # Guided document scenario: mixed input is rejected, PDFs merge and
-        # optional organize/compress/sign steps are skipped to a final PDF.
-        page.goto(origin + "/miniServices/en/prepare-documents/")
-        page.locator("#fileInput").set_input_files([
-            str(FIXTURES / "photo-1000x500.png"), str(FIXTURES / "merge-a.pdf"),
-        ])
-        page.locator("#fileErrors li").wait_for()
-        assert "not a mix" in page.locator("#fileErrors").inner_text().lower()
-        page.locator("#fileInput").set_input_files([
-            str(FIXTURES / "merge-a.pdf"), str(FIXTURES / "merge-b.pdf"),
-        ])
-        page.wait_for_function("!document.querySelector('#startBtn').disabled")
-        page.locator("#startBtn").click()
-        page.wait_for_url("**/miniServices/en/merge-pdf/")
-        page.wait_for_selector(".queue-item")
-        page.locator("#mergeBtn").click()
-        page.locator("#scenarioBarContinue").wait_for(state="visible")
-        page.locator("#scenarioBarContinue").click()
-        page.wait_for_url("**/miniServices/en/organize-pdf/")
-        page.wait_for_selector(".scenario-bar")
-        page.locator("#scenarioBarSkip").click()
-        page.wait_for_url("**/miniServices/en/compress-pdf/")
-        page.wait_for_selector(".scenario-bar")
-        page.locator("#scenarioBarSkip").click()
-        page.wait_for_url("**/miniServices/en/sign-pdf/")
-        page.wait_for_selector(".scenario-bar")
-        page.locator("#scenarioBarSkip").click()
-        page.wait_for_url("**/miniServices/en/prepare-documents/")
-        page.locator("#summaryList .small-download").first.wait_for(state="visible")
-        with page.expect_download() as result:
-            page.locator("#summaryList .small-download").first.click()
-        assert Path(result.value.path()).read_bytes().startswith(b"%PDF-")
 
         page.goto(origin + "/miniServices/")
         page.locator('a.catalog-card[href="./sinhronizaciya-subtitrov/"]').tap()

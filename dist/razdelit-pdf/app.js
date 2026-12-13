@@ -2,6 +2,7 @@ import { initLanguage } from '../shared/lang.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
+import { registerResultAction } from '../shared/files-action.js';
 import {
   MAX_PDF_BYTES,
   MAX_PDF_PAGES,
@@ -118,12 +119,22 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files) => addFiles(files, { replace: true }),
   });
+  registerResultAction(getOutputs);
   initLanguage();
   render();
 }
 
 function getOutputs() {
-  if (!state.result || state.result.kind !== 'pdf') return [];
+  if (!state.result) return [];
+  if (state.result.kind === 'zip') {
+    return [{
+      blob: state.result.blob,
+      filename: state.result.filename,
+      kind: 'archive',
+      mime: 'application/zip',
+      metadata: { files: state.result.count },
+    }];
+  }
   return [{
     blob: state.result.blob,
     filename: state.result.filename,
@@ -174,8 +185,8 @@ async function addFiles(files, { replace = false } = {}) {
     state.selection = new Set();
     invalidateResult();
     setStatus(el.fileStatus, t(
-      `Открыт PDF: ${info.pageCount} ${plural(info.pageCount, 'страница', 'страницы', 'страниц')}, ${formatPdfBytes(file.size, false)}.`,
-      `PDF opened: ${info.pageCount} ${info.pageCount === 1 ? 'page' : 'pages'}, ${formatPdfBytes(file.size, true)}.`,
+      `Открыт PDF: ${file.name} · ${plural(info.pageCount, 'страница', 'страницы', 'страниц')}, ${formatPdfBytes(file.size, false)}.`,
+      `PDF opened: ${file.name} · ${info.pageCount === 1 ? 'page' : 'pages'}, ${formatPdfBytes(file.size, true)}.`,
     ), 'is-success');
     render();
     await renderPages();

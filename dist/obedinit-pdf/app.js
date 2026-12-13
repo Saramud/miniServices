@@ -3,7 +3,7 @@ import { makeIcon } from '../shared/icons.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
-import { bindScenarioBar } from '../shared/scenario-bar.js';
+import { registerResultAction } from '../shared/files-action.js';
 import {
   MAX_PDF_BYTES,
   MAX_PDF_FILES,
@@ -85,7 +85,7 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files, { mode }) => addFiles(files, { replace: mode === 'replace' }),
   });
-  bindScenarioBar(pageBody, { toolId: 'merge-pdf', getOutputs });
+  registerResultAction(getOutputs);
   initLanguage();
   render();
 }

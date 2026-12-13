@@ -111,16 +111,6 @@ export const ROUTE_PAIRS = Object.freeze([
     ru: '/video-v-srt/',
     en: '/en/video-to-srt/',
   }),
-  Object.freeze({
-    name: 'prepare-photos',
-    ru: '/podgotovit-fotografii/',
-    en: '/en/prepare-photos/',
-  }),
-  Object.freeze({
-    name: 'prepare-documents',
-    ru: '/podgotovit-dokumenty/',
-    en: '/en/prepare-documents/',
-  }),
   Object.freeze({ name: 'about', ru: '/about/', en: '/en/about/' }),
 ]);
 

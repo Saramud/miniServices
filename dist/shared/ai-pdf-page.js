@@ -7,6 +7,7 @@ import { MAX_AI_TEXT } from './ai-adapter.js';
 import { createAIBox, element, renderText, renderEditableSummary, addSummaryLength, appendTextDownload, safeBase, aiErrorMessage } from './ai-ui.js';
 import { exportTextPdf } from './ai-pdf-export.js';
 import { triggerDownload } from './image-tools.js';
+import { createSaveButton } from './files-action.js';
 
 if (isActiveView(import.meta.url)) {
   const body = document.body;
@@ -144,6 +145,7 @@ if (isActiveView(import.meta.url)) {
           box.run((runtime) => exportTextPdf(generationPages, { ...runtime, title: name }), (blob, targetOutput) => {
             const retry = element('button', t('Скачать PDF', 'Download PDF'), 'button button--primary'); retry.type = 'button';
             retry.addEventListener('click', () => triggerDownload(blob, `${name}-${config.targetLanguage}.pdf`)); targetOutput.append(retry);
+            targetOutput.append(createSaveButton(() => [{ blob, filename: `${name}-${config.targetLanguage}.pdf`, kind: 'pdf', mime: 'application/pdf' }]));
             appendTextDownload(targetOutput, text, `${name}-${config.targetLanguage}.txt`, en);
             triggerDownload(blob, `${name}-${config.targetLanguage}.pdf`);
           });

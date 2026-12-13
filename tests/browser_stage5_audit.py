@@ -64,7 +64,7 @@ AUDIT_JS = r"""
 
   // Empty visible shells: panels, cards, boxes, result areas, fieldsets.
   const shells = document.querySelectorAll(
-    '.panel,.card,.box,.result-panel,.result-card,.tool-panel,.settings,.controls>section,.catalog-ai,.scenario-card'
+    '.panel,.card,.box,.result-panel,.result-card,.tool-panel,.settings,.controls>section,.catalog-ai'
   );
   for (const el of shells) {
     if (!visible(el)) continue;

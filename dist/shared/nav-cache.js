@@ -21,8 +21,8 @@ export function canEvictView({
   if (scripts) return false;
   if (toolState === 'processing') return false;
   if (activeJobRoute && normalizeKey(activeJobRoute) === normalizeKey(key)) return false;
-  // Only pages that explicitly opt in as stateless may be evicted. Tools,
-  // scenario pages and any initialized view keep their DOM, Blobs and result.
+  // Only pages that explicitly opt in as stateless may be evicted. Tools
+  // and any initialized view keep their DOM, Blobs and result.
   if (cachePolicy !== 'ephemeral') return false;
   return true;
 }

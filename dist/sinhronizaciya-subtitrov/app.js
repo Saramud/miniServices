@@ -15,6 +15,7 @@ import {
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindAdvancedSettings, bindFilePicker, setToolState } from '../shared/tool-ui.js';
 import { registerDestination } from '../shared/handoff.js';
+import { registerResultAction } from '../shared/files-action.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -102,6 +103,7 @@ function init() {
       return readFile(files[0]);
     },
   });
+  registerResultAction(currentOutput);
   initLanguage();
   bindAdvancedSettings(pageBody);
   $('clearAll').addEventListener('click', () => {
@@ -609,6 +611,14 @@ function buildFileName(format) {
     .replace(/^[.\s-]+|[.\s-]+$/g, '')
     .slice(0, 60) || 'subtitles';
   return `${base}-${t('sinhronizovannye', 'synced')}.${format}`;
+}
+
+
+function currentOutput() {
+  if (!state.output || !state.transformed) return [];
+  const type = state.outputFormat === 'vtt' ? 'text/vtt;charset=utf-8' : 'text/plain;charset=utf-8';
+  const blob = new Blob([state.output], { type });
+  return [{ blob, filename: state.fileName, kind: 'text', mime: type }];
 }
 
 function download() {

@@ -2,7 +2,7 @@ import { initLanguage } from '../shared/lang.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
-import { bindScenarioBar } from '../shared/scenario-bar.js';
+import { registerResultAction } from '../shared/files-action.js';
 import {
   MAX_PDF_BYTES,
   MAX_PDF_PAGES,
@@ -18,7 +18,7 @@ import {
   placementPdfRect,
   signedPdfName,
 } from '../shared/sign-pdf.js';
-import { pdfErrorMessage, setStatus } from '../shared/pdf-ui.js';
+import { pdfErrorMessage, plural, setStatus } from '../shared/pdf-ui.js';
 import { PDFDocument } from '../shared/vendor/pdf/pdf-lib.esm.min.js';
 import { triggerDownload } from '../shared/image-tools.js';
 
@@ -157,7 +157,7 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files) => addFile(files, { replace: true }),
   });
-  bindScenarioBar(pageBody, { toolId: 'sign-pdf', getOutputs });
+  registerResultAction(getOutputs);
   initLanguage();
   render();
 }
@@ -407,8 +407,8 @@ async function addFile(files, { replace = false } = {}) {
     state.preview = await openPdfPreview(file);
     if (generation !== state.generation) return;
     setStatus(el.fileStatus, t(
-      `Открыт PDF: ${info.pageCount} страниц.`,
-      `PDF opened: ${info.pageCount} pages.`,
+      `Открыт PDF: ${file.name} · ${plural(info.pageCount, 'страница', 'страницы', 'страниц')}.`,
+      `PDF opened: ${file.name} · ${info.pageCount === 1 ? 'page' : 'pages'}.`,
     ), 'is-success');
     await renderPage();
     render();

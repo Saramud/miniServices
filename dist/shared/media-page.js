@@ -2,6 +2,7 @@ import { initLanguage } from './lang.js';
 import { isActiveView } from './nav-guard.js';
 import { bindFilePicker, setToolState } from './tool-ui.js';
 import { registerDestination, bindOutputAction } from './handoff.js';
+import { registerResultAction } from './files-action.js';
 import { acquireHeavyTask } from './heavy-task.js';
 import { FFmpegEngine } from './ffmpeg-engine.js';
 import { readMediaMetadata } from './media-metadata.js';
@@ -216,6 +217,7 @@ if (isActiveView(import.meta.url)) {
   if (mode === 'gif') for (const id of ['gifStart', 'gifEnd']) $(id).addEventListener('input', () => { defaultGifRange = false; });
   for (const preset of body.querySelectorAll('[data-target-mb]')) preset.addEventListener('click', () => { stop(); $('targetMB').value = preset.dataset.targetMb; });
   const getOutputs = () => result ? [{ blob: result.blob, filename: resultDownloadName(), kind: mode === 'audio' ? 'audio' : mode === 'gif' ? 'gif' : 'video', mime: result.blob.type }] : [];
+  registerResultAction(getOutputs);
   bindOutputAction($('continueSpeech'), getOutputs, (message) => { status.textContent = message; });
   registerDestination(body, { hasInputs: () => Boolean(file), busy: () => Boolean(controller || release), report: (message) => { status.textContent = message; },
     acceptInputs: (files, { mode: transferMode }) => {

@@ -147,7 +147,7 @@ body.simple-tool .download-jump {
   display: none;
 }
 
-body.simple-tool .status.is-success {
+body.simple-tool .status.is-success:not(.status--file) {
   display: none;
 }
 

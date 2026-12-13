@@ -2,7 +2,7 @@ import { initLanguage } from '../shared/lang.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
-import { bindScenarioBar } from '../shared/scenario-bar.js';
+import { registerResultAction } from '../shared/files-action.js';
 import {
   MAX_PDF_BYTES,
   MAX_PDF_PAGES,
@@ -15,7 +15,7 @@ import {
   compressScannedToTarget,
   rasterCompress,
 } from '../shared/pdf-compress.js';
-import { formatPdfBytes, pdfErrorMessage, setStatus } from '../shared/pdf-ui.js';
+import { formatPdfBytes, pdfErrorMessage, plural, setStatus } from '../shared/pdf-ui.js';
 import { triggerDownload } from '../shared/image-tools.js';
 
 if (isActiveView(import.meta.url)) {
@@ -101,7 +101,7 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files) => addFile(files, { replace: true }),
   });
-  bindScenarioBar(pageBody, { toolId: 'compress-pdf', getOutputs });
+  registerResultAction(getOutputs);
   initLanguage();
   render();
 }
@@ -157,8 +157,8 @@ async function addFile(files, { replace = false } = {}) {
     state.info = info;
     invalidateResult();
     setStatus(el.fileStatus, t(
-      `Открыт PDF: ${info.pageCount} страниц, ${formatPdfBytes(file.size, false)}.`,
-      `PDF opened: ${info.pageCount} pages, ${formatPdfBytes(file.size, true)}.`,
+      `Открыт PDF: ${file.name} · ${plural(info.pageCount, 'страница', 'страницы', 'страниц')}, ${formatPdfBytes(file.size, false)}.`,
+      `PDF opened: ${file.name} · ${info.pageCount === 1 ? 'page' : 'pages'}, ${formatPdfBytes(file.size, true)}.`,
     ), 'is-success');
     render();
   } catch (error) {

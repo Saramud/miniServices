@@ -33,7 +33,6 @@ export function initCatalog(root = document) {
   const reset = root.getElementById('catalogReset');
   const filters = [...root.querySelectorAll('.catalog-filters [data-category]')];
   const cards = [...root.querySelectorAll('.catalog-card')];
-  const scenarios = root.getElementById('catalogScenarios');
   const ai = root.getElementById('catalogAi');
   if (!search || !cards.length) return null;
 
@@ -58,7 +57,6 @@ export function initCatalog(root = document) {
       card.hidden = !visible;
       if (visible) shown += 1;
     }
-    if (scenarios) scenarios.hidden = Boolean(query) || category !== 'all';
     if (ai) ai.hidden = Boolean(query) || category !== 'all';
     if (empty) empty.hidden = shown > 0;
     if (clear) clear.hidden = !query;

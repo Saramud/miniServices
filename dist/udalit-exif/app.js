@@ -3,7 +3,7 @@ import { makeIcon } from '../shared/icons.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, photoQueueRow, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
-import { bindScenarioBar } from '../shared/scenario-bar.js';
+import { registerResultAction } from '../shared/files-action.js';
 import {
   MAX_FILES,
   extensionForType,
@@ -108,7 +108,7 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files, { mode }) => addFiles(files, { replace: mode === 'replace' }),
   });
-  bindScenarioBar(pageBody, { toolId: 'remove-exif', getOutputs });
+  registerResultAction(getOutputs);
   initLanguage();
   render();
 }

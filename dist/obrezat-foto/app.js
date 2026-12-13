@@ -2,7 +2,7 @@ import { initLanguage } from '../shared/lang.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
-import { bindScenarioBar } from '../shared/scenario-bar.js';
+import { registerResultAction } from '../shared/files-action.js';
 import {
   ImageToolError,
   clampCropRect,
@@ -136,7 +136,7 @@ function init() {
       addFile(files, { replace: true });
     },
   });
-  bindScenarioBar(pageBody, { toolId: 'crop-image', getOutputs });
+  registerResultAction(getOutputs);
   initLanguage();
   render();
 }

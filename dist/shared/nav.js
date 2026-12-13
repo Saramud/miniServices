@@ -17,6 +17,7 @@ import { initJobBadge, clearFinishedJob, getJob, clearJob } from './jobs.js';
 import { cancelTransfer, stageTransfer, receiveTransfer } from './handoff.js';
 import { MAX_CACHED_VIEWS, canEvictView } from './nav-cache.js';
 import { markRecentTool, rememberToolPage } from './recent-tool.js';
+import { initFilesUI, closeFilesUI } from './files-ui.js';
 
 const NAV_PATH = new URL('./nav.js', import.meta.url).pathname;
 const STYLESHEET = 'link[rel="stylesheet"]';
@@ -352,6 +353,7 @@ export async function navigate(url, { push = true, outputs, sourceTool = '' } = 
 
   const scripts = view.scripts || [];
 
+  closeFilesUI();
   applyView(view, styles);
   currentKey = targetKey;
   const cached = views.get(targetKey);
@@ -371,6 +373,9 @@ export async function navigate(url, { push = true, outputs, sourceTool = '' } = 
   // The header of the new page has no badge yet (or it belongs to the cached
   // body), so the badge module rebuilds it and re-reads the job state.
   initJobBadge();
+  // The files button belongs to the header of the page that just became
+  // visible; its dialog lives outside the body and survives the swap.
+  initFilesUI();
   // A finished job is cleared once its own tool page is on screen; the result
   // itself lives in that page and is ready to download.
   clearFinishedJob();
@@ -458,6 +463,9 @@ function init() {
   });
 
   clearFinishedJob();
+
+  // The shelf button is shared by every page and lives in the current header.
+  initFilesUI();
 
   // Remember the tool the visitor is leaving and mark its card when the
   // catalog is on screen again, including restored cached views.

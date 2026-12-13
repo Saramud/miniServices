@@ -8,6 +8,7 @@ import {
 import { composePdf } from './lib/pdf-document.js';
 import { initLanguage } from '../shared/lang.js';
 import { bindOutputAction } from '../shared/handoff.js';
+import { registerResultAction } from '../shared/files-action.js';
 import { setIcon } from '../shared/icons.js';
 import { initMirrorAction } from '../shared/mobile-action.js';
 import {
@@ -287,6 +288,7 @@ function init() {
   el.previewInfo.hidden = true;
   el.previewNote.hidden = true;
   el.calibrationPreviewNote.hidden = true;
+  registerResultAction(getPdfOutputs);
   initLanguage();
 
   renderEmptyPreview('empty');

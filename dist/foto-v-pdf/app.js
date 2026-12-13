@@ -32,7 +32,7 @@ import {
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
-import { bindScenarioBar } from '../shared/scenario-bar.js';
+import { registerResultAction } from '../shared/files-action.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -122,6 +122,7 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
 init();
 
 function init() {
+  registerResultAction(getPdfOutputs);
   initLanguage();
   el.clearAll.addEventListener('click', () => {
     clearAll();
@@ -175,7 +176,6 @@ function init() {
   bindOutputAction(el.continueCompress, getPdfOutputs, showNextError);
   bindOutputAction(el.continueSign, getPdfOutputs, showNextError);
   bindOutputAction(el.continueMerge, getPdfOutputs, showNextError);
-  bindScenarioBar(pageBody, { toolId: 'photos-to-pdf', getOutputs: getPdfOutputs });
   restoreInterruptedJob().finally(() => registerDestination(pageBody, {
     hasInputs: () => state.items.length > 0,
     busy: () => Boolean(state.busy || state.reserved),

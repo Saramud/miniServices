@@ -2,6 +2,7 @@ import { initLanguage } from './lang.js';
 import { isActiveView } from './nav-guard.js';
 import { bindFilePicker, setToolState } from './tool-ui.js';
 import { registerDestination, bindOutputAction } from './handoff.js';
+import { registerResultAction } from './files-action.js';
 import { acquireHeavyTask } from './heavy-task.js';
 import { decodeImageBlob, closeSource, orientedSize, drawCropPreview, fitCropToAspect, clampCropRect, canvasToBlob, triggerDownload, sanitizeFileBase, formatFileSize } from './image-tools.js';
 import { OCRSession, prepareOcrImage, OCR_MAX_SCAN_PAGES } from './ocr.js';
@@ -192,6 +193,8 @@ if (isActiveView(import.meta.url)) {
   canvas?.addEventListener('pointerdown', (event) => { if (!crop || controller) return; event.preventDefault(); canvas.setPointerCapture(event.pointerId); drag = { x: event.clientX, y: event.clientY, crop: { ...crop }, scale: canvas.getBoundingClientRect().width / orientedSize(decoded.widthPx, decoded.heightPx, Number($('rotation').value)).widthPx }; });
   canvas?.addEventListener('pointermove', (event) => { if (!drag) return; $('cropX').value = Math.round(drag.crop.x + (event.clientX - drag.x) / drag.scale); $('cropY').value = Math.round(drag.crop.y + (event.clientY - drag.y) / drag.scale); invalidate(); syncCrop(); });
   const endDrag = () => { drag = null; }; canvas?.addEventListener('pointerup', endDrag); canvas?.addEventListener('pointercancel', endDrag);
+  const currentOutput = () => output ? [{ blob: output.blob, filename: output.name, kind: output.kind, mime: output.blob.type }] : [];
+  registerResultAction(currentOutput);
   $('cropLink') && bindOutputAction($('cropLink'), () => file ? [{ blob: file, filename: file.name, kind: 'image', mime: file.type }] : [], report);
   $('backgroundLink') && bindOutputAction($('backgroundLink'), () => file ? [{ blob: file, filename: file.name, kind: 'image', mime: file.type }] : [], report);
   $('continueLink') && bindOutputAction($('continueLink'), () => output ? [{ blob: output.blob, filename: output.name, kind: output.kind, mime: output.blob.type }] : [], report);

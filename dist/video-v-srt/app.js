@@ -2,6 +2,7 @@ import { mountSubtitleAI } from '../shared/ai-ui.js';
 import { parseSubtitles, serializeSubtitles } from '../shared/subtitles.js';
 import { initLanguage } from '../shared/lang.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
+import { registerResultAction } from '../shared/files-action.js';
 import { acquireHeavyTask } from '../shared/heavy-task.js';
 import { loadFFmpeg } from '../shared/ffmpeg-engine.js';
 import { setIcon } from '../shared/icons.js';
@@ -171,6 +172,7 @@ init();
 function init() {
   registerDestination(el.dropzone.closest('body'), { hasInputs: () => state.queue.length > 0, busy: () => Boolean(state.busy || state.queueRun), report: showProcessError,
     acceptInputs: (files, { mode }) => { if (mode === 'replace') clearAll(); return addFiles(files); } });
+  registerResultAction(currentOutput);
   initLanguage();
   resetStages();
   setLanguage(state.language);
@@ -898,6 +900,23 @@ function releaseWorker() {
   } catch {
     /* Already terminated. */
   }
+}
+
+
+function currentOutput() {
+  const result = state.result;
+  if ((!result?.bytes && !result?.transcript?.trim()) || state.queueRun) return [];
+  const format = exportFormat.value;
+  if (result.timingIncomplete) {
+    if (format !== 'txt') return [];
+    const blob = new Blob([result.transcript], { type: 'text/plain;charset=utf-8' });
+    return [{ blob, filename: result.name, kind: 'text', mime: blob.type }];
+  }
+  const parsed = parseSubtitles(new TextDecoder().decode(result.bytes), { format: 'srt' });
+  const text = format === 'txt' ? parsed.cues.map((cue) => cue.text).join('\n\n') : serializeSubtitles(parsed, format);
+  const type = format === 'srt' ? 'application/x-subrip;charset=utf-8' : format === 'vtt' ? 'text/vtt;charset=utf-8' : 'text/plain;charset=utf-8';
+  const blob = new Blob([text], { type });
+  return [{ blob, filename: result.name.replace(/\.srt$/i, `.${format}`), kind: 'text', mime: type }];
 }
 
 function downloadResult() {

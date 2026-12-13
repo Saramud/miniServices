@@ -2,6 +2,7 @@ import { AIAdapter, MAX_AI_TEXT } from './ai-adapter.js';
 import { serializeSubtitles } from './subtitles.js';
 import { triggerDownload } from './image-tools.js';
 import { acquireHeavyTask } from './heavy-task.js';
+import { createSaveButton } from './files-action.js';
 
 export const AI_LANGUAGES = { ru: 'Русский', en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español', ja: '日本語' };
 export function element(tag, text = '', className = '') {
@@ -149,9 +150,10 @@ export function mountSubtitleAI(container, { en = false, getData } = {}) {
       const text = serializeSubtitles(parsed);
       renderText(output, text, config.targetLanguage);
       const download = element('button', t('Скачать перевод', 'Download translation'), 'button button--primary'); download.type = 'button';
-      download.addEventListener('click', () => triggerDownload(new Blob([text], { type: 'text/plain;charset=utf-8' }),
-        `${safeBase(data.name)}-${config.targetLanguage}.${parsed.format}`));
-      output.append(download);
+      const fileName = `${safeBase(data.name)}-${config.targetLanguage}.${parsed.format}`;
+      download.addEventListener('click', () => triggerDownload(new Blob([text], { type: 'text/plain;charset=utf-8' }), fileName));
+      const save = createSaveButton(() => [{ blob: new Blob([text], { type: 'text/plain;charset=utf-8' }), filename: fileName, kind: 'text', mime: 'text/plain' }]);
+      output.append(download, save);
     });
   });
   summary.addEventListener('click', () => {
@@ -179,12 +181,16 @@ export function renderEditableSummary(output, text, language, name, en) {
   output.append(element('p', en ? 'Generated summaries may contain errors. Check names, numbers and conclusions against the original. This is not a verified meeting record.' : 'В конспекте могут быть ошибки. Сверьте имена, числа и выводы с исходником. Это не проверенный протокол.', 'ai-note'));
   const copy = element('button', en ? 'Copy summary' : 'Копировать конспект', 'button button--ghost'); copy.type = 'button';
   copy.onclick = async () => { try { await navigator.clipboard.writeText(editor.value); copy.textContent = en ? 'Copied' : 'Скопировано'; } catch { editor.focus(); editor.select(); copy.textContent = en ? 'Press Ctrl+C' : 'Нажмите Ctrl+C'; } }; output.append(copy);
+  const save = createSaveButton(() => [{ blob: new Blob([editor.value], { type: 'text/plain;charset=utf-8' }), filename: `${name}.txt`, kind: 'text', mime: 'text/plain' }]);
   for (const extension of ['txt', 'md']) {
     const button = element('button', en ? `Download ${extension.toUpperCase()}` : `Скачать ${extension.toUpperCase()}`, 'button button--ghost'); button.type = 'button';
     button.onclick = () => triggerDownload(new Blob([editor.value], { type: 'text/plain;charset=utf-8' }), `${name}.${extension}`); output.append(button);
   }
+  editor.addEventListener('input', () => save.resetSaveState?.());
+  output.append(save);
 }
 export function appendTextDownload(output, text, name, en) {
   const button = element('button', en ? 'Download TXT' : 'Скачать TXT', 'button button--ghost'); button.type = 'button';
   button.addEventListener('click', () => triggerDownload(new Blob([text], { type: 'text/plain;charset=utf-8' }), name)); output.append(button);
+  output.append(createSaveButton(() => [{ blob: new Blob([text], { type: 'text/plain;charset=utf-8' }), filename: name, kind: 'text', mime: 'text/plain' }]));
 }

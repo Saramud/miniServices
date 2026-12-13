@@ -23,7 +23,7 @@ import { buildBlobZip } from '../shared/zip.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindAdvancedSettings, bindFilePicker, photoQueueRow, revealSettingError, setToolState } from '../shared/tool-ui.js';
 import { bindOutputAction, registerDestination } from '../shared/handoff.js';
-import { bindScenarioBar } from '../shared/scenario-bar.js';
+import { registerResultAction } from '../shared/files-action.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -109,7 +109,7 @@ function init() {
     report: (text) => setFileStatus(text, 'is-error'),
     acceptInputs: (files, { mode }) => addFiles(files, { replace: mode === 'replace' }),
   });
-  bindScenarioBar(pageBody, { toolId: 'compress', getOutputs });
+  registerResultAction(getOutputs);
   initLanguage();
   bindAdvancedSettings(pageBody);
   el.clearAll.addEventListener('click', () => {

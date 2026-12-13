@@ -2,6 +2,7 @@ import { isActiveView } from './nav-guard.js';
 import { initLanguage } from './lang.js';
 import { bindFilePicker, setToolState } from './tool-ui.js';
 import { registerDestination, bindOutputAction } from './handoff.js';
+import { registerResultAction } from './files-action.js';
 import { AIAdapter, MAX_AI_TEXT } from './ai-adapter.js';
 import { aiErrorMessage, element } from './ai-ui.js';
 import { parseSubtitles, formatTimecode, decodeSubtitleFile } from './subtitles.js';
@@ -92,7 +93,9 @@ if (isActiveView(import.meta.url)) {
   $('exportFormat').onchange = () => { render(); $('formatNote').textContent = $('exportFormat').value === 'srt' && parsed?.format === 'vtt' ? t('SRT не сохраняет позиционирование VTT.', 'SRT does not retain VTT positioning settings.') : ''; };
   $('downloadBtn').onclick = () => { const data = exportData(); if (data) triggerDownload(new Blob([data.text], { type: 'text/plain;charset=utf-8' }), resultName()); };
   $('downloadOriginal').onclick = () => { if (originalFile) triggerDownload(originalFile, originalFile.name); };
-  bindOutputAction($('continueSync'), () => { const data = exportData(); return data ? [{ blob: new Blob([data.text], { type: 'text/plain;charset=utf-8' }), filename: resultName(), kind: 'text', mime: 'text/plain' }] : []; }, report);
+  const currentOutput = () => { const data = exportData(); return data ? [{ blob: new Blob([data.text], { type: 'text/plain;charset=utf-8' }), filename: resultName(), kind: 'text', mime: 'text/plain' }] : []; };
+  registerResultAction(currentOutput);
+  bindOutputAction($('continueSync'), currentOutput, report);
   registerDestination(body, { hasInputs: () => Boolean(parsed), busy: () => Boolean(controller || lease || reading), report, acceptInputs: (files, { mode }) => { if (files.length !== 1 || (parsed && mode === 'add')) { report(t('Нужен один файл; при повторной передаче выберите замену.', 'One file is required; choose replacement when transferring again.')); return; } return readFile(files[0]); } });
   window.addEventListener('pagehide', clear); document.addEventListener('miniservices:navigated', () => { if (document.body !== body && parsed) clear(); }); initLanguage(); render(); void checkAvailability();
 }

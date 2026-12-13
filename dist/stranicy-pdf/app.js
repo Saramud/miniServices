@@ -3,7 +3,7 @@ import { makeIcon } from '../shared/icons.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
-import { bindScenarioBar } from '../shared/scenario-bar.js';
+import { registerResultAction } from '../shared/files-action.js';
 import {
   MAX_PDF_BYTES,
   MAX_PDF_PAGES,
@@ -118,7 +118,7 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files) => addFiles(files, { replace: true }),
   });
-  bindScenarioBar(pageBody, { toolId: 'organize-pdf', getOutputs });
+  registerResultAction(getOutputs);
   initLanguage();
   render();
 }
@@ -176,8 +176,8 @@ async function addFiles(files, { replace = false } = {}) {
     state.history = [];
     state.result = null;
     setStatus(el.fileStatus, t(
-      `Открыт PDF: ${info.pageCount} ${plural(info.pageCount, 'страница', 'страницы', 'страниц')}, ${formatPdfBytes(file.size, false)}.`,
-      `PDF opened: ${info.pageCount} ${info.pageCount === 1 ? 'page' : 'pages'}, ${formatPdfBytes(file.size, true)}.`,
+      `Открыт PDF: ${file.name} · ${plural(info.pageCount, 'страница', 'страницы', 'страниц')}, ${formatPdfBytes(file.size, false)}.`,
+      `PDF opened: ${file.name} · ${info.pageCount === 1 ? 'page' : 'pages'}, ${formatPdfBytes(file.size, true)}.`,
     ), 'is-success');
     render();
     await buildTiles();
