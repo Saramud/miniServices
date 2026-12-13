@@ -2181,10 +2181,16 @@ body[data-compression-results="false"] .result-panel { display: none; }
   justify-content: space-between;
   gap: 8px 12px;
   padding: 12px 14px;
-  margin: 0 0 16px;
+  margin: clamp(16px, 2.4vw, 24px) 0 16px;
   border: 1px solid var(--accent);
   border-radius: 10px;
   background: var(--accent-pale);
+}
+
+/* The scenario bar is prepended above the hero, which already carries its own
+   top padding. Keep the title close once the bar supplies the page's top gap. */
+.tool-main:has(> .scenario-bar) .tool-hero {
+  padding-top: 18px;
 }
 
 .scenario-bar__meta {
