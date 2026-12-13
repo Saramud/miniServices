@@ -866,6 +866,15 @@ body:not([data-has-file="true"]) .media-details {
   margin-top: 10px;
 }
 
+/* <input capture> opens the camera only on touch devices. On a desktop the
+   browser ignores it and the label repeats the file picker, so show it only
+   where a coarse pointer makes the camera meaningful. */
+@media (hover: hover) and (pointer: fine) {
+  label[for="cameraInput"] {
+    display: none;
+  }
+}
+
 .notice:empty,
 .status:empty,
 .preview-note:empty {
