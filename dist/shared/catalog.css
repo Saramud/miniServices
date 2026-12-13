@@ -143,13 +143,17 @@
 .catalog-page .catalog-card.is-user-hidden {
   border-style: dashed;
   border-color: var(--line-strong);
-  opacity: 0.42;
+}
+
+.catalog-page .catalog-card.is-user-hidden .catalog-card__icon,
+.catalog-page .catalog-card.is-user-hidden .catalog-card__text {
+  opacity: 0.45;
   filter: grayscale(1);
 }
 
-.catalog-page .catalog-card.is-user-hidden:hover,
-.catalog-page .catalog-card.is-user-hidden:focus-visible {
-  opacity: 0.8;
+.catalog-page .catalog-card.is-user-hidden::after {
+  opacity: 0.45;
+  filter: grayscale(1);
 }
 
 .catalog-page .catalog-card.is-user-hidden .catalog-card__label {
@@ -159,24 +163,22 @@
 
 .catalog-page .catalog-card__eye {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  inset: 0;
   z-index: 1;
   display: none;
-  width: 30px;
-  height: 30px;
   place-items: center;
-  border-radius: 999px;
-  color: var(--ink);
-  background: var(--surface);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  border-radius: inherit;
+  color: #fff;
+  background: rgba(16, 27, 51, 0.58);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
   pointer-events: none;
 }
 
 .catalog-page .catalog-card__eye svg {
   display: block;
-  width: 17px;
-  height: 17px;
+  width: 32px;
+  height: 32px;
 }
 
 .catalog-page .catalog-grid[data-editing="true"] .catalog-card:hover .catalog-card__eye,
@@ -185,8 +187,8 @@
 }
 
 .catalog-page .catalog-card.is-user-hidden .catalog-card__eye {
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: #fff;
+  background: rgba(0, 122, 255, 0.72);
 }
 
 .catalog-page .catalog-grid[data-editing="true"] .catalog-card::after {

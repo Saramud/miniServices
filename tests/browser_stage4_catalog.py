@@ -118,6 +118,11 @@ def check_desktop(browser, origin, case):
     eye = target.locator(".catalog-card__eye")
     expect(eye).to_be_visible()
     assert eye.locator("use").get_attribute("href").endswith("#icon-eye")
+    eye_box = eye.bounding_box()
+    card_box = target.bounding_box()
+    assert abs((eye_box["x"] + eye_box["width"] / 2) - (card_box["x"] + card_box["width"] / 2)) < 2
+    assert abs((eye_box["y"] + eye_box["height"] / 2) - (card_box["y"] + card_box["height"] / 2)) < 2
+    assert eye_box["width"] > card_box["width"] - 4
     target.click()
     assert target.get_attribute("aria-pressed") == "false"
     target.hover()
