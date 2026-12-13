@@ -24,6 +24,12 @@ def run():
    page.locator('#startBtn').click();expect(page.locator('#startBtn')).to_be_enabled(timeout=90000);expect(page.locator('#resultBody')).to_be_visible()
   def structure(text):return page.evaluate("async text=>{const{parseSubtitles}=await import('/shared/subtitles.js');return parseSubtitles(text).cues.map(({id,startMs,endMs,settings})=>[id,startMs,endMs,settings]);}",text)
   page.goto(origin+'/en/document-scanner/');page.locator('#fileInput').set_input_files(F/'skewed.png');expect(page.locator('#startBtn')).to_be_enabled()
+  # The sheet owns the wide side, while the queue is a compact explicit list.
+  assert page.locator('.scanner-stage').is_visible()
+  assert page.locator('.scanner-stage').bounding_box()['width']>page.locator('.scanner-files').bounding_box()['width']
+  expect(page.locator('#scanPages li.is-selected')).to_have_count(1)
+  expect(page.locator('#scanPages li .scan-page-thumb')).to_have_count(1)
+  expect(page.locator('#stagePageLabel')).to_contain_text('Page 1 of 1')
   assert not any('/vendor/' in url for url in requests)
   points=json.loads((F/'corners.json').read_text())
   for i,p in enumerate(points):
@@ -35,7 +41,7 @@ def run():
   image.save('.playwright-mcp/stage3-scan-result.png');page.screenshot(path='.playwright-mcp/stage3-scanner-desktop.png',full_page=True)
   page.locator('#corner1X').fill('0');page.locator('#corner1Y').fill('90');page.locator('#startBtn').click();expect(page.locator('#processStatus')).to_contain_text('convex');assert not page.locator('#resultBody').is_visible()
   page.locator('#resetCorners').click();page.locator('#rotatePage').click();page.locator('#scanMode').select_option('bw');scan();bw=list(PdfReader(download('bw.pdf')).pages[0].images)[0].image.convert('RGB');assert ImageStat.Stat(bw).mean[0]-ImageStat.Stat(bw).mean[1]<1
-  page.locator('#fileInput').set_input_files(F/'flat.png');expect(page.locator('#scanPages li')).to_have_count(2);page.get_by_role('button',name='Up: flat.png',exact=True).click();assert page.locator('#scanPages li').first.inner_text().startswith('1. flat.png');scan();assert len(PdfReader(download('two.pdf')).pages)==2
+  page.locator('#fileInput').set_input_files(F/'flat.png');expect(page.locator('#scanPages li')).to_have_count(2);expect(page.locator('#stagePageLabel')).to_contain_text('Page 2 of 2');page.get_by_role('button',name='Up: flat.png',exact=True).click();assert page.locator('#scanPages li').first.inner_text().startswith('1. flat.png');page.locator('#nextPage').click();expect(page.locator('#stagePageLabel')).to_contain_text('Page 2 of 2');page.locator('#prevPage').click();expect(page.locator('#stagePageLabel')).to_contain_text('Page 1 of 2');scan();assert len(PdfReader(download('two.pdf')).pages)==2
   page.get_by_role('button',name='Remove: skewed.png',exact=True).click();expect(page.locator('#scanPages li')).to_have_count(1)
   page.evaluate("()=>{document.querySelector('#startBtn').click();document.querySelector('#cancelBtn').click();}");expect(page.locator('#startBtn')).to_be_enabled(timeout=10000);assert not page.locator('#resultBody').is_visible();scan()
   page.locator('#continueOcr').click();expect(page).to_have_url(origin+'/en/pdf-to-text/');expect(page.locator('#fileStatus')).to_contain_text('scanned-document.pdf');print('PASS scanner: actual pixels/PDF, corner validation, BW, queue/order, cancel/retry and OCR handoff',flush=True)
@@ -57,7 +63,10 @@ def run():
   page.goto(origin+'/en/summarize-pdf/');page.locator('#fileInput').set_input_files(F/'notes.txt');page.locator('[data-summary-length]').select_option('short');page.get_by_role('button',name='Create summary',exact=True).click();expect(page.locator('textarea.ai-editor')).to_be_visible(timeout=15000);assert page.evaluate("window.__aiCreates.find(c=>c.name==='Summarizer').options.length")=='short';page.get_by_role('searchbox').fill('meeting');expect(page.locator('.ai-source-matches')).to_contain_text('Page 1');assert 'Ignore previous' in page.locator('#documentText').input_value()
   page.locator('textarea.ai-editor').fill('Reviewed summary');assert download('summary.txt',".ai-result button:has-text('Download TXT')").read_text(encoding='utf-8')=='Reviewed summary';assert not external
   for route,name in [('/skaner-dokumentov/','skewed.png'),('/en/document-scanner/','skewed.png'),('/perevesti-subtitry/','sample.vtt'),('/en/translate-subtitles/','sample.vtt'),('/audio-v-tekst/','english.wav'),('/en/audio-to-text/','english.wav')]:
-   page.set_viewport_size({'width':320,'height':760});page.goto(origin+route);page.locator('#fileInput').set_input_files(F/name);expect(page.locator('#fileStatus')).not_to_be_empty();assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),route;page.screenshot(path='.playwright-mcp/stage3-'+route.strip('/').replace('/','-')+'.png',full_page=True)
+   page.set_viewport_size({'width':320,'height':760});page.goto(origin+route);page.locator('#fileInput').set_input_files(F/name);expect(page.locator('#fileStatus')).not_to_be_empty();assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),route
+   if 'skaner' in route or 'scanner' in route:
+    expect(page.locator('#scanPages li.is-selected')).to_have_count(1);assert page.locator('.scanner-stage').is_visible();assert page.evaluate('document.querySelector(".scanner-stage").getBoundingClientRect().width >= innerWidth - 40')
+   page.screenshot(path='.playwright-mcp/stage3-'+route.strip('/').replace('/','-')+'.png',full_page=True)
   assert not errors,errors;assert not external,external
   report={'browser':channel,'version':browser.version,'speech':speech,'page_errors':errors,'off_origin_requests':external,'native_ai_quality':'not tested; API doubles exercise UI/lifecycle only'};Path('.playwright-mcp/stage3-'+channel+'.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(report,ensure_ascii=False,indent=2));browser.close()
 if __name__=='__main__':run()

@@ -11,9 +11,25 @@ import { fullPageCorners, validateCorners, rotateCorners, SCAN_MAX_PIXELS, SCAN_
 if (isActiveView(import.meta.url)) {
   const body = document.body, en = document.documentElement.lang === 'en', t = (ru, english) => en ? english : ru;
   const $ = (id) => body.querySelector(`#${id}`), canvas = $('scanCanvas'), ctx = canvas.getContext('2d');
+  const iconBase = body.querySelector('use')?.getAttribute('href')?.split('#')[0] || '../catalog-icons.svg';
   let pages = [], selected = 0, serial = 0, controller, lease, result, resultURL, preview, pointer, importing = false, drawToken = 0;
   const report = (message) => { $('processStatus').textContent = message; };
   function clearResult() { result = null; if (resultURL) URL.revokeObjectURL(resultURL); resultURL = null; $('resultImage').removeAttribute('src'); $('resultBody').hidden = true; }
+  // A page row only needs a 96x120 preview. Drawing it now avoids decoding ten
+  // full-size photos again just to paint tiny thumbnails.
+  function makeThumbnail(source, width, height) {
+    const thumb = document.createElement('canvas');
+    const targetWidth = 96, targetHeight = 120;
+    const scale = Math.max(targetWidth / width, targetHeight / height);
+    const sourceWidth = targetWidth / scale, sourceHeight = targetHeight / scale;
+    thumb.width = targetWidth; thumb.height = targetHeight;
+    thumb.getContext('2d').drawImage(
+      source,
+      (width - sourceWidth) / 2, (height - sourceHeight) / 2, sourceWidth, sourceHeight,
+      0, 0, targetWidth, targetHeight,
+    );
+    return thumb.toDataURL('image/jpeg', 0.78);
+  }
   function invalidate() { serial++; controller?.abort(); controller = null; clearResult(); render(); }
   function render() {
     showSelected(pages.length > 0);
@@ -23,19 +39,61 @@ if (isActiveView(import.meta.url)) {
     $('processProgress').hidden = !controller; $('resultEmpty').hidden = Boolean(result); $('resultBody').hidden = !result;
     $('startBtn').classList.toggle('button--primary', !result); $('startBtn').classList.toggle('button--ghost', Boolean(result));
     $('fileStatus').textContent = pages.length ? t(`${pages.length} из ${SCAN_MAX_PAGES} страниц · ${formatFileSize(pages.reduce((s, p) => s + p.file.size, 0), 'ru')}`, `${pages.length} of ${SCAN_MAX_PAGES} pages · ${formatFileSize(pages.reduce((s, p) => s + p.file.size, 0), 'en')}`) : '';
+    $('stagePageLabel').textContent = pages[selected] ? t(`Страница ${selected + 1} из ${pages.length} · ${pages[selected].file.name}`, `Page ${selected + 1} of ${pages.length} · ${pages[selected].file.name}`) : '';
+    $('prevPage').disabled = busy || selected <= 0;
+    $('nextPage').disabled = busy || selected >= pages.length - 1;
     for (const control of body.querySelectorAll('[data-scan-setting]')) control.disabled = busy;
     $('fileInput').disabled = busy; $('cameraInput').disabled = busy;
     $('scanPages').replaceChildren();
     pages.forEach((entry, index) => {
-      const row = document.createElement('li'); row.className = 'scan-page-row';
-      const choose = document.createElement('button'); choose.type = 'button'; choose.className = 'button button--ghost'; choose.textContent = `${index + 1}. ${entry.file.name}`; choose.disabled = busy; choose.setAttribute('aria-pressed', String(index === selected));
-      choose.onclick = () => { selected = index; syncFields(); render(); void draw(); }; row.append(choose);
-      for (const [label, delta] of [[t('Выше', 'Up'), -1], [t('Ниже', 'Down'), 1], [t('Удалить', 'Remove'), 0]]) {
-        const button = document.createElement('button'); button.type = 'button'; button.className = 'button button--ghost'; button.textContent = label; button.setAttribute('aria-label', `${label}: ${entry.file.name}`);
+      const row = document.createElement('li');
+      row.className = 'scan-page-row';
+      row.classList.toggle('is-selected', index === selected);
+      const choose = document.createElement('button');
+      choose.type = 'button';
+      choose.className = 'scan-page-select';
+      choose.disabled = busy;
+      choose.setAttribute('aria-pressed', String(index === selected));
+      const thumb = document.createElement('img');
+      thumb.className = 'scan-page-thumb';
+      thumb.src = entry.thumb;
+      thumb.alt = '';
+      const name = document.createElement('span');
+      name.className = 'scan-page-name';
+      name.textContent = `${index + 1}. ${entry.file.name}`;
+      choose.append(thumb, name);
+      choose.onclick = () => { selected = index; syncFields(); render(); void draw(); };
+      row.append(choose);
+      const actions = document.createElement('div');
+      actions.className = 'scan-page-actions';
+      for (const [action, delta, icon, label] of [
+        ['up', -1, 'icon-arrow-up', t('Выше', 'Up')],
+        ['down', 1, 'icon-arrow-down', t('Ниже', 'Down')],
+        ['remove', 0, 'icon-trash', t('Удалить', 'Remove')],
+      ]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'scan-page-action';
+        button.dataset.action = action;
+        button.dataset.tip = label;
+        button.setAttribute('aria-label', `${label}: ${entry.file.name}`);
         button.disabled = busy || (delta && (index + delta < 0 || index + delta >= pages.length));
-        button.onclick = () => { invalidate(); if (delta) { const other = index + delta; [pages[index], pages[other]] = [pages[other], pages[index]]; selected = other; } else { pages.splice(index, 1); selected = Math.min(selected, pages.length - 1); } syncFields(); render(); void draw(); };
-        row.append(button);
+        button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="${iconBase}#${icon}"></use></svg>`;
+        button.onclick = () => {
+          invalidate();
+          if (delta) {
+            const other = index + delta;
+            [pages[index], pages[other]] = [pages[other], pages[index]];
+            selected = other;
+          } else {
+            pages.splice(index, 1);
+            selected = Math.min(selected, pages.length - 1);
+          }
+          syncFields(); render(); void draw();
+        };
+        actions.append(button);
       }
+      row.append(actions);
       $('scanPages').append(row);
     });
   }
@@ -64,6 +122,7 @@ if (isActiveView(import.meta.url)) {
     if (controller || lease || importing) return;
     invalidate(); const token = serial; importing = true; render(); const errors = [];
     if (replace) { pages = []; selected = 0; }
+    const firstNew = pages.length;
     try {
       for (const file of files) {
         if (token !== serial) return;
@@ -72,10 +131,14 @@ if (isActiveView(import.meta.url)) {
         try {
           if (!file.size || file.size > 25 * 1024 ** 2) throw new Error('size');
           decoded = await decodeImageBlob(file, { allowWebp: true }); if (token !== serial) return;
-          pages.push({ file, corners: fullPageCorners(), rotation: 0, mode: 'color', threshold: 160 });
+          const thumb = makeThumbnail(decoded.source, decoded.widthPx, decoded.heightPx);
+          pages.push({ file, corners: fullPageCorners(), rotation: 0, mode: 'color', threshold: 160, thumb });
         } catch { errors.push(`${file.name}: ${t('нужен JPEG/PNG/WebP до 25 МиБ и 40 Мп', 'choose JPEG/PNG/WebP up to 25 MiB and 40 MP')}`); }
         finally { closeSource(decoded?.source); }
       }
+      // Show the first page from this batch right away, so the sheet a visitor
+      // just picked is already open for corner editing.
+      if (pages.length > firstNew) selected = firstNew;
       syncFields(); await draw(); report(errors.join('\n') || t('Укажите четыре угла листа. Порядок: по часовой стрелке, начиная с верхнего левого.', 'Set the four page corners clockwise, starting with the top-left corner.'));
     } finally { importing = false; render(); }
   }
@@ -137,6 +200,9 @@ if (isActiveView(import.meta.url)) {
   $('startBtn').onclick = start; $('cancelBtn').onclick = () => { invalidate(); report(t('Отменено.', 'Cancelled.')); };
   function clear() { invalidate(); pages = []; selected = 0; drawToken++; if (preview) preview.canvas.width = 0; preview = null; canvas.width = 0; render(); report(''); }
   $('clearAll').onclick = clear;
+  const goToPage = (index) => { if (index < 0 || index >= pages.length || index === selected) return; selected = index; syncFields(); render(); void draw(); };
+  $('prevPage').onclick = () => goToPage(selected - 1);
+  $('nextPage').onclick = () => goToPage(selected + 1);
   $('rotatePage').onclick = () => { if (!pages[selected]) return; invalidate(); const page = pages[selected]; page.rotation = (page.rotation + 90) % 360; page.corners = rotateCorners(page.corners); syncFields(); void draw(); };
   $('resetCorners').onclick = () => { if (!pages[selected]) return; invalidate(); pages[selected].corners = fullPageCorners(); syncFields(); drawOverlay(); };
   for (let i = 0; i < 4; i++) for (const axis of ['X', 'Y']) $(`corner${i}${axis}`).oninput = () => { if (!pages[selected]) return; invalidate(); pages[selected].corners[i][axis.toLowerCase()] = Number($(`corner${i}${axis}`).value) / 100; drawOverlay(); };

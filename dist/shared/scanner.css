@@ -1,0 +1,426 @@
+/* Document scanner workspace.
+   The page queue and settings stay in a narrow column; the straightening
+   surface gets the rest of the width, because that is where the work happens. */
+
+.scanner-layout {
+  grid-template-columns: minmax(300px, 372px) minmax(0, 1fr);
+  grid-template-areas:
+    "side stage"
+    "side result";
+}
+
+.scanner-side {
+  display: flex;
+  grid-area: side;
+  min-width: 0;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* While the tool is empty the picker is the whole page: keep the drop zone a
+   comfortable reading width instead of stretching it across the workspace. */
+body:not([data-has-file="true"]) .scanner-files {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+body:not([data-has-file="true"]) .tool-main .scanner-layout + .guide {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.scanner-layout > .scanner-stage {
+  grid-area: stage;
+  min-width: 0;
+}
+
+.scanner-layout > .result-panel {
+  grid-area: result;
+  min-width: 0;
+}
+
+/* File row: pages stay readable while the selected one is unmistakable. */
+.scanner-filebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.scanner-filebar #fileStatus {
+  min-width: 0;
+  flex: 1 1 140px;
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scanner-filebar #clearAll {
+  flex: none;
+}
+
+.scanner-layout .help {
+  display: block;
+}
+
+.scanner-pages .section-head {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.scanner-pages .section-head .help {
+  margin: 4px 0 0;
+}
+
+.scanner-camera {
+  width: 100%;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.scanner-pages .scan-pages {
+  gap: 8px;
+}
+
+.scanner-pages .scan-page-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.scanner-pages .scan-page-row.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-pale);
+}
+
+.scan-page-select {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 4px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.scan-page-select:disabled {
+  cursor: default;
+}
+
+.scan-page-select:hover:not(:disabled) .scan-page-name {
+  color: var(--accent);
+}
+
+.scan-page-thumb {
+  width: 44px;
+  height: 56px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--canvas);
+  object-fit: cover;
+  object-position: top center;
+}
+
+.scan-page-row.is-selected .scan-page-thumb {
+  border-color: var(--accent);
+}
+
+.scan-page-name {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.scan-page-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.scan-page-action {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--muted-strong);
+  background: transparent;
+  cursor: pointer;
+}
+
+.scan-page-action svg {
+  width: 18px;
+  height: 18px;
+}
+
+.scan-page-action:hover:not(:disabled),
+.scan-page-action:focus-visible {
+  border-color: var(--line-strong);
+  color: var(--accent);
+  background: var(--surface);
+}
+
+.scan-page-action[data-action="remove"]:hover:not(:disabled),
+.scan-page-action[data-action="remove"]:focus-visible {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.scan-page-action:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Straightening surface. */
+.scanner-stage .panel__head {
+  padding: 12px 16px;
+}
+
+.scanner-stage__title {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.scanner-stage__meta {
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.scanner-stage__nav {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.scanner-stage__nav .icon-button {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+}
+
+.scanner-stage__nav .is-prev svg {
+  transform: rotate(180deg);
+}
+
+.scanner-stage__body {
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px 18px;
+}
+
+.scanner-canvas-wrap {
+  display: flex;
+  min-height: 280px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--canvas);
+}
+
+.scanner-stage #scanCanvas {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(72vh, 780px);
+  margin: auto;
+  border-radius: 4px;
+  background: var(--surface);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.scanner-stage__help {
+  display: block;
+  margin: 0;
+}
+
+.scanner-stage__actions {
+  margin: 0;
+}
+
+.scanner-stage .corner-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.scanner-stage .corner-fields fieldset {
+  border-color: var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.scanner-stage .corner-fields legend {
+  padding: 0 4px;
+  color: var(--muted-strong);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.scanner-stage .corner-fields label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.scanner-stage .corner-fields input {
+  padding: 8px 10px;
+}
+
+/* Page settings and the run controls. */
+.scanner-settings .section-head {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.scanner-settings .section-head h3 {
+  font-size: 15px;
+}
+
+.scanner-settings-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.scanner-settings-grid label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.scanner-run {
+  border-bottom: 0;
+}
+
+.scanner-run .stage3-actions {
+  margin: 0 0 12px;
+}
+
+.scanner-run #processStatus {
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  /* The scanner keeps the wide tool column: the sheet needs room to work on. */
+  .tool-main:has(.scanner-layout) {
+    max-width: 1180px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .scanner-stage .corner-fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 899px) {
+  /* On a phone the page queue, the sheet and its settings follow the order
+     the visitor works in; the side wrapper stops being a column. */
+  body[data-has-file="true"] .tool-layout.scanner-layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .scanner-side {
+    display: contents;
+  }
+
+  .scanner-layout .scanner-files {
+    order: 1;
+  }
+
+  .scanner-layout .scanner-stage {
+    order: 2;
+  }
+
+  .scanner-layout .scanner-settings {
+    order: 3;
+  }
+
+  .scanner-layout .result-panel {
+    order: 4;
+  }
+
+  .scanner-stage__nav .icon-button {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .scan-page-action {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .scanner-canvas-wrap {
+    min-height: 180px;
+  }
+
+  .scanner-stage #scanCanvas {
+    max-height: 60vh;
+  }
+}
+
+@media (max-width: 480px) {
+  .scanner-layout {
+    gap: 16px;
+  }
+
+  .scanner-pages .scan-page-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scan-page-actions {
+    grid-row: 2;
+    justify-content: flex-end;
+  }
+
+  .scan-page-thumb {
+    width: 40px;
+    height: 52px;
+  }
+}
+
+@media (max-width: 380px) {
+  /* A number field needs room for four digits plus a decimal comma; at this
+     width two corner cards per row clip the value. */
+  .scanner-stage .corner-fields {
+    grid-template-columns: 1fr;
+  }
+}
