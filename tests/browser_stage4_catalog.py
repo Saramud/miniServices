@@ -101,6 +101,49 @@ def check_desktop(browser, origin, case):
     page.locator('.catalog-filters [data-category="all"]').click()
     page.wait_for_function("document.querySelectorAll('.catalog-card:not([hidden])').length === 29")
 
+    # Hiding a tool is local, reversible and shared by both languages.
+    edit = page.locator("#catalogEdit")
+    assert edit.get_attribute("aria-pressed") == "false"
+    assert edit.inner_text() == ("Скрыть" if case["lang"] == "ru" else "Hide")
+    edit.click()
+    assert edit.get_attribute("aria-pressed") == "true"
+    expect(page.locator("#catalogEditHint")).to_be_visible()
+    target = page.locator(f'a.catalog-card[href="{case["query_href"]}"]')
+    assert target.get_attribute("role") == "button"
+    target.click()
+    assert target.get_attribute("aria-pressed") == "true"
+    assert "is-user-hidden" in target.get_attribute("class")
+    assert target.is_visible(), "a hidden tool stays visible while editing"
+    target.click()
+    assert target.get_attribute("aria-pressed") == "false"
+    target.click()
+    edit.click()
+    assert edit.get_attribute("aria-pressed") == "false"
+    expect(target).to_be_hidden()
+    assert page.locator(".catalog-card:visible").count() == 28
+    assert edit.inner_text() == ("Скрытые: 1" if case["lang"] == "ru" else "Hidden: 1")
+    stored = page.evaluate("localStorage.getItem('miniServices.hiddenTools.v1')")
+    assert stored == '["merge-pdf"]', stored
+
+    other_route, other_href = (
+        ("/en/", "./merge-pdf/") if case["lang"] == "ru" else ("/", "./obedinit-pdf/")
+    )
+    page.goto(origin + other_route)
+    expect(page.locator(f'a.catalog-card[href="{other_href}"]')).to_be_hidden()
+    page.goto(origin + case["route"])
+
+    # The choice survives a reload and is restored from the same edit mode.
+    page.reload()
+    expect(page.locator(f'a.catalog-card[href="{case["query_href"]}"]')).to_be_hidden()
+    assert page.locator("#catalogEdit").inner_text() == ("Скрытые: 1" if case["lang"] == "ru" else "Hidden: 1")
+    page.locator("#catalogEdit").click()
+    expect(page.locator(f'a.catalog-card[href="{case["query_href"]}"]')).to_be_visible()
+    page.locator(f'a.catalog-card[href="{case["query_href"]}"]').click()
+    page.locator("#catalogEdit").click()
+    expect(page.locator(f'a.catalog-card[href="{case["query_href"]}"]')).to_be_visible()
+    assert page.locator(".catalog-card:visible").count() == 29
+    assert page.locator("#catalogEdit").inner_text() == ("Скрыть" if case["lang"] == "ru" else "Hide")
+
     # Empty results stay local and offer one reset action.
     page.locator("#catalogSearch").fill("нет такого инструмента xyz")
     page.wait_for_function("document.querySelectorAll('.catalog-card:not([hidden])').length === 0")
@@ -132,6 +175,13 @@ def check_mobile(browser, origin, case):
         page.wait_for_function("document.querySelectorAll('.catalog-card:not([hidden])').length === 1")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (case["lang"], width)
         page.locator("#catalogSearchClear").click()
+        edit = page.locator("#catalogEdit")
+        expect(edit).to_be_visible()
+        edit.tap()
+        expect(page.locator("#catalogEditHint")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (case["lang"], width)
+        edit.tap()
+        expect(page.locator("#catalogEditHint")).to_be_hidden()
         page.locator('.catalog-filters [data-category="text"]').tap()
         page.wait_for_function("document.querySelectorAll('.catalog-card:not([hidden])').length === 5")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (case["lang"], width)

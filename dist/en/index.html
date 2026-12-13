@@ -73,7 +73,13 @@
         </div>
 
         <div class="catalog-toolbar">
-          <h2 id="all-tools-title">All tools</h2>
+          <div class="catalog-toolbar__head">
+            <h2 id="all-tools-title">All tools</h2>
+            <button class="catalog-edit" id="catalogEdit" type="button" aria-pressed="false" aria-controls="catalogGrid">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-eye-off"></use></svg>
+              <span id="catalogEditLabel">Hide</span>
+            </button>
+          </div>
           <div class="catalog-filters" role="group" aria-label="Categories">
             <button type="button" data-category="all" aria-pressed="true">All</button>
             <button type="button" data-category="pdf" aria-pressed="false">PDF</button>
@@ -83,7 +89,9 @@
           </div>
         </div>
 
-        <div class="catalog-grid">
+        <p class="catalog-edit-hint" id="catalogEditHint" hidden>Select a tool to hide it; select it again to bring it back.</p>
+
+        <div class="catalog-grid" id="catalogGrid">
           <a class="catalog-card" data-category="pdf" data-tags="сканер scan документ text текст audio аудио notes конспект перевод translate subtitles document-scanner" href="./document-scanner/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#tool-scan"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Document scanner</span><span class="catalog-card__desc">Straighten page photos into a PDF.</span></span>

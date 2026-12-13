@@ -72,7 +72,7 @@ npm exec --yes --package=@lhci/cli@0.16.1 -- lhci assert --config .lighthouserc.
 дополнительные движки Playwright устанавливаются отдельно. Дополнительный
 браузер выбирается `MINISERVICES_BROWSER=msedge|firefox|webkit`.
 
-Текущий локальный результат: **203 Node-теста**. Новый регрессионный сценарий
+Текущий локальный результат: **204 Node-теста**. Новый регрессионный сценарий
 субтитров прошёл Chrome 158 / Firefox 159. Поисковый PDF прошёл Chrome 158 /
 Firefox 159 / Playwright WebKit 27.2 на Windows: извлекается кириллица,
 11 словесных текстовых матриц находятся внутри A4; ToUnicode и FontFile2

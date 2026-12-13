@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 import { normalizeSearch } from '../dist/shared/catalog.js';
+import { parseHiddenToolIds } from '../dist/shared/hidden-tools.js';
 import { withSiteBase } from '../dist/shared/site-path.js';
 import { TOOL_REGISTRY } from '../dist/shared/tool-registry.js';
 
@@ -104,6 +105,16 @@ test('both catalogs contain one card per tool with category and search tags', ()
   }
 });
 
+
+test('hidden tool ids are restored safely from local storage', () => {
+  assert.deepEqual(parseHiddenToolIds(''), []);
+  assert.deepEqual(parseHiddenToolIds('not json'), []);
+  assert.deepEqual(parseHiddenToolIds('{"id":"merge-pdf"}'), []);
+  assert.deepEqual(parseHiddenToolIds('["merge-pdf", 3, "", "merge-pdf", "compress-pdf"]'), [
+    'merge-pdf',
+    'compress-pdf',
+  ]);
+});
 
 test('site routes keep the Pages base path', () => {
   assert.equal(withSiteBase('/en/photos-to-pdf/', '/miniServices/'), '/miniServices/en/photos-to-pdf/');

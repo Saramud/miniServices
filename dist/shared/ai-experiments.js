@@ -1,6 +1,7 @@
 import { TOOL_REGISTRY } from './tool-registry.js';
 import { isActiveView } from './nav-guard.js';
 import { createAIBox, element, renderText, appendTextDownload, safeBase } from './ai-ui.js';
+import { readHiddenToolIds } from './hidden-tools.js';
 
 export function mountImageDescription(container, { en, getImages }) {
   const t = (ru, english) => en ? english : ru;
@@ -52,12 +53,14 @@ if (typeof document !== 'undefined' && isActiveView(import.meta.url) && document
   box.root.addEventListener('ai-refresh', refresh);
   button.addEventListener('click', () => {
     const text = request.value;
-    box.run((runtime) => box.adapter.plan(text, tools.map(({ id, accepts, produces }) => ({ id, accepts, produces })), { ...runtime, sourceLanguage: source.value }), (steps, output) => {
+    const hidden = new Set(readHiddenToolIds());
+    const available = tools.filter((tool) => !hidden.has(tool.id));
+    box.run((runtime) => box.adapter.plan(text, available.map(({ id, accepts, produces }) => ({ id, accepts, produces })), { ...runtime, sourceLanguage: source.value }), (steps, output) => {
       if (!steps.length) { output.append(element('p', t('Для этой задачи подходящих инструментов нет. Попробуйте уточнить запрос.', 'No tools fit this task. Try a more specific request.'))); return; }
       output.append(element('p', t('Предложенный план. Открывайте шаги по очереди; выполнение запускаете вы.', 'Suggested plan. Open steps in order; you start each operation.')));
       const list = element('ol');
       for (const id of steps) {
-        const tool = tools.find((tool) => tool.id === id);
+        const tool = available.find((tool) => tool.id === id);
         const item = element('li'); const link = element('a', tool.title); link.href = tool.href;
         item.append(link); list.append(item);
       }
