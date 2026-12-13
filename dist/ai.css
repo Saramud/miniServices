@@ -12,7 +12,7 @@
 .ai-box .button--primary:hover:not(:disabled) { background: var(--accent-strong); color: var(--on-accent); }
 .ai-box .button--ghost { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
 .ai-box .button--ghost:hover:not(:disabled) { background: var(--surface-secondary); color: var(--ink); }
-body[data-ai-mode] .tool-main .dropzone { background: var(--surface); color: var(--accent-strong); border-color: var(--line-strong); }
+body[data-ai-mode] .tool-main .dropzone { background: var(--accent-pale); color: var(--accent-strong); border-color: var(--line-strong); }
 body[data-ai-mode] .tool-main .dropzone .dropzone__title { color: var(--on-accent); }
 body[data-ai-mode][data-has-file="true"] .tool-main .dropzone .dropzone__title { color: var(--accent-strong); }
 .ai-box progress { display: block; width: 100%; margin-top: 16px; accent-color: var(--accent); }

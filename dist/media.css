@@ -11,7 +11,7 @@
 .media-result p { line-height: 1.6; color: var(--muted); }
 .media-result strong { display: block; }
 body[data-media-mode] .process-progress { width: 100%; margin-top: 14px; }
-body[data-media-mode] .tool-main .dropzone { background: var(--surface); color: var(--accent-strong); }
+body[data-media-mode] .tool-main .dropzone { background: var(--accent-pale); color: var(--accent-strong); }
 body[data-media-mode] .tool-main .dropzone__title { color: var(--on-accent); }
 body[data-media-mode][data-has-file="true"] .tool-main .dropzone__title { color: var(--accent-strong); }
 @media (max-width: 480px) { .media-actions button, .media-actions a { width: 100%; } .media-result { padding: 16px; } }
