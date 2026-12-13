@@ -55,7 +55,9 @@ body.simple-tool .dropzone__title {
   background: var(--accent);
 }
 
-body.simple-tool .dropzone:hover .dropzone__title {
+/* Only the empty CTA fills on hover. After a file the title is a blue
+   link-like chip; repainting its background blue made the text invisible. */
+body.simple-tool:not([data-has-file="true"]) .dropzone:hover .dropzone__title {
   background: var(--accent-strong);
 }
 

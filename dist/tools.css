@@ -289,8 +289,18 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+/* Four across needs ~470px: at 428-466px (the result panel of the two-column
+   layout) the "Длительность" label is wider than its column and crossed the
+   divider. Two across matches the video-to-SRT panel; the single-column
+   layout from 561px is wide enough for four. */
 .stats--four {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 561px) and (max-width: 899px) {
+  .stats--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .result-toolbar {
