@@ -159,6 +159,89 @@ export function absoluteUrl(origin, route) {
   return `${origin}${route.startsWith('/') ? route : `/${route}`}`;
 }
 
+export function plainText(html) {
+  return String(html || '')
+    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0*39;|&apos;/gi, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Reads visible FAQ entries from a `<section class="seo-faq">` block. The
+ * same markup is rendered for people and converted to FAQPage JSON-LD at
+ * release time, so the structured data can never describe hidden content.
+ */
+export function extractFaq(html) {
+  const section = String(html).match(
+    /<section\b[^>]*\bclass=(["'])[^"']*\bseo-faq\b[^"']*\1[^>]*>([\s\S]*?)<\/section>/i,
+  );
+  if (!section) return [];
+  const entries = [];
+  for (const match of section[2].matchAll(
+    /<details\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/gi,
+  )) {
+    const question = plainText(match[1]);
+    const answer = plainText(match[2]);
+    if (question && answer) entries.push({ question, answer });
+  }
+  return entries;
+}
+
+function catalogRoute(lang) {
+  return ROUTE_PAIRS.find((pair) => pair.name === 'catalog')[lang];
+}
+
+export function breadcrumbSchema(html, origin, item) {
+  if (item.pair.name === 'catalog') return null;
+  const items = [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      name: item.lang === 'en' ? 'All tools' : 'Все инструменты',
+      item: absoluteUrl(origin, catalogRoute(item.lang)),
+    },
+  ];
+  const name = plainText(
+    html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ||
+      html.match(/<title>([^<]+)<\/title>/i)?.[1],
+  );
+  if (name) {
+    items.push({
+      '@type': 'ListItem',
+      position: 2,
+      name,
+      item: absoluteUrl(origin, item.route),
+    });
+  }
+  return { '@type': 'BreadcrumbList', itemListElement: items };
+}
+
+export function faqSchema(html, origin, item) {
+  const entries = extractFaq(html);
+  if (!entries.length) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    url: absoluteUrl(origin, item.route),
+    inLanguage: item.lang,
+    mainEntity: entries.map(({ question, answer }) => ({
+      '@type': 'Question',
+      name: question,
+      acceptedAnswer: { '@type': 'Answer', text: answer },
+    })),
+  };
+}
+
 export function seoTags(origin, item) {
   const pair = item.pair;
   const ruUrl = absoluteUrl(origin, pair.ru);
@@ -179,8 +262,15 @@ export function injectSeo(html, origin, item) {
   }
 
   const cleaned = html
-    .replace(/[ \t]*<script id="site-schema" type="application\/ld\+json">[^<]*<\/script>\s*/g, '')
+    .replace(/[ \t]*<script id="(?:site-schema|faq-schema)" type="application\/ld\+json">[^<]*<\/script>\s*/g, '')
     .replace(/[ \t]*<link\b[^>]*\brel=(["'])(?:canonical|alternate)\1[^>]*>\s*\n?/gi, '');
+
+  const descriptionTag = html.match(
+    /<meta\b[^>]*\bname=(["'])description\1[^>]*>/i,
+  )?.[0];
+  const description = descriptionTag?.match(
+    /\bcontent=(["'])([\s\S]*?)\1/i,
+  )?.[2];
 
   const schema = {
     '@context': 'https://schema.org',
@@ -196,10 +286,18 @@ export function injectSeo(html, origin, item) {
       inLanguage: ['ru', 'en'],
     },
   };
+  if (description) schema.description = plainText(description);
+  const breadcrumb = breadcrumbSchema(html, origin, item);
+  if (breadcrumb) schema.breadcrumb = breadcrumb;
+
   const json = JSON.stringify(schema).replace(/</g, '\\u003c');
+  const faq = faqSchema(html, origin, item);
+  const faqBlock = faq
+    ? `\n    <script id="faq-schema" type="application/ld+json">${JSON.stringify(faq).replace(/</g, '\\u003c')}</script>`
+    : '';
   return cleaned.replace(
     /\n?[ \t]*<\/head>/,
-    () => `\n${seoTags(origin, item)}\n    <script id="site-schema" type="application/ld+json">${json}</script>\n  </head>`,
+    () => `\n${seoTags(origin, item)}\n    <script id="site-schema" type="application/ld+json">${json}</script>${faqBlock}\n  </head>`,
   );
 }
 
@@ -225,6 +323,50 @@ export function buildRobots(origin) {
     'Allow: /\n\n' +
     `Sitemap: ${origin}/sitemap.xml\n`
   );
+}
+
+export function build404(origin) {
+  const ru = absoluteUrl(origin, '/');
+  const en = absoluteUrl(origin, '/en/');
+  const links = [
+    [ru, 'Каталог инструментов'],
+    [absoluteUrl(origin, '/szhat-foto/'), 'Сжать фото'],
+    [absoluteUrl(origin, '/foto-v-pdf/'), 'Фото в PDF'],
+    [absoluteUrl(origin, '/pechat-na-a4/'), 'Постер на A4'],
+    [absoluteUrl(origin, '/obedinit-pdf/'), 'Объединить PDF'],
+    [en, 'All tools in English'],
+  ]
+    .map(([href, label]) => `      <li><a href="${href}">${label}</a></li>`)
+    .join('\n');
+
+  return `<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Страница не найдена — miniServices</title>
+    <style>
+      body { margin: 0; padding: 40px 20px; color: #101b33; background: #f5f7fb; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+      main { max-width: 620px; margin: 0 auto; padding: 30px; border: 1px solid #dbe1ec; border-radius: 14px; background: #fff; }
+      h1 { margin: 0 0 12px; font-size: 28px; letter-spacing: -0.02em; }
+      p { margin: 0 0 14px; color: #4b566b; }
+      ul { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+      a { color: #2451cc; font-weight: 650; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Страница не найдена</h1>
+      <p>Возможно, адрес изменился или в ссылке опечатка. Вернитесь в каталог и выберите инструмент под свою задачу.</p>
+      <p lang="en">Page not found. The address may have changed or the link may contain a typo. Use the catalogue to pick a tool.</p>
+      <ul>
+${links}
+      </ul>
+    </main>
+  </body>
+</html>
+`;
 }
 
 function normalizedForComparison(target) {
@@ -349,6 +491,11 @@ export function stageRelease({
     buildRobots(siteUrl),
     'utf8',
   );
+  fs.writeFileSync(
+    path.join(destination, '404.html'),
+    build404(siteUrl),
+    'utf8',
+  );
 
   return {
     origin,
@@ -356,6 +503,7 @@ export function stageRelease({
     routes: allRoutes().map((item) => absoluteUrl(siteUrl, item.route)),
     sitemap: path.join(destination, 'sitemap.xml'),
     robots: path.join(destination, 'robots.txt'),
+    notFound: path.join(destination, '404.html'),
   };
 }
 
@@ -393,6 +541,7 @@ function main() {
     console.log(`Страниц с canonical и hreflang: ${result.routes.length}`);
     console.log(`Sitemap: ${result.sitemap}`);
     console.log(`Robots: ${result.robots}`);
+    console.log(`404: ${result.notFound}`);
     console.log('dist не изменён. Публикация не выполнялась.');
   } catch (error) {
     console.error(`Ошибка: ${error.message}`);

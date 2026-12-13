@@ -60,6 +60,7 @@
 
     <main class="container tool-main" id="main" tabindex="-1">
       <section class="tool-hero"><h1 id="tool-title">Конспект PDF или текста</h1><p>Создайте краткий конспект PDF или вставленного текста с помощью локальных моделей браузера.</p></section>
+      <noscript><p class="error-text">Чтобы обработать файлы в браузере, включите JavaScript и обновите страницу. Файлы останутся на вашем устройстве.</p></noscript>
       <div class="tool-layout">
         <section class="panel controls" aria-labelledby="input-title">
           <div class="panel__head"><h2 id="input-title">Документ</h2></div>
@@ -80,6 +81,7 @@
         <section data-file-ready class="panel result-panel" aria-labelledby="result-title"><div class="panel__head"><h2 id="result-title" tabindex="-1">Результат</h2></div><div id="aiResult"></div></section>
       </div>
       <details class="guide" id="guide"><summary>Помощь: локальная обработка документов</summary><div class="guide__body"><p>До 25 МиБ, 200 страниц и 120 000 символов. PDF с текстовым слоем и TXT в UTF-8. Для сканов сначала нужен OCR.</p><p>Выберите язык документа и результата, затем запустите обработку. При первом запуске браузер может скачать модели. Проверяйте ответы ИИ: в переводе и конспекте возможны ошибки. Конспект русского текста создаётся через английский. PDF сохраняет порядок страниц и размещает перевод на новых страницах как изображения, без исходной вёрстки, ссылок и выделяемого текста.</p></div></details>
+      <p class="related-tools">Если текст в скане не выделяется, <a href="../pdf-v-tekst/">распознайте страницы PDF</a> и сохраните TXT. Для работы с документом на другом языке <a href="../perevesti-pdf/">переведите текст</a>.</p>
     </main>
 
     <footer class="site-footer">

@@ -24,7 +24,8 @@ body:not([data-has-file="true"]) .scanner-files {
   margin-inline: auto;
 }
 
-body:not([data-has-file="true"]) .tool-main .scanner-layout + .guide {
+body:not([data-has-file="true"]) .tool-main .scanner-layout + .guide,
+body:not([data-has-file="true"]) .scanner-layout ~ .related-tools {
   max-width: 760px;
   margin-inline: auto;
 }

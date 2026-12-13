@@ -6,9 +6,11 @@ import path from 'node:path';
 
 import {
   allRoutes,
+  build404,
   buildRobots,
   buildSitemap,
   cleanRouteToHtml,
+  extractFaq,
   injectSeo,
   normalizeOrigin,
   ROUTE_PAIRS,
@@ -103,6 +105,84 @@ test('injectSeo adds self canonical and both language alternates', () => {
   assert.equal((html.match(/rel="canonical"/g) || []).length, 1);
 });
 
+const FAQ_HTML = `
+<section class="seo-faq" aria-labelledby="faq-title">
+  <h2 id="faq-title">Частые вопросы</h2>
+  <details>
+    <summary>Как сжать фото до 200 КБ?</summary>
+    <p>Выберите «Другой…» и укажите 0,2 МБ.</p>
+  </details>
+  <details>
+    <summary>Фото отправляются на сервер?</summary>
+    <p>Нет. <a href="../foto-v-pdf/">Соберите фото в PDF</a>.</p>
+  </details>
+</section>`;
+
+test('visible FAQ becomes FAQPage data in the released page', () => {
+  const item = allRoutes().find((entry) => entry.route === '/szhat-foto/');
+  const source = `<!doctype html><html><head><title>Сжать фото</title><meta name="description" content="Описание инструмента"></head><body><h1>Сжать фотографии</h1>${FAQ_HTML}</body></html>`;
+  assert.equal(extractFaq(source).length, 2);
+
+  const html = injectSeo(source, ORIGIN, item);
+  const faq = JSON.parse(
+    html.match(/id="faq-schema" type="application\/ld\+json">([^<]+)<\/script>/)[1],
+  );
+  assert.equal(faq['@type'], 'FAQPage');
+  assert.equal(faq.inLanguage, 'ru');
+  assert.equal(faq.mainEntity.length, 2);
+  assert.equal(faq.mainEntity[0].name, 'Как сжать фото до 200 КБ?');
+  assert.match(faq.mainEntity[1].acceptedAnswer.text, /Соберите фото в PDF/);
+
+  const page = JSON.parse(
+    html.match(/id="site-schema" type="application\/ld\+json">([^<]+)<\/script>/)[1],
+  );
+  assert.equal(page.description, 'Описание инструмента');
+  assert.equal(page.breadcrumb.itemListElement[0].name, 'Все инструменты');
+  assert.equal(page.breadcrumb.itemListElement[1].name, 'Сжать фотографии');
+});
+
+test('released FAQs match the visible questions and answers on each real page', () => {
+  const questions = new Set();
+  for (const item of allRoutes()) {
+    const source = fs.readFileSync(path.join('dist', cleanRouteToHtml(item.route)), 'utf8');
+    const html = injectSeo(source, ORIGIN, item);
+    const blocks = [...html.matchAll(/id="faq-schema" type="application\/ld\+json">([^<]+)<\/script>/g)];
+    if (!source.includes('class="seo-faq"')) {
+      assert.equal(blocks.length, 0, item.route);
+      continue;
+    }
+    const entries = extractFaq(source);
+    assert.ok(entries.length >= 2 && entries.length <= 3, item.route);
+    assert.equal(blocks.length, 1, item.route);
+    const faq = JSON.parse(blocks[0][1]);
+    assert.equal(faq['@type'], 'FAQPage');
+    assert.equal(faq.inLanguage, item.lang);
+    assert.deepEqual(faq.mainEntity.map(q => ({
+      question: q.name, answer: q.acceptedAnswer.text,
+    })), entries, item.route);
+    for (const { question } of entries) {
+      assert.ok(!questions.has(question), `${item.route} repeats "${question}"`);
+      questions.add(question);
+    }
+  }
+});
+
+test('pages without a visible FAQ do not get FAQPage data', () => {
+  const item = allRoutes().find((entry) => entry.route === '/en/merge-pdf/');
+  const html = injectSeo(PAGE_HTML, ORIGIN, item);
+  assert.equal(html.includes('faq-schema'), false);
+});
+
+test('injecting SEO twice keeps one canonical and one FAQ block', () => {
+  const item = allRoutes().find((entry) => entry.route === '/en/photos-to-pdf/');
+  const source = `<!doctype html><html><head><title>Photos to PDF</title></head><body>${FAQ_HTML}</body></html>`;
+  const once = injectSeo(source, ORIGIN, item);
+  const twice = injectSeo(once, ORIGIN, item);
+  assert.equal((twice.match(/rel="canonical"/g) || []).length, 1);
+  assert.equal((twice.match(/id="faq-schema"/g) || []).length, 1);
+  assert.equal((twice.match(/rel="alternate"/g) || []).length, 3);
+});
+
 test('sitemap and robots use the real origin and all clean URLs', () => {
   const sitemap = buildSitemap(ORIGIN);
   const robots = buildRobots(ORIGIN);
@@ -125,6 +205,15 @@ test('sitemap and robots use the real origin and all clean URLs', () => {
     robots,
     'User-agent: *\nAllow: /\n\nSitemap: https://example.test/sitemap.xml\n',
   );
+});
+
+test('the generated 404 page is noindex and links both catalogues', () => {
+  const html = build404(ORIGIN + '/miniServices');
+  assert.match(html, /<meta name="robots" content="noindex">/);
+  assert.match(html, /href="https:\/\/example\.test\/miniServices\/"/);
+  assert.match(html, /href="https:\/\/example\.test\/miniServices\/en\/"/);
+  assert.match(html, /href="https:\/\/example\.test\/miniServices\/szhat-foto\/"/);
+  assert.equal(html.includes('href="/szhat-foto/"'), false);
 });
 
 test('stageRelease keeps an existing non-empty output intact', (t) => {
@@ -194,4 +283,9 @@ test('stageRelease accepts a new or verified empty output directory', (t) => {
   const sitemap = fs.readFileSync(path.join(outDir, 'sitemap.xml'), 'utf8');
   assert.doesNotMatch(sitemap, /<lastmod>/);
   assert.equal(fs.existsSync(path.join(outDir, 'robots.txt')), true);
+  assert.ok(fs.existsSync(path.join(outDir, '404.html')));
+  assert.match(
+    fs.readFileSync(path.join(outDir, '404.html'), 'utf8'),
+    /<meta name="robots" content="noindex">/,
+  );
 });

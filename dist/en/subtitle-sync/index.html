@@ -70,6 +70,7 @@
           <p class="tool-hero__lead">Make your subtitles appear at the right time.</p>
         </div>
       </section>
+      <noscript><p class="error-text">Enable JavaScript and reload this page to process files in your browser. Your files stay on your device.</p></noscript>
 
       <div
         class="lang-suggestion"
@@ -356,6 +357,22 @@
         </div>
         </div>
       </details>
+      <p class="related-tools">If you don’t have captions yet, <a href="../video-to-srt/">generate subtitles from video</a>. Once the timing is right, <a href="../translate-subtitles/">translate the SRT or VTT file</a>.</p>
+      <section class="seo-faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Frequently asked questions</h2>
+        <details>
+          <summary>How do I fix out-of-sync subtitles?</summary>
+          <p>If every cue is late by the same amount, apply a shift in seconds. If the delay grows towards the end of the video, use two points and enter the correct start time for an early and a late cue. If you do not have subtitles yet, <a href="../video-to-srt/">transcribe speech from the video</a>.</p>
+        </details>
+        <details>
+          <summary>Which subtitle formats are supported?</summary>
+          <p>SRT and VTT in UTF-8, UTF-16 with a BOM, or Windows-1251, with LF or CRLF line endings. Export is available in SRT and VTT.</p>
+        </details>
+        <details>
+          <summary>What happens to cues that move before zero?</summary>
+          <p>They are excluded after the shift, and their count is shown separately. The original file on your disk is not changed.</p>
+        </details>
+      </section>
     </main>
 
     <footer class="site-footer">

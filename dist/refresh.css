@@ -1532,6 +1532,63 @@ body[data-compression-results="false"] .result-panel { display: none; }
   font-size: 13px;
 }
 
+/* ------------------------------------------------------------- seo faq */
+.related-tools {
+  max-width: 76ch;
+  margin: 16px 0 0;
+  color: var(--muted-strong);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.related-tools a {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.seo-faq {
+  margin-top: 20px;
+  padding: 4px 18px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.seo-faq h2 {
+  margin: 14px 0 4px;
+  font-size: clamp(19px, 2.2vw, 24px);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.seo-faq details {
+  border-top: 1px solid var(--line);
+}
+
+.seo-faq details:first-of-type {
+  border-top: 0;
+}
+
+.seo-faq summary {
+  padding: 13px 0;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.seo-faq details p {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.seo-faq a {
+  color: var(--accent-strong);
+}
+
 /* ------------------------------------------------------------- catalog */
 .catalog {
   padding-block: clamp(26px, 4.5vw, 52px);

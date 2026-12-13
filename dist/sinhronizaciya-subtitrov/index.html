@@ -70,6 +70,7 @@
           <p class="tool-hero__lead">Сделайте так, чтобы субтитры появлялись вовремя.</p>
         </div>
       </section>
+      <noscript><p class="error-text">Чтобы обработать файлы в браузере, включите JavaScript и обновите страницу. Файлы останутся на вашем устройстве.</p></noscript>
 
       <div
         class="lang-suggestion"
@@ -356,6 +357,22 @@
         </div>
         </div>
       </details>
+      <p class="related-tools">Если файла с репликами ещё нет, <a href="../video-v-srt/">создайте субтитры из видео</a>. После синхронизации можно <a href="../perevesti-subtitry/">перевести готовый SRT или VTT</a>.</p>
+      <section class="seo-faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Частые вопросы</h2>
+        <details>
+          <summary>Как исправить рассинхрон субтитров?</summary>
+          <p>Если все реплики опаздывают одинаково, задайте сдвиг в секундах. Если отставание растёт к концу фильма, выберите две точки и укажите правильное время для ранней и поздней реплики. Если субтитров ещё нет, <a href="../video-v-srt/">распознайте речь из видео</a>.</p>
+        </details>
+        <details>
+          <summary>Какие форматы субтитров поддерживаются?</summary>
+          <p>SRT и VTT в UTF-8, UTF-16 с BOM или Windows-1251, с переводами строк LF и CRLF. Экспорт доступен в SRT и VTT.</p>
+        </details>
+        <details>
+          <summary>Что будет с репликами, которые уйдут раньше нуля?</summary>
+          <p>После сдвига они исключаются, а их количество показывается отдельно. Исходный файл на диске не изменяется.</p>
+        </details>
+      </section>
     </main>
 
     <footer class="site-footer">

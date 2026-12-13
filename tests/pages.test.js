@@ -143,6 +143,53 @@ test('every page has a unique title and description and one H1', () => {
   }
 });
 
+test('related links connect every tool to at least two others in each language', () => {
+  for (const lang of ['ru', 'en']) {
+    const sources = new Map(TOOL_PAIRS.map(pair => [pair[lang], new Set()]));
+    for (const route of sources.keys()) {
+      const main = readPage(route).match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1];
+      const paragraph = main?.match(/<p class="related-tools">([\s\S]*?)<\/p>/)?.[1];
+      assert.ok(paragraph, `${route} has no related tools`);
+      const targets = new Set();
+      for (const [, href] of paragraph.matchAll(/<a href="([^"]+)">[^<]+<\/a>/g)) {
+        assert.match(href, /^\.\.\/[a-z0-9-]+\/$/, route);
+        const target = new URL(href, 'https://example.test' + route).pathname;
+        assert.notEqual(target, route);
+        assert.ok(sources.has(target), `${route} -> ${href}`);
+        targets.add(target);
+        sources.get(target).add(route);
+      }
+      assert.ok(targets.size >= 2 && targets.size <= 3, route);
+    }
+    for (const [route, incoming] of sources) {
+      assert.ok(incoming.size >= 2, `${route} has only ${incoming.size} sources`);
+    }
+  }
+});
+
+test('priority tools expose visible FAQ content in both languages', () => {
+  const routes = [
+    '/szhat-foto/', '/en/batch-image-compressor/',
+    '/foto-v-pdf/', '/en/photos-to-pdf/',
+    '/pechat-na-a4/', '/en/print-image-on-multiple-pages/',
+    '/sinhronizaciya-subtitrov/', '/en/subtitle-sync/',
+    '/raspoznat-tekst-s-foto/', '/en/image-to-text/',
+    '/obedinit-pdf/', '/en/merge-pdf/',
+    '/szhat-pdf/', '/en/compress-pdf/',
+    '/pdf-v-jpg/', '/en/pdf-to-jpg/',
+    '/podpisat-pdf/', '/en/sign-pdf/',
+    '/konverter-izobrazheniy/', '/en/image-converter/',
+  ];
+  for (const route of routes) {
+    const page = readPage(route);
+    const section = page.match(/<section class="seo-faq"[\s\S]*?<\/section>/)?.[0] || '';
+    assert.ok(section, `${route} has no visible FAQ`);
+    assert.equal((section.match(/<details>/g) || []).length, 3, route);
+    assert.equal((section.match(/<summary>/g) || []).length, 3, route);
+    assert.equal((page.match(/id="faq-title"/g) || []).length, 1, route);
+  }
+});
+
 test('every page loads the client-side navigation module once', () => {
   for (const pair of ROUTE_PAIRS) {
     for (const route of [pair.ru, pair.en]) {

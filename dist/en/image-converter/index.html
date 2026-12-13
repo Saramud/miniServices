@@ -4,15 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>JPG, PNG and WebP image converter — miniServices</title>
-    <meta name="description" content="Convert up to 50 photos to JPG, PNG, WebP or HEIC/HEIF on your device. Transparency, quality and a batch ZIP. No registration or upload.">
+    <meta name="description" content="Convert up to 50 photos, including up to 20 HEIC or HEIF files, to JPG, PNG or WebP on your device. Download a ZIP without uploading photos.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="miniServices">
     <meta property="og:locale" content="en_US">
     <meta property="og:title" content="JPG, PNG and WebP image converter — miniServices">
-    <meta property="og:description" content="Convert up to 50 photos to JPG, PNG, WebP or HEIC/HEIF on your device. Transparency, quality and a batch ZIP. No registration or upload.">
+    <meta property="og:description" content="Convert up to 50 photos, including up to 20 HEIC or HEIF files, to JPG, PNG or WebP on your device. Download a ZIP without uploading photos.">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="JPG, PNG and WebP image converter — miniServices">
-    <meta name="twitter:description" content="Convert up to 50 photos to JPG, PNG, WebP or HEIC/HEIF on your device. Transparency, quality and a batch ZIP. No registration or upload.">
+    <meta name="twitter:description" content="Convert up to 50 photos, including up to 20 HEIC or HEIF files, to JPG, PNG or WebP on your device. Download a ZIP without uploading photos.">
     <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../../pechat-na-a4/style.css">
@@ -57,6 +57,7 @@
           <p class="tool-hero__lead">Convert JPG, PNG, WebP or HEIC/HEIF to the format you need. When the format already matches, the original is kept without re-encoding.</p>
         </div>
       </section>
+      <noscript><p class="error-text">Enable JavaScript and reload this page to process files in your browser. Your files stay on your device.</p></noscript>
 
       <div class="tool-layout">
         <section class="panel controls" id="controls" aria-labelledby="controls-title">
@@ -173,12 +174,28 @@
             <p><strong>Important:</strong> conversion does not deliberately strip metadata and does not replace compression. For an exact size limit use Compress photos.</p>
           </div>
           <div class="guide__grid">
-            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">01</span><h3>Add photos</h3><p>Up to 50 JPG, PNG, WebP or HEIC/HEIF files, each up to 25 MiB and 40 MP. Every file is checked by signature and decoded; a broken file is not skipped silently.</p></article>
+            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">01</span><h3>Add photos</h3><p>Add up to 50 JPG, PNG, WebP or HEIC/HEIF files, including up to 20 HEIC/HEIF images. Each file can be up to 25 MiB and 40 MP. Damaged files are flagged.</p></article>
             <article class="guide-card"><span class="guide-card__num" aria-hidden="true">02</span><h3>Choose a format</h3><p>JPG has no transparency, so it becomes white. PNG and WebP keep it. Animated files keep only the first frame when re-encoded, and that needs confirmation.</p></article>
             <article class="guide-card"><span class="guide-card__num" aria-hidden="true">03</span><h3>Download</h3><p>One result downloads alone; several are packed into a ZIP. If the format already matches, the file is copied byte for byte.</p></article>
           </div>
         </div>
       </details>
+      <p class="related-tools">For a batch of phone photos, <a href="../heic-to-jpg/">convert HEIC to JPG or PNG</a>. To give a photo a transparent backdrop, <a href="../remove-background/">remove the background</a> before conversion.</p>
+      <section class="seo-faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Frequently asked questions</h2>
+        <details>
+          <summary>Why did the transparent background turn white?</summary>
+          <p>JPG cannot store transparency. Start from the original transparent image and choose PNG or WebP. Converting the white-background JPG again cannot recover the missing transparency.</p>
+        </details>
+        <details>
+          <summary>Will an animated WebP keep playing if I convert it to JPG?</summary>
+          <p>The JPG contains only the first frame. You’ll be asked to confirm before conversion. Remove that file from the batch if you need to keep the animation.</p>
+        </details>
+        <details>
+          <summary>Why is the file size unchanged when I choose the same format?</summary>
+          <p>When the formats match, the converter copies the original bytes. Image quality stays the same and any existing metadata stays in the file.</p>
+        </details>
+      </section>
     </main>
 
     <footer class="site-footer">

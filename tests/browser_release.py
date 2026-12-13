@@ -35,13 +35,28 @@ def check_release(root):
         assert sitemap.ok
         robots = page.request.get(origin + "/miniServices/robots.txt")
         assert robots.ok and "https://example.test/miniServices/sitemap.xml" in robots.text()
+        no_js = browser.new_page(java_script_enabled=False, viewport={"width": 320, "height": 760})
         for loc in ElementTree.fromstring(sitemap.body()).findall(".//{*}loc"):
-            assert page.goto(origin + urlsplit(loc.text).path).ok
+            url = origin + urlsplit(loc.text).path
+            assert page.goto(url).ok
             assert page.locator('link[rel="canonical"]').get_attribute("href") == loc.text
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), loc.text
+            assert no_js.goto(url).ok
+            assert no_js.locator("main h1").is_visible(), url
             if page.locator("#fileInput").count():
+                for summary in no_js.locator("details:not([open]):has(#fileHelp) > summary").all():
+                    summary.click()
+                for selector in [".tool-hero p", "noscript p", "#fileHelp", ".related-tools"]:
+                    assert no_js.locator(selector).first.is_visible(), (url, selector)
+                assert "JavaScript" in no_js.locator("noscript p").inner_text(), url
+                assert no_js.locator(".related-tools a:visible").count() >= 2, url
+                for summary in no_js.locator(".seo-faq summary").all():
+                    summary.click()
+                    assert summary.locator("+ p").is_visible(), url
                 page.locator(".device-size summary").tap()
                 assert page.locator(".device-size p").is_visible()
+            assert no_js.evaluate("document.documentElement.scrollWidth <= innerWidth"), url
+        no_js.close()
 
         page.goto(origin + "/miniServices/")
         page.keyboard.press("Tab")

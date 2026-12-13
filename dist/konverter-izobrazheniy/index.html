@@ -57,6 +57,7 @@
           <p class="tool-hero__lead">Переведите JPG, PNG или WebP в нужный формат. Если формат не меняется, исходник сохраняется без перекодирования.</p>
         </div>
       </section>
+      <noscript><p class="error-text">Чтобы обработать файлы в браузере, включите JavaScript и обновите страницу. Файлы останутся на вашем устройстве.</p></noscript>
 
       <div class="tool-layout">
         <section class="panel controls" id="controls" aria-labelledby="controls-title">
@@ -173,12 +174,28 @@
             <p><strong>Важно:</strong> конвертация не удаляет метаданные намеренно и не заменяет инструмент сжатия. Для точного веса используйте «Сжать фотографии».</p>
           </div>
           <div class="guide__grid">
-            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">01</span><h3>Добавьте фото</h3><p>До 50 JPG, PNG или WebP, каждое до 25 МиБ и 40 Мп. Файл проверяется по сигнатуре и декодируется; повреждённый не пропускается молча.</p></article>
+            <article class="guide-card"><span class="guide-card__num" aria-hidden="true">01</span><h3>Добавьте фото</h3><p>До 50 файлов JPG, PNG, WebP или HEIC/HEIF, из них до 20 HEIC/HEIF. Лимит на файл — 25 МиБ и 40 Мп. Если фото повреждено, вы увидите сообщение об ошибке.</p></article>
             <article class="guide-card"><span class="guide-card__num" aria-hidden="true">02</span><h3>Выберите формат</h3><p>JPG не поддерживает прозрачность: она станет белым фоном. PNG и WebP сохраняют прозрачность. Анимированные файлы при перекодировании оставят только первый кадр — это нужно подтвердить.</p></article>
             <article class="guide-card"><span class="guide-card__num" aria-hidden="true">03</span><h3>Скачайте</h3><p>Один результат скачивается отдельно, несколько — одним ZIP. Если формат не меняется, файл копируется побайтно.</p></article>
           </div>
         </div>
       </details>
+      <p class="related-tools">Для серии снимков с телефона <a href="../heic-v-jpg/">преобразуйте HEIC в JPG или PNG</a>. Чтобы получить прозрачный фон на обычной фотографии, <a href="../udalit-fon/">удалите фон</a> перед конвертацией.</p>
+      <section class="seo-faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Частые вопросы</h2>
+        <details>
+          <summary>Почему прозрачный фон стал белым?</summary>
+          <p>JPG не поддерживает прозрачность. Откройте исходник с прозрачным фоном и выберите PNG или WebP. Повторная конвертация готового JPG не восстановит прозрачные участки.</p>
+        </details>
+        <details>
+          <summary>Что произойдёт с анимированным WebP при переводе в JPG?</summary>
+          <p>В JPG попадёт только первый кадр. Перед конвертацией инструмент попросит подтвердить потерю анимации. Если нужно сохранить движение, уберите файл из очереди.</p>
+        </details>
+        <details>
+          <summary>Почему при выборе того же формата размер файла не меняется?</summary>
+          <p>Если форматы совпадают, инструмент копирует исходные байты. Качество остаётся прежним, а вместе с изображением сохраняются и его метаданные.</p>
+        </details>
+      </section>
     </main>
 
     <footer class="site-footer">

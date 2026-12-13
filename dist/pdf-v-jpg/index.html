@@ -37,6 +37,7 @@
 
     <main id="main" tabindex="-1" class="container tool-main">
       <section class="tool-hero" aria-labelledby="tool-title"><div><h1 id="tool-title">PDF в JPG и PNG</h1><p class="tool-hero__lead">Получите выбранные страницы картинками. Это рендер страниц, а не извлечение исходных фотографий из PDF.</p></div></section>
+      <noscript><p class="error-text">Чтобы обработать файлы в браузере, включите JavaScript и обновите страницу. Файлы останутся на вашем устройстве.</p></noscript>
       <div class="tool-layout">
         <section class="panel controls" id="controls" aria-labelledby="controls-title">
           <div class="panel__head"><h2 id="controls-title">PDF и настройки картинок</h2></div>
@@ -130,6 +131,22 @@
           </div>
         </div>
       </details>
+      <p class="related-tools">Чтобы сохранить страницы в исходном формате, <a href="../razdelit-pdf/">выделите их в отдельный PDF</a>. Чтобы скопировать абзац, <a href="../pdf-v-tekst/">извлеките текст из документа</a>.</p>
+      <section class="seo-faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Частые вопросы</h2>
+        <details>
+          <summary>Как сохранить только первую страницу и страницы с 4-й по 6-ю?</summary>
+          <p>Выберите «Диапазоны» и введите 1, 4-6. Нумерация начинается с единицы. Не указывайте одну и ту же страницу дважды, даже в разных диапазонах.</p>
+        </details>
+        <details>
+          <summary>Почему на картинке остались поля и подписи к фото?</summary>
+          <p>Инструмент сохраняет вид всей страницы вместе с текстом и полями. Чтобы получить только фотографию, обрежьте готовую картинку по её краям.</p>
+        </details>
+        <details>
+          <summary>Что выбрать для схемы с мелкими подписями?</summary>
+          <p>Попробуйте PNG, чтобы избежать артефактов JPEG вокруг букв и тонких линий. Одна страница скачивается как картинка, несколько страниц — в ZIP-архиве.</p>
+        </details>
+      </section>
     </main>
 
     <footer class="site-footer"><div class="container site-footer__inner"><div class="footer-info"><span>© 2026 miniServices</span><a href="../about/">О сервисе и конфиденциальности</a></div><nav class="footer-tools" aria-label="Другие инструменты">

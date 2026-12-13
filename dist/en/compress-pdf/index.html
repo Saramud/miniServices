@@ -26,6 +26,7 @@
 
     <main id="main" tabindex="-1" class="container tool-main">
       <section class="tool-hero" aria-labelledby="tool-title"><div><h1 id="tool-title">Compress a PDF</h1><p class="tool-hero__lead">Choose structure preservation or an explicit scan mode. If the target is not reached, you see the real size and options, not a false success.</p></div></section>
+      <noscript><p class="error-text">Enable JavaScript and reload this page to process files in your browser. Your files stay on your device.</p></noscript>
       <div class="tool-layout">
         <section class="panel controls" id="controls" aria-labelledby="controls-title">
           <div class="panel__head"><h2 id="controls-title">PDF and compression</h2></div>
@@ -94,6 +95,22 @@
           </div>
         </div>
       </details>
+      <p class="related-tools">If the file is still too large, <a href="../organize-pdf/">remove unnecessary pages</a> or <a href="../split-pdf/">split the PDF</a> into smaller files to send separately.</p>
+      <section class="seo-faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Frequently asked questions</h2>
+        <details>
+          <summary>Why is my PDF almost the same size?</summary>
+          <p>Structure mode repacks the PDF without recompressing each photo. If compressed images account for most of the file, there may be little room for savings.</p>
+        </details>
+        <details>
+          <summary>Can I keep the text searchable?</summary>
+          <p>Use structure mode to keep the existing text layer. Scan mode converts each page to a JPEG image, so you lose text selection, links and form fields.</p>
+        </details>
+        <details>
+          <summary>What if the PDF is still over 2 MB?</summary>
+          <p>Check the reported file size. In scan mode the tool tries several resolutions and quality levels. If none meets the limit, you can download the smallest version and check that fine print is still legible.</p>
+        </details>
+      </section>
     </main>
 
     <footer class="site-footer"><div class="container site-footer__inner"><div class="footer-info"><span>© 2026 miniServices</span><a href="../about/">About and privacy</a></div><nav class="footer-tools" aria-label="Other tools">

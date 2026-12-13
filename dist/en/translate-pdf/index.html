@@ -60,6 +60,7 @@
 
     <main class="container tool-main" id="main" tabindex="-1">
       <section class="tool-hero"><h1 id="tool-title">Translate PDF or text</h1><p>Translate the text of PDF documents locally in your browser. Download TXT or a reflowed PDF.</p></section>
+      <noscript><p class="error-text">Enable JavaScript and reload this page to process files in your browser. Your files stay on your device.</p></noscript>
       <div class="tool-layout">
         <section class="panel controls" aria-labelledby="input-title">
           <div class="panel__head"><h2 id="input-title">Document</h2></div>
@@ -80,6 +81,7 @@
         <section data-file-ready class="panel result-panel" aria-labelledby="result-title"><div class="panel__head"><h2 id="result-title" tabindex="-1">Result</h2></div><div id="aiResult"></div></section>
       </div>
       <details class="guide" id="guide"><summary>Help: local document processing</summary><div class="guide__body"><p>Up to 25 MiB, 200 pages and 120,000 characters. Text-layer PDFs and UTF-8 TXT. Scans require OCR first.</p><p>Choose the source and result languages, then start processing. The browser may download models on first use. Review AI output: translations and summaries can contain mistakes. Russian summaries use English as an intermediate language. PDF exports preserve page order and reflow text into images, without the original layout, links or selectable text.</p></div></details>
+      <p class="related-tools">For scanned pages, <a href="../pdf-to-text/">extract the PDF text</a> and save it as a TXT file first. To find the key points in a long document, <a href="../summarize-pdf/">generate a summary</a>.</p>
     </main>
 
     <footer class="site-footer">

@@ -37,6 +37,7 @@
 
     <main id="main" tabindex="-1" class="container tool-main">
       <section class="tool-hero" aria-labelledby="tool-title"><div><h1 id="tool-title">PDF to JPG or PNG</h1><p class="tool-hero__lead">Render selected pages as images. This is a page render, not an extraction of original embedded photos.</p></div></section>
+      <noscript><p class="error-text">Enable JavaScript and reload this page to process files in your browser. Your files stay on your device.</p></noscript>
       <div class="tool-layout">
         <section class="panel controls" id="controls" aria-labelledby="controls-title">
           <div class="panel__head"><h2 id="controls-title">PDF and image settings</h2></div>
@@ -130,6 +131,22 @@
           </div>
         </div>
       </details>
+      <p class="related-tools">To keep pages in PDF format, <a href="../split-pdf/">split them into a separate PDF</a>. To copy a paragraph, <a href="../pdf-to-text/">extract the document text</a>.</p>
+      <section class="seo-faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Frequently asked questions</h2>
+        <details>
+          <summary>How do I export the first page and pages 4 through 6?</summary>
+          <p>Select the page range option and enter 1, 4-6. Page numbers start at 1. Each page can appear only once, even across separate ranges.</p>
+        </details>
+        <details>
+          <summary>Why does the image include margins and captions?</summary>
+          <p>The export shows the entire PDF page, including its text and margins. To keep just the photo, crop the exported image to its edges.</p>
+        </details>
+        <details>
+          <summary>Which format works best for diagrams with small labels?</summary>
+          <p>Try PNG to avoid JPEG artifacts around text and fine lines. A single page downloads as an image. Multiple pages come in a ZIP file.</p>
+        </details>
+      </section>
     </main>
 
     <footer class="site-footer"><div class="container site-footer__inner"><div class="footer-info"><span>© 2026 miniServices</span><a href="../about/">About and privacy</a></div><nav class="footer-tools" aria-label="Other tools">

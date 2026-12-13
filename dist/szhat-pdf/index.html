@@ -26,6 +26,7 @@
 
     <main id="main" tabindex="-1" class="container tool-main">
       <section class="tool-hero" aria-labelledby="tool-title"><div><h1 id="tool-title">Сжать PDF</h1><p class="tool-hero__lead">Выберите сохранение структуры или явный режим сканов. Если цель не достигнута, вы увидите фактический размер и варианты, а не ложный успех.</p></div></section>
+      <noscript><p class="error-text">Чтобы обработать файлы в браузере, включите JavaScript и обновите страницу. Файлы останутся на вашем устройстве.</p></noscript>
       <div class="tool-layout">
         <section class="panel controls" id="controls" aria-labelledby="controls-title">
           <div class="panel__head"><h2 id="controls-title">PDF и сжатие</h2></div>
@@ -94,6 +95,22 @@
           </div>
         </div>
       </details>
+      <p class="related-tools">Если документ всё ещё слишком большой, <a href="../stranicy-pdf/">удалите лишние страницы</a> или <a href="../razdelit-pdf/">разделите PDF на части</a> для отправки по отдельности.</p>
+      <section class="seo-faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Частые вопросы</h2>
+        <details>
+          <summary>Почему после сжатия PDF почти не изменился?</summary>
+          <p>При сохранении структуры инструмент заново упаковывает данные PDF. Если большую часть файла занимают уже сжатые фотографии, выигрыш может быть небольшим.</p>
+        </details>
+        <details>
+          <summary>Как сохранить возможность выделять и искать текст?</summary>
+          <p>Оставьте режим «Сохранить структуру». В режиме сканов каждая страница превращается в изображение JPEG, поэтому текстовый слой, ссылки и поля форм теряются.</p>
+        </details>
+        <details>
+          <summary>Что делать, если PDF не удалось сжать до 2 МБ?</summary>
+          <p>Сверьте фактический размер с лимитом. В режиме сканов инструмент пробует несколько сочетаний разрешения и качества. Если ни одно не подходит, можно скачать самый маленький вариант и проверить, читается ли мелкий текст.</p>
+        </details>
+      </section>
     </main>
 
     <footer class="site-footer"><div class="container site-footer__inner"><div class="footer-info"><span>© 2026 miniServices</span><a href="../about/">О сервисе и конфиденциальности</a></div><nav class="footer-tools" aria-label="Другие инструменты">
