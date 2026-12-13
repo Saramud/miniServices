@@ -668,7 +668,7 @@ input:disabled {
   width: 8px;
   height: 8px;
   flex: none;
-  margin-inline: 8px 4px;
+  margin-inline: auto 4px;
   border: solid var(--line-strong);
   border-width: 0 2px 2px 0;
   content: "";
@@ -2864,4 +2864,61 @@ button:active,
     min-height: 160px;
     padding: 20px 16px;
   }
+}
+
+/* The saved file's name is editable before download. The extension is fixed
+   so a rename cannot make the browser treat the bytes as another format. */
+.result-name {
+  display: flex;
+  max-width: 100%;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.result-name:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.result-name input.result-name__input {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 10px 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  color: var(--ink);
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.result-name input.result-name__input:hover,
+.result-name input.result-name__input:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+.result-name__ext {
+  flex: none;
+  color: var(--muted-strong);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.result-name__hint {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
 }

@@ -93,7 +93,7 @@ def wait_result(page, case, timeout=60000):
 
 def check_desktop(browser, origin):
     for case in CASES:
-        page = browser.new_page(viewport={"width": 1280, "height": 900})
+        page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 900})
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(origin + case["route"])
@@ -124,7 +124,7 @@ def check_desktop(browser, origin):
 
 
 def check_converter_fields(browser, origin):
-    page = browser.new_page(viewport={"width": 1280, "height": 900})
+    page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 900})
     page.goto(origin + "/konverter-izobrazheniy/")
     page.locator("#fileInput").set_input_files(str(FIX / "photo-1000x500.png"))
     page.wait_for_function("document.body.dataset.hasFile === 'true'")
@@ -138,7 +138,7 @@ def check_converter_fields(browser, origin):
 
 def check_mobile(browser, origin):
     for case in CASES:
-        page = browser.new_page(viewport={"width": 320, "height": 720}, has_touch=True)
+        page = browser.new_page(locale='ru-RU', viewport={"width": 320, "height": 720}, has_touch=True)
         page.goto(origin + case["route"])
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), case["name"]
         page.locator("#fileInput").set_input_files([str(path) for path in case["files"]])
@@ -148,7 +148,7 @@ def check_mobile(browser, origin):
 
 
 def check_start_over(browser, origin):
-    page = browser.new_page(viewport={"width": 1280, "height": 900})
+    page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 900})
     page.goto(origin + "/szhat-foto/")
     page.locator("#fileInput").set_input_files([str(FIX / "photo-1000x500.png")])
     page.wait_for_function("document.body.dataset.hasFile === 'true'")

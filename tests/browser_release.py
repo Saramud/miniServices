@@ -27,7 +27,7 @@ def check_release(root):
         cleanup.callback(server.shutdown)
         origin = f"http://127.0.0.1:{server.server_port}"
         browser = pw.chromium.launch(channel="chrome")
-        page = browser.new_page(viewport={"width": 320, "height": 760}, has_touch=True)
+        page = browser.new_page(locale='ru-RU', viewport={"width": 320, "height": 760}, has_touch=True)
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("response", lambda response: errors.append(response.url) if response.status >= 400 else None)

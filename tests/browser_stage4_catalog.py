@@ -40,7 +40,7 @@ class Quiet(SimpleHTTPRequestHandler):
 
 
 def check_desktop(browser, origin, case):
-    page = browser.new_page(viewport={"width": 1280, "height": 950})
+    page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 950})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(origin + case["route"])
@@ -127,7 +127,7 @@ def check_desktop(browser, origin, case):
 
 def check_mobile(browser, origin, case):
     for width in (390, 320):
-        page = browser.new_page(viewport={"width": width, "height": 740}, has_touch=True)
+        page = browser.new_page(locale='ru-RU', viewport={"width": width, "height": 740}, has_touch=True)
         page.goto(origin + case["route"])
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (case["lang"], width)
         expect(page.locator("#catalogSearch")).to_be_visible()
@@ -146,6 +146,37 @@ def check_mobile(browser, origin, case):
         page.close()
 
 
+def check_locale_routing(browser, origin):
+    # Russian browsers keep the Russian page; every other locale lands on /en/.
+    for locale, route, stored in (
+        ("en-US", "/en/", "en"),
+        ("de-DE", "/en/", "en"),
+        ("ru-RU", "/", "ru"),
+    ):
+        context = browser.new_context(locale=locale, viewport={"width": 1000, "height": 800})
+        page = context.new_page()
+        page.goto(origin + "/")
+        expect(page).to_have_url(origin + route)
+        assert page.locator("html").get_attribute("lang") == stored
+        assert page.evaluate("localStorage.getItem('miniServices.lang')") == stored
+        context.close()
+
+    # An explicit switch is remembered and is not undone by the next visit.
+    context = browser.new_context(locale="en-US", viewport={"width": 1000, "height": 800})
+    page = context.new_page()
+    page.goto(origin + "/")
+    expect(page).to_have_url(origin + "/en/")
+    page.locator(".lang-switch").click()
+    expect(page).to_have_url(origin + "/")
+    assert page.evaluate("localStorage.getItem('miniServices.lang')") == "ru"
+    page.goto(origin + "/skaner-dokumentov/")
+    expect(page).to_have_url(origin + "/skaner-dokumentov/")
+    assert page.locator("html").get_attribute("lang") == "ru"
+    page.goto(origin + "/en/")
+    expect(page).to_have_url(origin + "/en/")
+    context.close()
+
+
 def main():
     handler = partial(Quiet, directory=str(DIST))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, ExitStack() as cleanup, sync_playwright() as pw:
@@ -156,6 +187,7 @@ def main():
         for case in CASES:
             check_desktop(browser, origin, case)
             check_mobile(browser, origin, case)
+        check_locale_routing(browser, origin)
         browser.close()
     print("stage 4 catalog: ok")
 

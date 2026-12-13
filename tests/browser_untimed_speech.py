@@ -12,7 +12,7 @@ def run():
  with ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory='dist')) as server,ExitStack() as cleanup,tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   threading.Thread(target=server.serve_forever,daemon=True).start();cleanup.callback(server.shutdown);origin=f'http://127.0.0.1:{server.server_port}'
   channel=os.environ.get('MINISERVICES_BROWSER','chrome');browser=pw.firefox.launch() if channel=='firefox' else pw.webkit.launch() if channel=='webkit' else pw.chromium.launch(channel=channel)
-  context=browser.new_context(accept_downloads=True);context.add_init_script(MOCKS);page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.route('**/video-v-srt/worker.js',lambda route:route.fulfill(body=WORKER,content_type='text/javascript'))
+  context=browser.new_context(locale='ru-RU', accept_downloads=True);context.add_init_script(MOCKS);page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.route('**/video-v-srt/worker.js',lambda route:route.fulfill(body=WORKER,content_type='text/javascript'))
   def download(name):
    with page.expect_download() as downloaded:page.locator('#downloadBtn').click(no_wait_after=True)
    target=Path(tmp)/name;downloaded.value.save_as(target);return target.read_text(encoding='utf-8')

@@ -15,7 +15,7 @@ def run():
  with ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory='dist')) as server,ExitStack() as cleanup,tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   threading.Thread(target=server.serve_forever,daemon=True).start();cleanup.callback(server.shutdown);origin=f'http://127.0.0.1:{server.server_port}'
   channel=os.environ.get('MINISERVICES_BROWSER','chrome');browser=pw.firefox.launch() if channel=='firefox' else pw.webkit.launch() if channel=='webkit' else pw.chromium.launch(channel=channel)
-  context=browser.new_context(viewport={'width':1280,'height':900},accept_downloads=True);context.set_default_timeout(10000);context.add_init_script(MOCKS);page=context.new_page();errors=[];external=[];requests=[];speech=[]
+  context=browser.new_context(locale='ru-RU', viewport={'width':1280,'height':900},accept_downloads=True);context.set_default_timeout(10000);context.add_init_script(MOCKS);page=context.new_page();errors=[];external=[];requests=[];speech=[]
   page.on('pageerror',lambda e:errors.append(str(e)));page.on('request',lambda r:requests.append(r.url));page.on('request',lambda r:external.append(r.url) if not r.url.startswith((origin,'blob:','data:')) else None)
   def download(name,selector='#downloadBtn'):
    with page.expect_download() as downloaded:page.locator(selector).click(no_wait_after=True)
@@ -34,13 +34,21 @@ def run():
   points=json.loads((F/'corners.json').read_text())
   for i,p in enumerate(points):
    for axis in ['X','Y']:page.locator(f'#corner{i}{axis}').fill(str(p[axis.lower()]*100))
+  # The corner dots advertise their drag affordance: open hand on hover,
+  # closed hand while the pointer is captured.
+  box=page.locator('#scanCanvas').bounding_box();x=box['x']+box['width']*points[0]['x'];y=box['y']+box['height']*points[0]['y']
+  page.mouse.move(x,y,steps=3);assert page.evaluate("getComputedStyle(document.getElementById('scanCanvas')).cursor")=='grab'
+  page.mouse.down();assert page.evaluate("getComputedStyle(document.getElementById('scanCanvas')).cursor")=='grabbing'
+  page.mouse.up();page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2,steps=3);assert page.evaluate("getComputedStyle(document.getElementById('scanCanvas')).cursor")=='crosshair'
+  # The straightened sheet is already visible and tracks the corners.
+  expect(page.locator('#scanPreview')).to_be_visible();expect(page.locator('#previewEmpty')).to_be_hidden()
   scan();pdf=PdfReader(download('scan.pdf'));assert len(pdf.pages)==1;assert len(list(pdf.pages[0].images))==1
   image=list(pdf.pages[0].images)[0].image.convert('RGB');assert image.width>650 and image.height>650
   # Desk background is excluded, and the rectified document remains predominantly light.
   assert min(ImageStat.Stat(image.crop((image.width//3,20,2*image.width//3,80))).mean)>200
   image.save('.playwright-mcp/stage3-scan-result.png');page.screenshot(path='.playwright-mcp/stage3-scanner-desktop.png',full_page=True)
-  page.locator('#corner1X').fill('0');page.locator('#corner1Y').fill('90');page.locator('#startBtn').click();expect(page.locator('#processStatus')).to_contain_text('convex');assert not page.locator('#resultBody').is_visible()
-  page.locator('#resetCorners').click();page.locator('#rotatePage').click();page.locator('#scanMode').select_option('bw');scan();bw=list(PdfReader(download('bw.pdf')).pages[0].images)[0].image.convert('RGB');assert ImageStat.Stat(bw).mean[0]-ImageStat.Stat(bw).mean[1]<1
+  page.locator('#corner1X').fill('0');page.locator('#corner1Y').fill('90');expect(page.locator('#previewEmpty')).to_be_visible();page.locator('#startBtn').click();expect(page.locator('#processStatus')).to_contain_text('convex');assert not page.locator('#resultBody').is_visible()
+  page.locator('#resetCorners').click();expect(page.locator('#scanPreview')).to_be_visible();page.locator('#rotatePage').click();page.locator('#scanMode').select_option('bw');scan();bw=list(PdfReader(download('bw.pdf')).pages[0].images)[0].image.convert('RGB');assert ImageStat.Stat(bw).mean[0]-ImageStat.Stat(bw).mean[1]<1
   page.locator('#fileInput').set_input_files(F/'flat.png');expect(page.locator('#scanPages li')).to_have_count(2);expect(page.locator('#stagePageLabel')).to_contain_text('Page 2 of 2');page.get_by_role('button',name='Up: flat.png',exact=True).click();assert page.locator('#scanPages li').first.inner_text().startswith('1. flat.png');page.locator('#nextPage').click();expect(page.locator('#stagePageLabel')).to_contain_text('Page 2 of 2');page.locator('#prevPage').click();expect(page.locator('#stagePageLabel')).to_contain_text('Page 1 of 2');scan();assert len(PdfReader(download('two.pdf')).pages)==2
   page.get_by_role('button',name='Remove: skewed.png',exact=True).click();expect(page.locator('#scanPages li')).to_have_count(1)
   page.evaluate("()=>{document.querySelector('#startBtn').click();document.querySelector('#cancelBtn').click();}");expect(page.locator('#startBtn')).to_be_enabled(timeout=10000);assert not page.locator('#resultBody').is_visible();scan()
@@ -65,7 +73,7 @@ def run():
   for route,name in [('/skaner-dokumentov/','skewed.png'),('/en/document-scanner/','skewed.png'),('/perevesti-subtitry/','sample.vtt'),('/en/translate-subtitles/','sample.vtt'),('/audio-v-tekst/','english.wav'),('/en/audio-to-text/','english.wav')]:
    page.set_viewport_size({'width':320,'height':760});page.goto(origin+route);page.locator('#fileInput').set_input_files(F/name);expect(page.locator('#fileStatus')).not_to_be_empty();assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),route
    if 'skaner' in route or 'scanner' in route:
-    expect(page.locator('#scanPages li.is-selected')).to_have_count(1);assert page.locator('.scanner-stage').is_visible();assert page.evaluate('document.querySelector(".scanner-stage").getBoundingClientRect().width >= innerWidth - 40')
+    expect(page.locator('#scanPages li.is-selected')).to_have_count(1);assert page.locator('.scanner-stage').is_visible();assert page.locator('#scanPreview').is_visible();assert page.evaluate('document.querySelector(".scanner-stage").getBoundingClientRect().width >= innerWidth - 40')
    page.screenshot(path='.playwright-mcp/stage3-'+route.strip('/').replace('/','-')+'.png',full_page=True)
   assert not errors,errors;assert not external,external
   report={'browser':channel,'version':browser.version,'speech':speech,'page_errors':errors,'off_origin_requests':external,'native_ai_quality':'not tested; API doubles exercise UI/lifecycle only'};Path('.playwright-mcp/stage3-'+channel+'.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(report,ensure_ascii=False,indent=2));browser.close()

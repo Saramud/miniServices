@@ -28,7 +28,7 @@ def run():
         origin=f'http://127.0.0.1:{server.server_port}'
         channel=os.environ.get('MINISERVICES_BROWSER','chrome')
         browser=pw.firefox.launch() if channel=='firefox' else pw.webkit.launch() if channel=='webkit' else pw.chromium.launch(channel=channel)
-        context=browser.new_context(viewport={'width':1280,'height':900},accept_downloads=True)
+        context=browser.new_context(locale='ru-RU', viewport={'width':1280,'height':900},accept_downloads=True)
         page=context.new_page(); errors=[];external=[];requests=[];timings=[]
         page.on('pageerror',lambda error:errors.append(str(error)))
         page.on('request',lambda request: requests.append(request.url))
@@ -59,15 +59,25 @@ def run():
         open_tool('/en/video-to-mp3/','with-audio.mp4')
         assert not any('/vendor/' in url for url in requests),'engine loaded before explicit start'
         process('mp3-new-worker-cached-assets')
-        audio=download('audio.mp3'); info=probe(audio)
+        expect(page.locator('#resultName')).to_have_value('with-audio-audio')
+        assert page.locator('#resultExt').inner_text()=='.mp3'
+        # The output name is editable; the extension stays tied to the bytes.
+        page.locator('#resultName').fill('My recording')
+        with page.expect_download() as downloaded:page.locator('#downloadBtn').click()
+        assert downloaded.value.suggested_filename=='My recording.mp3',downloaded.value.suggested_filename
+        audio=Path(tmp)/'audio.mp3';downloaded.value.save_as(audio); info=probe(audio)
         assert [stream['codec_type'] for stream in info['streams']]==['audio']
         assert info['streams'][0]['codec_name']=='mp3';assert abs(float(info['format']['duration'])-3)<.15
-        page.locator('#audioFormat').select_option('wav');process('wav-warm'); wav=download('audio.wav')
+        page.locator('#audioFormat').select_option('wav');process('wav-warm')
+        expect(page.locator('#resultName')).to_have_value('with-audio-audio')
+        assert page.locator('#resultExt').inner_text()=='.wav'
+        wav=download('audio.wav')
         assert wav.read_bytes()[:4]==b'RIFF' and wav.read_bytes()[8:12]==b'WAVE'
         assert probe(wav)['streams'][0]['codec_name']=='pcm_s16le'
+        page.locator('#resultName').fill('Edited audio')
         page.locator('#continueSpeech').click();expect(page).to_have_url(origin+'/en/video-to-srt/')
-        expect(page.locator('#selectedName')).to_contain_text('audio.wav')
-        print('PASS: real MP3/WAV, duration, audio-only streams, and speech handoff')
+        expect(page.locator('#selectedName')).to_contain_text('Edited audio.wav')
+        print('PASS: real MP3/WAV, duration, audio-only streams, renamed download and speech handoff')
 
         for file in ['with-audio.mov','with-audio.webm']:
             open_tool('/en/video-to-mp3/',file);process('mp3-'+file);assert probe(download('result.mp3'))['streams'][0]['codec_name']=='mp3'

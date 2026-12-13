@@ -6,13 +6,14 @@ import { acquireHeavyTask } from './heavy-task.js';
 import { decodeImageBlob, closeSource, drawCropPreview, canvasToBlob, triggerDownload, nextFrame, formatFileSize } from './image-tools.js';
 import { buildPhotoPdf } from './photo-pdf.js';
 import { OCRSession } from './ocr.js';
-import { fullPageCorners, validateCorners, rotateCorners, SCAN_MAX_PIXELS, SCAN_MAX_PAGES, SCAN_QUEUE_BYTES } from './scanner-geometry.js';
+import { fullPageCorners, validateCorners, rotateCorners, rectifyPixels, SCAN_MAX_PIXELS, SCAN_MAX_PAGES, SCAN_QUEUE_BYTES } from './scanner-geometry.js';
 
 if (isActiveView(import.meta.url)) {
   const body = document.body, en = document.documentElement.lang === 'en', t = (ru, english) => en ? english : ru;
   const $ = (id) => body.querySelector(`#${id}`), canvas = $('scanCanvas'), ctx = canvas.getContext('2d');
   const iconBase = body.querySelector('use')?.getAttribute('href')?.split('#')[0] || '../catalog-icons.svg';
   let pages = [], selected = 0, serial = 0, controller, lease, result, resultURL, preview, pointer, importing = false, drawToken = 0;
+  let rectSource = null, rectPage = null, rectFrame = 0;
   const report = (message) => { $('processStatus').textContent = message; };
   function clearResult() { result = null; if (resultURL) URL.revokeObjectURL(resultURL); resultURL = null; $('resultImage').removeAttribute('src'); $('resultBody').hidden = true; }
   // A page row only needs a 96x120 preview. Drawing it now avoids decoding ten
@@ -29,6 +30,46 @@ if (isActiveView(import.meta.url)) {
       0, 0, targetWidth, targetHeight,
     );
     return thumb.toDataURL('image/jpeg', 0.78);
+  }
+  const previewHint = () => t('Проверьте углы, чтобы увидеть результат.', 'Adjust the corners to see the result.');
+  function clearLivePreview() {
+    cancelAnimationFrame(rectFrame); rectFrame = 0;
+    rectSource = null; rectPage = null;
+    const target = $('scanPreview'), note = $('previewEmpty');
+    target.width = 0; target.height = 0; target.hidden = true;
+    note.hidden = false; note.textContent = previewHint();
+  }
+  // A 420 px copy is enough for an honest live preview and keeps the
+  // perspective pass cheap enough to follow a dragging corner.
+  function buildLivePreviewSource(entry) {
+    rectSource = null; rectPage = entry;
+    if (!preview) return;
+    const source = preview.canvas;
+    const scale = Math.min(1, 420 / Math.max(source.width, source.height));
+    const small = document.createElement('canvas');
+    small.width = Math.max(1, Math.round(source.width * scale));
+    small.height = Math.max(1, Math.round(source.height * scale));
+    const context = small.getContext('2d', { willReadFrequently: true });
+    context.fillStyle = '#fff'; context.fillRect(0, 0, small.width, small.height);
+    context.drawImage(source, 0, 0, small.width, small.height);
+    rectSource = { pixels: context.getImageData(0, 0, small.width, small.height).data, width: small.width, height: small.height };
+  }
+  function scheduleLivePreview() {
+    cancelAnimationFrame(rectFrame);
+    rectFrame = requestAnimationFrame(() => {
+      rectFrame = 0;
+      const page = pages[selected], target = $('scanPreview'), note = $('previewEmpty');
+      if (!page || page !== rectPage || !rectSource) return;
+      try {
+        const output = rectifyPixels(rectSource.pixels, rectSource.width, rectSource.height, page.corners, { mode: page.mode, threshold: page.threshold });
+        target.width = output.width; target.height = output.height;
+        target.getContext('2d').putImageData(new ImageData(output.pixels, output.width, output.height), 0, 0);
+        target.hidden = false; note.hidden = true;
+      } catch {
+        target.hidden = true; note.hidden = false;
+        note.textContent = t('Углы пока не образуют лист. Проверьте порядок точек.', 'The corners do not form a page yet. Check their order.');
+      }
+    });
   }
   function invalidate() { serial++; controller?.abort(); controller = null; clearResult(); render(); }
   function render() {
@@ -112,10 +153,11 @@ if (isActiveView(import.meta.url)) {
   async function draw() {
     const generation = ++drawToken, entry = pages[selected];
     if (preview) preview.canvas.width = 0; preview = null; canvas.width = 0;
-    if (!entry) return;
+    if (!entry) { clearLivePreview(); return; }
+    if (rectPage && rectPage !== entry) clearLivePreview();
     let decoded;
-    try { decoded = await decodeImageBlob(entry.file, { allowWebp: true }); if (generation !== drawToken) return; preview = drawCropPreview(decoded.source, decoded.widthPx, decoded.heightPx, entry.rotation, 1000); drawOverlay(); }
-    catch { if (generation === drawToken) report(t('Не удалось открыть фото.', 'Could not open the image.')); }
+    try { decoded = await decodeImageBlob(entry.file, { allowWebp: true }); if (generation !== drawToken) return; preview = drawCropPreview(decoded.source, decoded.widthPx, decoded.heightPx, entry.rotation, 1000); drawOverlay(); buildLivePreviewSource(entry); scheduleLivePreview(); }
+    catch { if (generation === drawToken) { clearLivePreview(); report(t('Не удалось открыть фото.', 'Could not open the image.')); } }
     finally { closeSource(decoded?.source); }
   }
   async function addFiles(files, replace = false) {
@@ -198,19 +240,34 @@ if (isActiveView(import.meta.url)) {
   const showSelected = bindFilePicker($('fileInput'), $('dropzone'), (files) => { void addFiles(files); });
   $('cameraInput').onchange = () => { const files = [...$('cameraInput').files]; $('cameraInput').value = ''; void addFiles(files); };
   $('startBtn').onclick = start; $('cancelBtn').onclick = () => { invalidate(); report(t('Отменено.', 'Cancelled.')); };
-  function clear() { invalidate(); pages = []; selected = 0; drawToken++; if (preview) preview.canvas.width = 0; preview = null; canvas.width = 0; render(); report(''); }
+  function clear() { invalidate(); pages = []; selected = 0; drawToken++; clearLivePreview(); if (preview) preview.canvas.width = 0; preview = null; canvas.width = 0; render(); report(''); }
   $('clearAll').onclick = clear;
   const goToPage = (index) => { if (index < 0 || index >= pages.length || index === selected) return; selected = index; syncFields(); render(); void draw(); };
   $('prevPage').onclick = () => goToPage(selected - 1);
   $('nextPage').onclick = () => goToPage(selected + 1);
   $('rotatePage').onclick = () => { if (!pages[selected]) return; invalidate(); const page = pages[selected]; page.rotation = (page.rotation + 90) % 360; page.corners = rotateCorners(page.corners); syncFields(); void draw(); };
-  $('resetCorners').onclick = () => { if (!pages[selected]) return; invalidate(); pages[selected].corners = fullPageCorners(); syncFields(); drawOverlay(); };
-  for (let i = 0; i < 4; i++) for (const axis of ['X', 'Y']) $(`corner${i}${axis}`).oninput = () => { if (!pages[selected]) return; invalidate(); pages[selected].corners[i][axis.toLowerCase()] = Number($(`corner${i}${axis}`).value) / 100; drawOverlay(); };
-  for (const id of ['scanMode', 'scanThreshold']) $(id).onchange = () => { if (!pages[selected]) return; invalidate(); pages[selected].mode = $('scanMode').value; pages[selected].threshold = Number($('scanThreshold').value); };
+  $('resetCorners').onclick = () => { if (!pages[selected]) return; invalidate(); pages[selected].corners = fullPageCorners(); syncFields(); drawOverlay(); scheduleLivePreview(); };
+  for (let i = 0; i < 4; i++) for (const axis of ['X', 'Y']) $(`corner${i}${axis}`).oninput = () => { if (!pages[selected]) return; invalidate(); pages[selected].corners[i][axis.toLowerCase()] = Number($(`corner${i}${axis}`).value) / 100; drawOverlay(); scheduleLivePreview(); };
+  for (const id of ['scanMode', 'scanThreshold']) $(id).onchange = () => { if (!pages[selected]) return; invalidate(); pages[selected].mode = $('scanMode').value; pages[selected].threshold = Number($('scanThreshold').value); scheduleLivePreview(); };
   for (const id of ['searchablePdf', 'scanLanguage']) $(id).onchange = () => { invalidate(); $('scanOcrOptions').hidden = !$('searchablePdf').checked; };
-  canvas.onpointerdown = (event) => { if (!preview || lease) return; const rect = canvas.getBoundingClientRect(); const x = (event.clientX - rect.x) / rect.width, y = (event.clientY - rect.y) / rect.height; const distances = pages[selected].corners.map((p) => Math.hypot((p.x - x) * rect.width, (p.y - y) * rect.height)); const index = distances.indexOf(Math.min(...distances)); if (distances[index] > 45) return; pointer = index; canvas.setPointerCapture(event.pointerId); event.preventDefault(); };
-  canvas.onpointermove = (event) => { if (pointer === undefined) return; const rect = canvas.getBoundingClientRect(); invalidate(); pages[selected].corners[pointer] = { x: Math.max(0, Math.min(1, (event.clientX - rect.x) / rect.width)), y: Math.max(0, Math.min(1, (event.clientY - rect.y) / rect.height)) }; syncFields(); drawOverlay(); };
-  canvas.onpointerup = canvas.onpointercancel = () => { pointer = undefined; };
+  function cornerIndexAt(event) {
+    if (!preview || lease || !pages[selected]) return -1;
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.x) / rect.width, y = (event.clientY - rect.y) / rect.height;
+    const distances = pages[selected].corners.map((p) => Math.hypot((p.x - x) * rect.width, (p.y - y) * rect.height));
+    const index = distances.indexOf(Math.min(...distances));
+    return distances[index] > 45 ? -1 : index;
+  }
+  function markCanvasCursor(event) {
+    canvas.classList.toggle('is-over-corner', cornerIndexAt(event) >= 0);
+  }
+  canvas.onpointerdown = (event) => { const index = cornerIndexAt(event); if (index < 0) return; pointer = index; canvas.classList.add('is-dragging'); canvas.classList.remove('is-over-corner'); canvas.setPointerCapture(event.pointerId); event.preventDefault(); };
+  canvas.onpointermove = (event) => {
+    if (pointer === undefined) { markCanvasCursor(event); return; }
+    const rect = canvas.getBoundingClientRect(); invalidate(); pages[selected].corners[pointer] = { x: Math.max(0, Math.min(1, (event.clientX - rect.x) / rect.width)), y: Math.max(0, Math.min(1, (event.clientY - rect.y) / rect.height)) }; syncFields(); drawOverlay(); scheduleLivePreview();
+  };
+  canvas.onpointerup = canvas.onpointercancel = (event) => { pointer = undefined; canvas.classList.remove('is-dragging'); if (event) markCanvasCursor(event); };
+  canvas.onpointerleave = () => { if (pointer === undefined) canvas.classList.remove('is-over-corner'); };
   $('downloadBtn').onclick = () => { if (result) triggerDownload(result, 'scanned-document.pdf'); };
   for (const id of ['continueCompress', 'continueOcr']) bindOutputAction($(id), () => result ? [{ blob: result, filename: 'scanned-document.pdf', kind: 'pdf', mime: 'application/pdf' }] : [], report);
   registerDestination(body, { hasInputs: () => pages.length > 0, busy: () => Boolean(controller || lease || importing), report, acceptInputs: (files, { mode }) => addFiles(files, mode === 'replace') });

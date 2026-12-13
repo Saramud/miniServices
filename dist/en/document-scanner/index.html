@@ -109,7 +109,19 @@
             </div>
           </div>
           <div class="scanner-stage__body">
-            <div class="scanner-canvas-wrap"><canvas id="scanCanvas" aria-label="Page corners; also adjustable with the numeric fields below"></canvas></div>
+            <div class="scanner-compare">
+              <figure class="scanner-pane">
+                <figcaption class="scanner-pane__label">Source</figcaption>
+                <div class="scanner-canvas-wrap"><canvas id="scanCanvas" aria-label="Page corners; also adjustable with the numeric fields below"></canvas></div>
+              </figure>
+              <figure class="scanner-pane">
+                <figcaption class="scanner-pane__label">Result</figcaption>
+                <div class="scanner-preview__body">
+                  <p class="scanner-preview__empty" id="previewEmpty">Adjust the corners to see the result.</p>
+                  <canvas id="scanPreview" aria-label="Straightened page preview" hidden></canvas>
+                </div>
+              </figure>
+            </div>
             <p class="help scanner-stage__help">Corners: 1 is top-left, then clockwise. Drag the points on the photo or enter percentages of width and height. Set corners first, then review the result.</p>
             <div class="stage3-actions scanner-stage__actions">
               <button id="rotatePage" type="button" class="button button--ghost" data-scan-setting>Rotate 90°</button>

@@ -21,7 +21,7 @@ def run():
  with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory='dist')) as server,ExitStack() as cleanup,tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   threading.Thread(target=server.serve_forever,daemon=True).start();cleanup.callback(server.shutdown);origin=f'http://127.0.0.1:{server.server_port}'
   channel=os.environ.get('MINISERVICES_BROWSER','chrome');browser=pw.firefox.launch() if channel=='firefox' else pw.webkit.launch() if channel=='webkit' else pw.chromium.launch(channel=channel)
-  context=browser.new_context(viewport={'width':1280,'height':900},accept_downloads=True);page=context.new_page();errors=[];external=[];requests=[];timings=[];metrics=[];quality=[]
+  context=browser.new_context(locale='ru-RU', viewport={'width':1280,'height':900},accept_downloads=True);page=context.new_page();errors=[];external=[];requests=[];timings=[];metrics=[];quality=[]
   page.on('pageerror',lambda error:errors.append(str(error)))
   page.on('request',lambda r:requests.append(r.url))
   page.on('request',lambda r:external.append(r.url) if not r.url.startswith((origin,'blob:','data:')) else None)

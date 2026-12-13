@@ -29,7 +29,7 @@ def visible(page, selector):
 
 
 def check_poster(browser, origin):
-    page = browser.new_page(viewport={"width": 1280, "height": 950}, accept_downloads=True)
+    page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 950}, accept_downloads=True)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(origin + "/pechat-na-a4/")
@@ -82,7 +82,7 @@ def check_poster(browser, origin):
     assert not errors, errors
     page.close()
 
-    page = browser.new_page(viewport={"width": 1280, "height": 950})
+    page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 950})
     page.goto(origin + "/en/print-image-on-multiple-pages/")
     page.locator("#fileInput").set_input_files(str(PHOTO))
     page.wait_for_function("document.body.dataset.hasFile === 'true'")
@@ -93,7 +93,7 @@ def check_poster(browser, origin):
 
 
 def check_crop(browser, origin):
-    page = browser.new_page(viewport={"width": 1280, "height": 950}, accept_downloads=True)
+    page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 950}, accept_downloads=True)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(origin + "/obrezat-foto/")
@@ -137,7 +137,7 @@ def check_crop(browser, origin):
     assert not errors, errors
     page.close()
 
-    page = browser.new_page(viewport={"width": 1280, "height": 950})
+    page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 950})
     page.goto(origin + "/en/crop-image/")
     page.locator("#fileInput").set_input_files(str(PHOTO))
     page.wait_for_function("document.body.dataset.hasFile === 'true'")
@@ -147,7 +147,7 @@ def check_crop(browser, origin):
 
 
 def check_subtitles(browser, origin):
-    page = browser.new_page(viewport={"width": 1280, "height": 950}, accept_downloads=True)
+    page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 950}, accept_downloads=True)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(origin + "/sinhronizaciya-subtitrov/")
@@ -191,7 +191,7 @@ def check_subtitles(browser, origin):
     assert not errors, errors
     page.close()
 
-    page = browser.new_page(viewport={"width": 1280, "height": 950})
+    page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 950})
     page.goto(origin + "/en/subtitle-sync/")
     page.locator("#fileInput").set_input_files(str(VTT))
     page.wait_for_function("document.body.dataset.hasFile === 'true'")
@@ -201,7 +201,7 @@ def check_subtitles(browser, origin):
 
 
 def check_organize(browser, origin):
-    page = browser.new_page(viewport={"width": 1280, "height": 950}, accept_downloads=True)
+    page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 950}, accept_downloads=True)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(origin + "/stranicy-pdf/")
@@ -257,7 +257,7 @@ def check_organize(browser, origin):
 
     page.close()
 
-    page = browser.new_page(viewport={"width": 1280, "height": 950})
+    page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 950})
     page.goto(origin + "/en/organize-pdf/")
     page.locator("#fileInput").set_input_files(str(PDF))
     page.wait_for_function("document.body.dataset.hasFile === 'true'")
@@ -267,7 +267,7 @@ def check_organize(browser, origin):
 
 
 def check_sign(browser, origin):
-    page = browser.new_page(viewport={"width": 1280, "height": 950}, accept_downloads=True)
+    page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 950}, accept_downloads=True)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(origin + "/podpisat-pdf/")
@@ -337,7 +337,7 @@ def check_sign(browser, origin):
     assert not visible(page, ".sign-editor")
     page.close()
 
-    page = browser.new_page(viewport={"width": 1280, "height": 950})
+    page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 950})
     page.goto(origin + "/en/sign-pdf/")
     page.locator("#fileInput").set_input_files(str(PDF))
     page.wait_for_function("document.body.dataset.hasFile === 'true'")
@@ -356,7 +356,7 @@ def check_media(browser, origin):
     video = ROOT / "tests" / "fixtures" / "media" / "with-audio.mp4"
     for ru_route, en_route, action in cases:
         for route in (ru_route, en_route):
-            page = browser.new_page(viewport={"width": 1280, "height": 950})
+            page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 950})
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(origin + route)
@@ -375,7 +375,7 @@ def check_media(browser, origin):
 
 def check_mobile(browser, origin):
     for route in ["/pechat-na-a4/", "/en/print-image-on-multiple-pages/", "/obrezat-foto/", "/en/crop-image/"]:
-        page = browser.new_page(viewport={"width": 320, "height": 740}, has_touch=True)
+        page = browser.new_page(locale='ru-RU', viewport={"width": 320, "height": 740}, has_touch=True)
         page.goto(origin + route)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), route
         page.locator("#fileInput").set_input_files(str(PHOTO))
@@ -388,7 +388,7 @@ def check_mobile(browser, origin):
         page.close()
 
     for route in ["/sinhronizaciya-subtitrov/", "/en/subtitle-sync/"]:
-        page = browser.new_page(viewport={"width": 320, "height": 740}, has_touch=True)
+        page = browser.new_page(locale='ru-RU', viewport={"width": 320, "height": 740}, has_touch=True)
         page.goto(origin + route)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), route
         page.locator("#fileInput").set_input_files(str(VTT))
@@ -412,7 +412,7 @@ def check_mobile(browser, origin):
         ("/video-v-srt/", "#startBtn", video),
         ("/en/video-to-srt/", "#startBtn", video),
     ]:
-        page = browser.new_page(viewport={"width": 320, "height": 740}, has_touch=True)
+        page = browser.new_page(locale='ru-RU', viewport={"width": 320, "height": 740}, has_touch=True)
         page.goto(origin + route)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), route
         page.locator("#fileInput").set_input_files(str(fixture))

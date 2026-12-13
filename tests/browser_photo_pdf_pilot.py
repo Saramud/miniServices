@@ -25,7 +25,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 def check(site, origin):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome")
-        page = browser.new_page(viewport={"width": 1280, "height": 900})
+        page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 900})
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         requests = []
@@ -119,7 +119,7 @@ def check(site, origin):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert all(url.startswith(origin) or url.startswith("data:") for url in requests), requests
 
-        mobile = browser.new_page(viewport={"width": 320, "height": 720}, has_touch=True)
+        mobile = browser.new_page(locale='ru-RU', viewport={"width": 320, "height": 720}, has_touch=True)
         mobile.goto(origin + "/foto-v-pdf/")
         expect(mobile.locator("#fileInput")).to_have_count(1)
         assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")

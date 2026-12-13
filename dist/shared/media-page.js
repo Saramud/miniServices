@@ -25,6 +25,23 @@ if (isActiveView(import.meta.url)) {
     engine: t('Загружаем движок…', 'Loading the engine…'), probe: t('Проверяем дорожки и длительность…', 'Checking streams and duration…'),
     process: t('Обрабатываем…', 'Processing…'), output: t('Подготавливаем результат…', 'Preparing the result…'),
   };
+  function splitResultName(name) {
+    const match = /^(.*?)(\.[a-z0-9]{1,12})$/i.exec(String(name || ''));
+    return match ? { base: match[1], ext: match[2] } : { base: String(name || 'file'), ext: '' };
+  }
+  function cleanResultBase(value, fallback) {
+    const base = String(value || '')
+      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-')
+      .replace(/\s+/g, ' ')
+      .replace(/-+/g, '-')
+      .trim()
+      .replace(/^[.\s-]+|[.\s-]+$/g, '')
+      .slice(0, 90);
+    return base || fallback;
+  }
+  function resultDownloadName() {
+    return result ? `${cleanResultBase($('resultName').value, result.defaultBase)}${result.ext}` : '';
+  }
   function settings() {
     return mode === 'audio' ? { format: $('audioFormat').value, bitrate: Number($('audioBitrate').value) }
       : mode === 'compress' ? { targetMB: Number($('targetMB').value.replace(',', '.')), method: $('compressionMethod').value, resolution: $('resolution').value }
@@ -157,8 +174,11 @@ if (isActiveView(import.meta.url)) {
       abort.signal.throwIfAborted(); if (current !== token) return;
       if (blob.size > MEDIA_LIMITS.inputBytes && mode === 'audio') throw new MediaError('memory');
       outputUrl = URL.createObjectURL(blob);
-      result = { blob, name: mediaFilename(source.name, mode === 'compress' ? 'compressed' : mode === 'gif' ? 'clip' : 'audio', extension) };
-      $('resultName').textContent = result.name;
+      const name = mediaFilename(source.name, mode === 'compress' ? 'compressed' : mode === 'gif' ? 'clip' : 'audio', extension);
+      const parts = splitResultName(name);
+      result = { blob, name, base: parts.base, defaultBase: parts.base, ext: parts.ext };
+      $('resultName').value = result.base;
+      $('resultExt').textContent = result.ext;
       const dimensions = outputMeta?.width ? ` · ${outputMeta.width} × ${outputMeta.height} px` : '';
       $('resultMeta').textContent = `${formatMegabytes(source.size, en ? 'en' : 'ru')} → ${formatMegabytes(blob.size, en ? 'en' : 'ru')} · ${mode === 'gif' ? formatDuration(config.end - config.start) : formatDuration(outputMeta?.duration || probe.duration)}${dimensions} · ${detail}`;
       const player = mode === 'audio' ? $('resultAudio') : mode === 'gif' ? $('resultGif') : $('resultVideo');
@@ -180,12 +200,22 @@ if (isActiveView(import.meta.url)) {
   $('startBtn').addEventListener('click', start);
   $('cancelBtn').addEventListener('click', () => stop(t('Операция отменена.', 'Operation cancelled.')));
   $('clearAll').addEventListener('click', () => { selectFile(null); $('fileStatus').textContent = ''; $('fileInput').focus(); });
-  $('downloadBtn').addEventListener('click', () => { if (result) triggerDownload(result.blob, result.name); });
+  $('downloadBtn').addEventListener('click', () => { if (result) triggerDownload(result.blob, resultDownloadName()); });
+  $('resultName').addEventListener('input', () => { if (result) result.base = $('resultName').value; });
+  $('resultName').addEventListener('blur', () => {
+    if (!result) return;
+    const clean = cleanResultBase($('resultName').value, result.defaultBase);
+    $('resultName').value = clean; result.base = clean;
+  });
+  $('resultName').addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault(); $('resultName').blur();
+  });
   for (const field of body.querySelectorAll('[data-media-setting]')) field.addEventListener(field.matches('input') ? 'input' : 'change', () => stop());
   if (mode === 'gif') for (const field of body.querySelectorAll('[data-media-setting]')) field.addEventListener('input', updateEstimate);
   if (mode === 'gif') for (const id of ['gifStart', 'gifEnd']) $(id).addEventListener('input', () => { defaultGifRange = false; });
   for (const preset of body.querySelectorAll('[data-target-mb]')) preset.addEventListener('click', () => { stop(); $('targetMB').value = preset.dataset.targetMb; });
-  const getOutputs = () => result ? [{ blob: result.blob, filename: result.name, kind: mode === 'audio' ? 'audio' : mode === 'gif' ? 'gif' : 'video', mime: result.blob.type }] : [];
+  const getOutputs = () => result ? [{ blob: result.blob, filename: resultDownloadName(), kind: mode === 'audio' ? 'audio' : mode === 'gif' ? 'gif' : 'video', mime: result.blob.type }] : [];
   bindOutputAction($('continueSpeech'), getOutputs, (message) => { status.textContent = message; });
   registerDestination(body, { hasInputs: () => Boolean(file), busy: () => Boolean(controller || release), report: (message) => { status.textContent = message; },
     acceptInputs: (files, { mode: transferMode }) => {

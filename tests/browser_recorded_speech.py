@@ -12,7 +12,7 @@ def run():
  fixtures=[('russian-word-derivation.wav','ru','23413b9c6f28daa10460ece8274d606ceb2d10e866ae8d4f41fbaa55862983e4'),('english-jfk.wav','en','98b789a511428a0782d07db8fa4aa559f3091a2284408b910581fb467ffa9677')]
  with ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory='dist')) as server,ExitStack() as cleanup,sync_playwright() as pw:
   threading.Thread(target=server.serve_forever,daemon=True).start();cleanup.callback(server.shutdown);origin=f'http://127.0.0.1:{server.server_port}'
-  browser=pw.chromium.launch(channel='chrome');page=browser.new_page(accept_downloads=True);errors=[];external=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('request',lambda r:external.append(r.url) if not r.url.startswith((origin,'blob:','data:')) else None)
+  browser=pw.chromium.launch(channel='chrome');page=browser.new_page(locale='ru-RU', accept_downloads=True);errors=[];external=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('request',lambda r:external.append(r.url) if not r.url.startswith((origin,'blob:','data:')) else None)
   results=[]
   for name,language,sha256 in fixtures:
    fixture=Path('tests/fixtures/recorded-speech')/name;assert hashlib.sha256(fixture.read_bytes()).hexdigest()==sha256

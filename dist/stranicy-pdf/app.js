@@ -243,8 +243,6 @@ function makeTile(item) {
     return button;
   };
   actions.append(
-    action('icon-rotate-left', t('Повернуть влево', 'Rotate left'), 'rotate-left'),
-    action('icon-rotate', t('Повернуть вправо', 'Rotate right'), 'rotate-right'),
     action('icon-arrow-up', t('Переместить раньше', 'Move earlier'), 'move-left'),
     action('icon-arrow-down', t('Переместить позже', 'Move later'), 'move-right'),
     action('icon-trash', t('Удалить страницу', 'Delete page'), 'delete'),
@@ -332,8 +330,6 @@ function onPageAction(event) {
   if (!button || state.busy) return;
   const key = Number(button.dataset.key);
   const action = button.dataset.action;
-  if (action === 'rotate-left') rotateKeys([key], -90);
-  if (action === 'rotate-right') rotateKeys([key], 90);
   if (action === 'move-left') moveKey(key, -1);
   if (action === 'move-right') moveKey(key, 1);
   if (action === 'delete') deleteKeys([key]);

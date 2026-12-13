@@ -109,7 +109,19 @@
             </div>
           </div>
           <div class="scanner-stage__body">
-            <div class="scanner-canvas-wrap"><canvas id="scanCanvas" aria-label="Углы листа; используйте также числовые поля ниже"></canvas></div>
+            <div class="scanner-compare">
+              <figure class="scanner-pane">
+                <figcaption class="scanner-pane__label">Исходник</figcaption>
+                <div class="scanner-canvas-wrap"><canvas id="scanCanvas" aria-label="Углы листа; используйте также числовые поля ниже"></canvas></div>
+              </figure>
+              <figure class="scanner-pane">
+                <figcaption class="scanner-pane__label">Результат</figcaption>
+                <div class="scanner-preview__body">
+                  <p class="scanner-preview__empty" id="previewEmpty">Проверьте углы, чтобы увидеть результат.</p>
+                  <canvas id="scanPreview" aria-label="Предпросмотр выровненной страницы" hidden></canvas>
+                </div>
+              </figure>
+            </div>
             <p class="help scanner-stage__help">Углы: 1 — верхний левый, затем по часовой стрелке. Перетащите точки на фото или задайте проценты ширины и высоты. Сначала укажите углы, затем проверьте результат.</p>
             <div class="stage3-actions scanner-stage__actions">
               <button id="rotatePage" type="button" class="button button--ghost" data-scan-setting>Повернуть 90°</button>

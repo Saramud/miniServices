@@ -3,9 +3,10 @@ import { initJobBadge } from './jobs.js';
 /**
  * Language preference shared by every miniServices page.
  *
- * The URL always decides which language is rendered. Storage is only a hint for
- * the compact "switch language?" suggestion and for choosing the equivalent
- * link. Nothing here redirects.
+ * The URL still decides which language is rendered, but the first visit uses
+ * the browser locale: Russian browsers stay on the Russian page, every other
+ * locale goes to the matching English page. The detected or explicitly chosen
+ * language is stored so later visits keep the visitor's choice.
  */
 
 export const LANGUAGE_KEY = 'miniServices.lang';
@@ -47,6 +48,48 @@ export function safeSet(win, storeName, key, value) {
 export function rememberLanguage(locale, win = globalThis.window) {
   if (locale !== 'ru' && locale !== 'en') return;
   safeSet(win, 'localStorage', LANGUAGE_KEY, locale);
+}
+
+export function browserLocale(win = globalThis.window) {
+  return primaryLanguage(
+    win?.navigator?.languages?.[0] || win?.navigator?.language || '',
+  );
+}
+
+/**
+ * Russian browsers prefer Russian; every other locale prefers English.
+ * A saved choice (from the header switch or an earlier automatic pick) wins.
+ */
+export function preferredLocale(win = globalThis.window) {
+  const saved = safeGet(win, 'localStorage', LANGUAGE_KEY);
+  if (saved === 'ru' || saved === 'en') return saved;
+  return browserLocale(win) === 'ru' ? 'ru' : 'en';
+}
+
+/**
+ * Sends a non-Russian browser from a Russian page to its English twin and
+ * remembers the detected preference. The English page never redirects back,
+ * so a shared /en/ link still opens in English and the header switch remains
+ * an explicit override.
+ */
+export function routeLanguage({
+  documentRef = globalThis.document,
+  win = globalThis.window,
+} = {}) {
+  const current = pageLocale(documentRef);
+  const saved = safeGet(win, 'localStorage', LANGUAGE_KEY);
+  const preferred = preferredLocale(win);
+
+  if (saved !== 'ru' && saved !== 'en') {
+    safeSet(win, 'localStorage', LANGUAGE_KEY, preferred);
+  }
+
+  if (preferred !== 'en' || current === 'en') return false;
+  const link = documentRef.querySelector('.lang-switch[data-set-lang="en"]');
+  const href = link?.getAttribute('href');
+  if (!href) return false;
+  win?.location?.replace?.(new URL(href, documentRef.baseURI).href);
+  return true;
 }
 
 /**
@@ -117,6 +160,9 @@ export function initLanguage({
   win = globalThis.window,
 } = {}) {
   setupLanguageLinks(documentRef, win);
+  // A locale-based redirect replaces the document; do not flash a suggestion
+  // or bind the task badge on the page that is already leaving.
+  if (routeLanguage({ documentRef, win })) return;
   setupLanguageSuggestion({ documentRef, win });
   // The header task badge lives here because initLanguage() is the single
   // shared entry point called by every page.

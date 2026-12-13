@@ -138,7 +138,7 @@ def main():
             browser = pw.chromium.launch(channel="chrome")
             cleanup.callback(browser.close)
             for name, viewport, touch in VIEWPORTS:
-                context = browser.new_context(viewport=viewport, has_touch=touch)
+                context = browser.new_context(locale='ru-RU', viewport=viewport, has_touch=touch)
                 cleanup.callback(context.close)
                 page = context.new_page()
                 errors = []

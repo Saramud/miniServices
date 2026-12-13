@@ -61,7 +61,7 @@ def run():
         origin = f'http://127.0.0.1:{server.server_port}'
         browser = pw.chromium.launch(channel='chrome')
         errors, external = [], []
-        context = browser.new_context(viewport={'width': 1280, 'height': 900}, accept_downloads=True)
+        context = browser.new_context(locale='ru-RU', viewport={'width': 1280, 'height': 900}, accept_downloads=True)
         context.add_init_script(MOCKS)
         page = context.new_page()
         page.on('pageerror', lambda error: errors.append(str(error)))
@@ -213,7 +213,7 @@ def run():
         page.screenshot(path='.playwright-mcp/ai-dark-mobile.png', full_page=True, animations='disabled')
 
         # Missing API fallback is tested without downloading browser models.
-        unsupported = browser.new_context(viewport={'width':320,'height':760})
+        unsupported = browser.new_context(locale='ru-RU', viewport={'width':320,'height':760})
         unsupported.add_init_script("for(const name of ['Translator','Summarizer','LanguageModel','LanguageDetector']) Object.defineProperty(window,name,{value:undefined,configurable:true});")
         fallback = unsupported.new_page(); fallback.on('pageerror', lambda error: errors.append(str(error)))
         fallback.goto(origin+'/en/summarize-pdf/')
