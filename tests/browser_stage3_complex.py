@@ -47,6 +47,12 @@ def check_poster(browser, origin):
     expect(page.locator("#widthCm")).to_be_visible()
     expect(page.locator("#removeImage")).to_have_class("icon-button image-info__remove")
     assert page.locator("#removeImage").inner_text().strip() == ""
+    assert page.locator("#removeImage").get_attribute("data-tip") == "Удалить"
+    assert page.locator("#removeImage").get_attribute("aria-label") == "Удалить изображение"
+    # Margin and overlap share one row and must start on the same baseline.
+    margin_box = page.locator("#fieldMargin").bounding_box()
+    overlap_box = page.locator("#fieldOverlap").bounding_box()
+    assert abs(margin_box["y"] - overlap_box["y"]) < 1, (margin_box, overlap_box)
     expect(page.locator("#fieldPaper")).to_be_visible()
     assert page.locator("#fieldPaper").evaluate("el => !el.closest('details.advanced')"), (
         "paper size must stay in the main settings"

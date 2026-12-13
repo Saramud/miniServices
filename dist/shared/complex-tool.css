@@ -302,7 +302,8 @@ body.crop-tool {
   margin-top: 16px;
 }
 
-.poster-tool .field:first-child {
+.poster-tool .field:first-child,
+.poster-tool .field-row .field {
   margin-top: 0;
 }
 
