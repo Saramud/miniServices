@@ -1,22 +1,22 @@
 /* Shared UI roles. Artwork and print previews keep their own colours. */
 :root {
   color-scheme: light;
-  --canvas: #f6f8fb;
+  --canvas: #f2f2f7;
   --surface: #ffffff;
-  --surface-secondary: #eef2f7;
-  --ink: #172033;
-  --ink-soft: #344054;
-  --muted: #566276;
-  --muted-strong: #475467;
-  --line: #d7dee8;
-  --line-strong: #8290a4;
-  --accent: #2457d6;
-  --accent-strong: #1d46ae;
-  --accent-soft: #eaf0ff;
-  --accent-pale: #f2f5ff;
+  --surface-secondary: #e5e5ea;
+  --ink: #000000;
+  --ink-soft: #1c1c1e;
+  --muted: #5f5f63;
+  --muted-strong: #48484a;
+  --line: #c6c6c8;
+  --line-strong: #8e8e93;
+  --accent: #0066cc;
+  --accent-strong: #0055b3;
+  --accent-soft: #e8f0fb;
+  --accent-pale: #f2f7fd;
   --on-accent: #ffffff;
-  --focus: #315fce;
-  --danger: #b42318;
+  --focus: #0066cc;
+  --danger: #d70015;
   --danger-bg: #fff0ee;
   --success: #0f766e;
   --success-bg: #e9f7f4;
@@ -47,32 +47,6 @@
   --font-mono: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
 }
 
-@media screen and (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --canvas: #0f141c;
-    --surface: #161d27;
-    --surface-secondary: #202a37;
-    --ink: #edf2f7;
-    --ink-soft: #d6dfea;
-    --muted: #a9b4c2;
-    --muted-strong: #c3cedc;
-    --line: #334155;
-    --line-strong: #6e8096;
-    --accent: #7da2ff;
-    --accent-strong: #a4bdff;
-    --accent-soft: #23365b;
-    --accent-pale: #19283f;
-    --on-accent: #0f141c;
-    --focus: #a4c2ff;
-    --danger: #ff9a91;
-    --danger-bg: #3a211f;
-    --success: #5bd6c8;
-    --success-bg: #15332f;
-    --warning: #ffd181;
-    --warning-bg: #372c19;
-  }
-}
 
 
 *,
@@ -119,6 +93,12 @@ h3 {
 
 a {
   color: inherit;
+}
+
+a:not([class]) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 button,

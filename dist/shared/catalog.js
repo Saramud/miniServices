@@ -40,10 +40,8 @@ export function initCatalog(root = document) {
   let category = 'all';
   let query = '';
 
-  const emptyText = {
-    ru: 'Ничего не найдено. Сбросьте фильтр или выберите категорию.',
-    en: 'Nothing found. Reset the filter or choose a category.',
-  }[document.documentElement.lang?.startsWith('en') ? 'en' : 'ru'];
+  const en = Boolean(document.documentElement.lang?.startsWith('en'));
+  const emptyText = en ? 'No tools in this category.' : 'В этой категории нет инструментов.';
 
   function matches(card) {
     if (category !== 'all' && card.dataset.category !== category) return false;
@@ -68,11 +66,16 @@ export function initCatalog(root = document) {
       button.setAttribute('aria-pressed', String(button.dataset.category === category));
     }
     if (status) {
-      status.textContent = document.documentElement.lang?.startsWith('en')
-        ? `${shown} tools shown`
-        : `Показано инструментов: ${shown}`;
+      status.textContent = en ? `${shown} tools shown` : `Показано инструментов: ${shown}`;
     }
-    if (empty && shown === 0) empty.querySelector('p').textContent = emptyText;
+    if (empty && shown === 0) {
+      empty.querySelector('p').textContent = query
+        ? (en ? `Nothing matches “${query}”.` : `По запросу «${query}» ничего нет.`)
+        : emptyText;
+      if (reset) reset.textContent = query
+        ? (en ? 'Clear search' : 'Очистить поиск')
+        : (en ? 'Reset filter' : 'Сбросить фильтр');
+    }
   }
 
   search.addEventListener('input', () => {

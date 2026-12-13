@@ -21,7 +21,7 @@ export function addDeviceSizeHint(input, { kind, maxBytes }) {
   const label = details.querySelector('#deviceSizeLabel');
   const value = details.querySelector('#deviceSizeValue');
   if (estimate !== null) {
-    label.textContent = ru ? 'Ориентир на файл для устройства' : 'Suggested file size on this device';
+    label.textContent = ru ? 'Рекомендуемый размер файла' : 'Recommended file size';
   } else {
     label.textContent = ru ? 'Лимит сервиса на один файл' : 'Service limit per file';
   }
@@ -34,11 +34,11 @@ export function addDeviceSizeHint(input, { kind, maxBytes }) {
       ? 'Браузер не сообщает объём оперативной памяти. Размер файла, который удастся обработать, зависит от свободной памяти и содержимого файла.'
       : 'This browser does not report device memory. The file size it can process depends on available memory and file contents.';
   } else {
-    const limitText = cap === null
-      ? (ru ? 'У сервиса нет фиксированного лимита на файл.' : 'This service has no fixed file size limit.')
-      : (ru ? `Сервис принимает файлы до ${cap} МиБ.` : `The service accepts files up to ${cap} MiB.`);
+    const limitText = cap !== null && cap <= estimate
+      ? (ru ? ' Это предел сервиса.' : ' This is the service limit.')
+      : '';
     note.textContent = ru
-      ? `Браузер сообщает около ${memory.toLocaleString('ru')} ГиБ оперативной памяти. Ориентир учитывает тип обработки. Фактический размер зависит от свободной памяти и содержимого файла. ${limitText}`
-      : `The browser reports about ${memory} GiB of RAM. The estimate accounts for the type of processing. Actual capacity depends on available memory and file contents. ${limitText}`;
+      ? `Браузер сообщает около ${memory.toLocaleString('ru')} ГиБ оперативной памяти. Оценка учитывает тип обработки; фактический размер зависит от свободной памяти и содержимого файла.${limitText}`
+      : `The browser reports about ${memory} GiB of RAM. The estimate accounts for the type of processing; the actual size depends on available memory and file contents.${limitText}`;
   }
 }

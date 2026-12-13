@@ -8,14 +8,15 @@
 .catalog-page .catalog h1 {
   max-width: none;
   margin: 0 0 6px;
-  font-size: clamp(28px, 4vw, 46px);
-  line-height: 1.08;
+  font-size: clamp(30px, 3vw, 34px);
+  line-height: 1.12;
+  letter-spacing: -0.022em;
 }
 
 .catalog-page .catalog__lead {
   max-width: 62ch;
   margin: 0 0 clamp(18px, 2.6vw, 26px);
-  font-size: clamp(14px, 1.2vw, 16px);
+  font-size: 15px;
 }
 
 /* One quiet search row: no visible label, help text or repeated privacy note. */
@@ -331,4 +332,24 @@
   .catalog-page .scenario-card {
     padding: 11px 12px;
   }
+}
+
+/* iOS segmented control: selected segment is a white knob, not a filled pill. */
+.catalog-page .catalog-filters button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* Empty search result is an ordinary inset card, not a dashed placeholder. */
+.catalog-page .result-empty {
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  min-height: 200px;
+  padding: 28px 24px;
+}
+.catalog-page .result-empty strong {
+  font-size: 17px;
+  font-weight: 590;
 }

@@ -12,12 +12,12 @@ function luminance(hex) {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-test('text, actions and focus indicators have sufficient contrast in both palettes', () => {
+test('text, actions and focus indicators have sufficient contrast in every palette', () => {
   const themes = [...css.matchAll(/:root\s*\{([^}]+)\}/g)].map(([, rules]) =>
     Object.fromEntries([...rules.matchAll(/--([\w-]+):\s*#([\da-f]{6});/gi)]
       .map(([, name, hex]) => [name, luminance(hex)])),
   );
-  assert.equal(themes.length, 2);
+  assert.ok(themes.length >= 1, 'at least one palette');
   for (const colors of themes) {
     for (const [foreground, background, minimum] of [
       ['ink', 'canvas', 4.5], ['muted', 'surface-secondary', 4.5],

@@ -601,7 +601,7 @@ input:disabled {
   max-width: 26ch;
   margin-bottom: 7px;
   font-family: var(--font-sans);
-  font-size: clamp(28px, 3.6vw, 36px);
+  font-size: clamp(28px, 3.4vw, 34px);
   font-weight: 750;
   line-height: 1.1;
   letter-spacing: -0.028em;
@@ -659,6 +659,23 @@ input:disabled {
 .device-size[open] svg { transform: rotate(180deg); }
 .device-size p { max-width: 72ch; margin: 0; padding: 0 12px 12px; color: var(--muted-strong); }
 
+/* Legacy summaries carry no inline chevron, so they read as plain text. */
+.device-size summary:not(:has(svg))::after,
+.guide > summary:not(:has(svg))::after {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin-inline: 8px 4px;
+  border: solid var(--line-strong);
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: rotate(45deg) translateY(-2px);
+}
+.device-size[open] summary:not(:has(svg))::after,
+.guide[open] > summary:not(:has(svg))::after {
+  transform: rotate(225deg) translateY(-2px);
+}
+
 .dropzone {
   position: relative;
   display: flex;
@@ -691,7 +708,8 @@ input:disabled {
   box-shadow: none;
 }
 
-.dropzone:focus-within {
+.dropzone:focus-within,
+.photo-drop:focus-within {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
@@ -2565,4 +2583,180 @@ body[data-compression-results="false"] .result-panel { display: none; }
    focused on the current action. */
 body:not([data-tool-state="success"]):not([data-tool-state="partial-success"]) .result-panel:has(#resultBody[hidden]) {
   display: none;
+}
+
+/* Restyle: mono ink palette, one icon per tool, no tinted tiles. */
+.brand__mark {
+  background: var(--accent);
+}
+.brand__mark svg rect[fill="#2451cc"] {
+  fill: var(--accent);
+}
+.catalog-page .catalog-card {
+  border-radius: 8px;
+}
+.catalog-page .catalog-card .catalog-card__icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+}
+.catalog-page .catalog-card .catalog-card__icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* Category mark in the card corner: same neutral glyphs, colour only here. */
+.catalog-page .catalog-card::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 16px;
+  height: 16px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+.catalog-page .catalog-card[data-category="pdf"]::after {
+  /* Drawn as an image, not generated text: ::after text lands in the link's
+     accessible name, so screen readers announced "PDF" twice per card. */
+  content: "";
+  width: 29px;
+  height: 15px;
+  background-size: 100% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='15'%3E%3Crect width='29' height='15' rx='4' fill='%23D70015'/%3E%3Ctext x='14.5' y='11.2' text-anchor='middle' font-family='system-ui,-apple-system,Segoe UI,Arial,sans-serif' font-size='9.4' font-weight='700' letter-spacing='0.9' fill='%23FFFFFF'%3EPDF%3C/text%3E%3C/svg%3E");
+}
+.catalog-page .catalog-card[data-category="video"]::after {
+  width: 20px;
+  height: 20px;
+  top: 12px;
+  right: 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23FF0000'/%3E%3Cpath d='M9 7.3 17 12l-8 4.7z' fill='%23FFFFFF'/%3E%3C/svg%3E");
+}
+.catalog-page .catalog-card[data-category="text"]::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23007AFF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h8l4 4v14H6z'/%3E%3Cpath d='M14 3v4h4'/%3E%3Cpath d='M9 12h6M9 16h6'/%3E%3C/svg%3E");
+}
+.catalog-page .catalog-card[data-category="image"]::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23248A3D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Ccircle cx='8' cy='10' r='1.5'/%3E%3Cpath d='m3 17 5-5 4 4 2-2 7 6'/%3E%3C/svg%3E");
+}
+.catalog-page .catalog-card:hover {
+  background: var(--surface-secondary);
+  border-color: var(--line-strong);
+}
+.catalog-page .catalog-filters button {
+  border-radius: 6px;
+}
+.catalog-page .catalog-filters button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* iOS-style surface system: grouped background, inset cards, segmented filters. */
+.catalog-page .catalog h1 {
+  font-size: clamp(30px, 3vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.022em;
+}
+.catalog-page .catalog__lead {
+  font-size: 15px;
+}
+.catalog-page .catalog-search__field {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-secondary);
+}
+.catalog-page .catalog-search__field input {
+  background: transparent;
+  font-size: 17px;
+}
+.catalog-page .catalog-filters {
+  gap: 0;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--surface-secondary);
+}
+.catalog-page .catalog-filters button {
+  min-height: 30px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.catalog-page .catalog-filters button:hover,
+.catalog-page .catalog-filters button:focus-visible {
+  background: transparent;
+}
+.catalog-page .catalog-filters button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.catalog-page .catalog-card {
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.catalog-page .catalog-card:hover {
+  background: var(--surface);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+.catalog-page .catalog-card .catalog-card__label {
+  font-size: 17px;
+  font-weight: 590;
+  letter-spacing: -0.01em;
+}
+.catalog-page .catalog-card .catalog-card__desc {
+  font-size: 13px;
+}
+.photo-drop,
+.tool-layout .controls,
+.panel {
+  border-radius: 12px;
+}
+.photo-primary,
+.key--primary {
+  border-radius: 12px;
+}
+
+/* iOS interaction behaviour: press feedback, soft focus, short transitions. */
+body { -webkit-tap-highlight-color: transparent; }
+.catalog-card,
+.catalog-filters button,
+.lang-switch,
+.photo-primary,
+.btn,
+.key {
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease,
+    transform 120ms ease, opacity 120ms ease;
+}
+button:active,
+.btn:active,
+.photo-primary:active,
+.key:active {
+  opacity: 0.72;
+}
+.catalog-page .catalog-card:active {
+  transform: scale(0.99);
+}
+.catalog-search__field:focus-within {
+  box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalog-card,
+  .catalog-filters button,
+  .lang-switch,
+  .photo-primary,
+  .btn,
+  .key {
+    transition: none;
+  }
+  .catalog-page .catalog-card:active {
+    transform: none;
+  }
 }
