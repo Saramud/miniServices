@@ -2382,6 +2382,48 @@ body[data-compression-results="false"] .result-panel { display: none; }
   outline-offset: 2px;
 }
 
+/* Custom colour: a colour-wheel ring around the currently picked ink. The
+   native input stays on top for the OS picker but is visually transparent. */
+.sign-color-custom {
+  position: relative;
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(from 90deg, #ff3b30, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff3b30);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+}
+
+.sign-color-custom::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--picked, #111111);
+  box-shadow: inset 0 0 0 2px #fff;
+  pointer-events: none;
+}
+
+.sign-color-custom input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sign-color-custom:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .sign-preview {
   position: relative;
   display: inline-block;
@@ -2416,6 +2458,31 @@ body[data-compression-results="false"] .result-panel { display: none; }
 
 .sign-placement.is-selected {
   outline-color: var(--accent);
+}
+
+/* Resize grip at the selected placement's bottom-right corner. The range
+   input below stays the keyboard-accessible control. */
+.sign-placement__handle {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  cursor: nwse-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.sign-placement__handle::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 18%);
 }
 
 #scaleRange {

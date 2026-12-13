@@ -288,10 +288,6 @@ body.crop-tool {
   margin-left: auto;
 }
 
-.poster-tool .image-info__remove span {
-  white-space: nowrap;
-}
-
 .poster-tool .status--file {
   margin-top: 8px;
 }
@@ -1298,6 +1294,18 @@ body.crop-tool {
 .organize-tool .pdf-page__frame {
   min-height: 160px;
   border-radius: 6px;
+}
+
+.organize-tool .pdf-page__frame[draggable="true"] {
+  cursor: grab;
+}
+
+.organize-tool .pdf-page__frame[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.organize-tool .pdf-page.is-dragging .pdf-page__frame {
+  opacity: 0.45;
 }
 
 .organize-tool .pdf-page__number {

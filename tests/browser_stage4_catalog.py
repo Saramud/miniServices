@@ -49,6 +49,16 @@ def check_desktop(browser, origin, case):
     assert page.locator(".catalog-card").count() == 29, case["lang"]
     assert page.locator(".catalog-card:visible").count() == 29, case["lang"]
 
+    # Returning from a tool marks exactly that card.
+    tool_url = origin + case["query_href"].replace("./", case["route"])
+    page.goto(tool_url)
+    page.goto(origin + case["route"])
+    recent = page.locator(".catalog-card.is-recent")
+    expect(recent).to_have_count(1)
+    assert recent.get_attribute("href") == case["query_href"], case["lang"]
+    label = page.locator(".catalog-card__recent-label").inner_text()
+    assert label == ("Последний открытый инструмент" if case["lang"] == "ru" else "Last opened tool")
+
     grid = page.locator(".catalog-grid").bounding_box()
     scenarios = page.locator("#catalogScenarios").bounding_box()
     assert grid and grid["y"] < 950, f"{case['lang']}: tools must start above the fold"

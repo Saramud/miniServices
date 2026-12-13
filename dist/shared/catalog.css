@@ -360,3 +360,20 @@
 
 /* Category marks stay visible on phones: they sit at the card's right edge
    and do not take part in the text flow. */
+
+/* The tool the visitor last came back from: a quiet accent edge so the card
+   reads as position, not as another category or a hover fill. */
+.catalog-page .catalog-card.is-recent {
+  border-color: var(--accent);
+}
+
+.catalog-page .catalog-card.is-recent::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}

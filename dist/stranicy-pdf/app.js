@@ -69,6 +69,7 @@ const state = {
   nextKey: 1,
   previewController: null,
 };
+let dragState = null;
 
 const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
   blocked: () => state.busy,
@@ -81,6 +82,10 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
 init();
 
 function init() {
+  el.pageGrid.addEventListener('dragstart', onDragStart);
+  el.pageGrid.addEventListener('dragover', onDragOver);
+  el.pageGrid.addEventListener('drop', onDrop);
+  el.pageGrid.addEventListener('dragend', onDragEnd);
   el.pageGrid.addEventListener('change', (event) => {
     const input = event.target.closest('input[data-key]');
     if (!input) return;
@@ -206,6 +211,7 @@ function makeTile(item) {
   tile.dataset.key = String(item.key);
   const frame = document.createElement('div');
   frame.className = 'pdf-page__frame';
+  frame.draggable = true;
   const canvas = createCanvas(220);
   frame.append(canvas);
   const number = document.createElement('figcaption');
@@ -383,6 +389,70 @@ function orderTiles() {
     if (tile) el.pageGrid.append(tile.tile);
   }
   applyRotations();
+}
+
+function onDragStart(event) {
+  const frame = event.target.closest('.pdf-page__frame');
+  const tile = frame?.closest('.pdf-page');
+  const key = tile ? Number(tile.dataset.key) : NaN;
+  if (!tile || !Number.isFinite(key) || state.busy) {
+    event.preventDefault();
+    return;
+  }
+  dragState = { key, tile, committed: false };
+  event.dataTransfer.effectAllowed = 'move';
+  event.dataTransfer.setData('text/plain', String(key));
+  // Paint the drag image before dimming the original tile.
+  requestAnimationFrame(() => tile.classList.add('is-dragging'));
+}
+
+function onDragOver(event) {
+  if (!dragState) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'move';
+  const target = event.target.closest('.pdf-page');
+  if (!target || target === dragState.tile) return;
+  const rect = target.getBoundingClientRect();
+  const after = event.clientX > rect.left + rect.width / 2;
+  if (after) {
+    if (target.nextElementSibling !== dragState.tile) target.after(dragState.tile);
+  } else if (target.previousElementSibling !== dragState.tile) {
+    target.before(dragState.tile);
+  }
+}
+
+function commitDragOrder() {
+  if (!dragState) return;
+  const order = [...el.pageGrid.querySelectorAll('.pdf-page')].map((tile) => Number(tile.dataset.key));
+  const before = state.plan.map((item) => item.key);
+  const changed = order.length === before.length && order.some((key, index) => key !== before[index]);
+  dragState.committed = true;
+  if (!changed) return;
+  pushHistory();
+  state.previewController?.abort();
+  const byKey = new Map(state.plan.map((item) => [item.key, item]));
+  const next = order.map((key) => byKey.get(key)).filter(Boolean);
+  if (next.length !== state.plan.length) {
+    orderTiles();
+    return;
+  }
+  state.plan = next;
+  orderTiles();
+  invalidateResult();
+  updateToolbar();
+}
+
+function onDrop(event) {
+  if (!dragState) return;
+  event.preventDefault();
+  commitDragOrder();
+}
+
+function onDragEnd() {
+  if (!dragState) return;
+  if (!dragState.committed) orderTiles();
+  dragState.tile.classList.remove('is-dragging');
+  dragState = null;
 }
 
 function resetRotations() {

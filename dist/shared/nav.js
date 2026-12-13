@@ -16,6 +16,7 @@
 import { initJobBadge, clearFinishedJob, getJob, clearJob } from './jobs.js';
 import { cancelTransfer, stageTransfer, receiveTransfer } from './handoff.js';
 import { MAX_CACHED_VIEWS, canEvictView } from './nav-cache.js';
+import { markRecentTool, rememberToolPage } from './recent-tool.js';
 
 const NAV_PATH = new URL('./nav.js', import.meta.url).pathname;
 const STYLESHEET = 'link[rel="stylesheet"]';
@@ -457,6 +458,15 @@ function init() {
   });
 
   clearFinishedJob();
+
+  // Remember the tool the visitor is leaving and mark its card when the
+  // catalog is on screen again, including restored cached views.
+  rememberToolPage();
+  markRecentTool();
+  document.addEventListener('miniservices:navigated', () => {
+    rememberToolPage();
+    markRecentTool();
+  });
 }
 
 init();

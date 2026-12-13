@@ -45,6 +45,8 @@ def check_poster(browser, origin):
     expect(page.locator(".preview-panel")).to_be_visible()
     expect(page.locator(".poster-result")).to_be_visible()
     expect(page.locator("#widthCm")).to_be_visible()
+    expect(page.locator("#removeImage")).to_have_class("icon-button image-info__remove")
+    assert page.locator("#removeImage").inner_text().strip() == ""
     expect(page.locator("#fieldPaper")).to_be_visible()
     assert page.locator("#fieldPaper").evaluate("el => !el.closest('details.advanced')"), (
         "paper size must stay in the main settings"
@@ -224,6 +226,14 @@ def check_organize(browser, origin):
         expect(page.locator("#exportBtn")).to_be_enabled()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
+        initial = page.locator(".pdf-page").evaluate_all("els => els.map(e => e.dataset.key)")
+        page.locator(".pdf-page__frame").first.drag_to(page.locator(".pdf-page__frame").nth(2))
+        page.wait_for_timeout(300)
+        dragged = page.locator(".pdf-page").evaluate_all("els => els.map(e => e.dataset.key)")
+        assert dragged != initial, "drag must change the page order"
+        assert sorted(dragged) == sorted(initial), dragged
+        assert page.locator(".pdf-page__index").all_text_contents() == ["1", "2", "3"]
+
         page.locator(".pdf-page__check input").first.check()
         expect(page.locator("#selectedCount")).to_contain_text("1")
         page.locator("#rotateBtn").click()
@@ -285,6 +295,34 @@ def check_sign(browser, origin):
     page.mouse.click(stage["x"] + stage["width"] / 2, stage["y"] + stage["height"] / 2)
     expect(page.locator(".sign-placement")).to_have_count(1)
     expect(page.locator("#saveBtn")).to_be_enabled()
+
+    # Any colour is available next to the presets and recolours the ink.
+    page.evaluate("""() => {
+        const input = document.getElementById('signColorInput');
+        input.value = '#ff00aa';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    }""")
+    expect(page.locator("#signColorInput")).to_have_value("#ff00aa")
+    ink = page.eval_on_selector("#signPad", """canvas => {
+        const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let index = 0; index < data.length; index += 4) {
+            if (data[index + 3] > 200) return [data[index], data[index + 1], data[index + 2]];
+        }
+        return null;
+    }""")
+    assert ink == [255, 0, 170], ink
+
+    # The selected placement resizes from its bottom-right grip.
+    before = float(page.locator(".sign-placement").evaluate("el => parseFloat(el.style.width)"))
+    handle = page.locator(".sign-placement__handle").bounding_box()
+    page.mouse.move(handle["x"] + handle["width"] / 2, handle["y"] + handle["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(handle["x"] + handle["width"] / 2 + 120, handle["y"] + handle["height"] / 2 + 10, steps=8)
+    page.mouse.up()
+    page.wait_for_timeout(200)
+    after = float(page.locator(".sign-placement").evaluate("el => parseFloat(el.style.width)"))
+    assert after > before, (before, after)
+    assert int(page.locator("#scaleRange").input_value()) == round(after)
 
     page.locator("#saveBtn").click()
     expect(page.locator("#resultBody")).to_be_visible(timeout=60000)
