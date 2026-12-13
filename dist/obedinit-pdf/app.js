@@ -69,6 +69,9 @@ init();
 
 function init() {
   el.mergeBtn.addEventListener('click', startMerge);
+  el.downloadBtn.addEventListener('click', () => {
+    if (state.result) downloadPdfBytes(state.result.bytes, state.result.filename);
+  });
   el.clearAll.addEventListener('click', () => {
     clearAll();
     el.fileInput.focus();

@@ -108,6 +108,10 @@ def check_desktop(browser, origin):
         page.locator(case["build"]).click()
         wait_result(page, case)
         expect(page.locator(case["download"])).to_be_visible()
+        if case["name"] == "merge":
+            with page.expect_download(timeout=30000) as download:
+                page.locator(case["download"]).click()
+            assert Path(download.value.path()).read_bytes()[:4] == b"%PDF", "merge download"
         if case.get("build_hidden_after"):
             expect(page.locator(case["build"])).to_be_hidden()
         else:
