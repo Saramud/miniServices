@@ -494,6 +494,7 @@ async function renderList() {
     if (token !== renderToken) return;
     const groups = groupFiles(files);
     list.replaceChildren();
+    list.classList.toggle('is-empty', !groups.length);
     if (!groups.length) list.append(emptyState());
     else for (const group of groups) list.append(groupRow(group));
     const total = files.reduce((sum, item) => sum + (Number(item.size) || 0), 0);
@@ -513,6 +514,7 @@ async function renderList() {
   } catch (error) {
     if (token !== renderToken) return;
     list.replaceChildren();
+    list.classList.remove('is-empty');
     const message = document.createElement('p');
     message.className = 'files-error';
     message.textContent = errorText(error);

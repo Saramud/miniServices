@@ -2774,7 +2774,7 @@ button:active,
 .files-dialog {
   position: fixed;
   inset: 0 0 0 auto;
-  width: min(408px, 100vw);
+  width: min(460px, 100vw);
   max-width: 100vw;
   height: 100dvh;
   max-height: 100dvh;
@@ -2801,23 +2801,23 @@ button:active,
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 14px;
-  padding: 18px 18px 14px;
+  gap: 16px;
+  padding: 20px 20px 16px;
   border-bottom: 1px solid var(--line);
 }
 
 .files-dialog__head h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: 26px;
   line-height: 1.2;
 }
 
 .files-dialog__note {
-  max-width: 300px;
-  margin: 6px 0 0;
+  max-width: 340px;
+  margin: 8px 0 0;
   color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: 14.5px;
+  line-height: 1.5;
 }
 
 .files-dialog__head .icon-button {
@@ -2825,9 +2825,11 @@ button:active,
 }
 
 .files-dialog__body {
+  display: flex;
   min-height: 0;
   flex: 1;
-  padding: 14px;
+  flex-direction: column;
+  padding: 16px;
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -2845,16 +2847,17 @@ button:active,
 .files-usage {
   margin: 0;
   color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.4;
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 .files-clear {
   flex: none;
-  min-height: 34px;
-  padding: 4px 8px;
+  min-height: 38px;
+  padding: 5px 9px;
   border-color: transparent;
   color: var(--muted);
+  font-size: 14px;
 }
 
 .files-clear:hover:not(:disabled) {
@@ -2864,38 +2867,52 @@ button:active,
 
 .files-list {
   display: grid;
-  gap: 10px;
+  flex: 1;
+  align-content: start;
+  gap: 12px;
+}
+
+.files-list.is-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
 .files-empty {
   display: grid;
+  width: 100%;
+  align-content: center;
   justify-items: center;
-  gap: 6px;
-  padding: 54px 18px 40px;
+  gap: 9px;
+  padding: 32px 20px;
   text-align: center;
 }
 
 .files-empty > svg {
-  width: 30px;
-  height: 30px;
+  width: 38px;
+  height: 38px;
   margin-bottom: 4px;
   color: var(--muted);
 }
 
 .files-empty strong {
-  font-size: 16px;
+  font-size: 20px;
 }
 
 .files-empty p {
-  max-width: 280px;
+  max-width: 330px;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 15.5px;
+  line-height: 1.55;
 }
 
 .files-empty .button {
-  margin-top: 8px;
+  margin-top: 10px;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 14.5px;
 }
 
 .files-error {
@@ -2911,29 +2928,29 @@ button:active,
 
 .files-item {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 3px 10px;
-  padding: 10px;
+  gap: 4px 12px;
+  padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 11px;
   background: #fff;
 }
 
 .files-item__icon {
   display: grid;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   place-items: center;
-  border-radius: 8px;
+  border-radius: 9px;
   color: var(--accent);
   background: var(--accent-pale);
 }
 
 .files-item__icon svg,
 .files-target svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 .files-item__text {
@@ -2944,7 +2961,7 @@ button:active,
 
 .files-item__text strong {
   overflow: hidden;
-  font-size: 13.5px;
+  font-size: 15.5px;
   font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2953,7 +2970,7 @@ button:active,
 .files-item__text span {
   overflow: hidden;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2976,11 +2993,11 @@ button:active,
 .files-group__summary {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 2px;
+  gap: 7px;
+  padding: 7px 2px 4px;
   color: var(--accent);
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: 14.5px;
   font-weight: 650;
   list-style: none;
 }
@@ -3004,15 +3021,16 @@ button:active,
 
 .files-targets {
   display: grid;
-  gap: 6px;
-  padding: 6px 0 2px;
+  gap: 7px;
+  padding: 8px 0 2px;
 }
 
 .files-target {
   width: 100%;
   justify-content: flex-start;
-  min-height: 38px;
-  padding: 6px 10px;
+  min-height: 42px;
+  padding: 8px 12px;
+  font-size: 14.5px;
   text-align: left;
 }
 
@@ -3024,25 +3042,25 @@ button:active,
 
 .files-group__summary {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
-  gap: 3px 10px;
-  padding: 10px;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 12px;
   color: var(--ink);
 }
 
 .files-group__icon {
   display: grid;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   place-items: center;
-  border-radius: 8px;
+  border-radius: 9px;
   color: var(--accent);
   background: var(--accent-pale);
 }
 
 .files-group__icon svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 .files-group__text {
@@ -3052,14 +3070,14 @@ button:active,
 }
 
 .files-group__text strong {
-  font-size: 13.5px;
+  font-size: 15.5px;
   font-weight: 650;
 }
 
 .files-group__text span {
   overflow: hidden;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3071,8 +3089,8 @@ button:active,
 
 .files-group__body {
   display: grid;
-  gap: 8px;
-  padding: 0 10px 10px;
+  gap: 9px;
+  padding: 0 12px 12px;
 }
 
 .files-group__body .files-item {
@@ -3135,9 +3153,18 @@ button:active,
   color: #fff;
   background: var(--ink);
   box-shadow: 0 10px 26px rgba(16, 27, 51, 0.22);
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.4;
   transform: translateX(-50%);
+}
+
+.files-dialog .files-toast {
+  position: absolute;
+  right: 16px;
+  bottom: 76px;
+  left: 16px;
+  max-width: none;
+  transform: none;
 }
 
 .files-toast[hidden] {
@@ -3164,7 +3191,7 @@ button:active,
 .files-confirm {
   width: min(380px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
-  padding: 20px;
+  padding: 22px;
   border: 1px solid var(--line);
   border-radius: 14px;
   color: var(--ink);
@@ -3173,15 +3200,15 @@ button:active,
 }
 
 .files-confirm h2 {
-  margin: 0 0 8px;
-  font-size: 19px;
+  margin: 0 0 9px;
+  font-size: 21px;
 }
 
 .files-confirm p {
   margin: 0;
   color: var(--ink-soft);
-  font-size: 13.5px;
-  line-height: 1.5;
+  font-size: 14.5px;
+  line-height: 1.55;
 }
 
 .files-confirm__actions {
@@ -3221,11 +3248,17 @@ html.files-dialog-open body {
   }
 
   .files-usage {
-    font-size: 12px;
+    font-size: 13.5px;
   }
 
   .files-toast {
     bottom: 14px;
+  }
+
+  .files-dialog .files-toast {
+    right: 12px;
+    bottom: 72px;
+    left: 12px;
   }
 }
 
