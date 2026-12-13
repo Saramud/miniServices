@@ -149,12 +149,53 @@
 
 .catalog-page .catalog-card.is-user-hidden:hover,
 .catalog-page .catalog-card.is-user-hidden:focus-visible {
-  opacity: 0.62;
+  opacity: 0.8;
 }
 
 .catalog-page .catalog-card.is-user-hidden .catalog-card__label {
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
+}
+
+.catalog-page .catalog-card__eye {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  display: none;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+
+.catalog-page .catalog-card__eye svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+
+.catalog-page .catalog-grid[data-editing="true"] .catalog-card:hover .catalog-card__eye,
+.catalog-page .catalog-grid[data-editing="true"] .catalog-card:focus-visible .catalog-card__eye {
+  display: grid;
+}
+
+.catalog-page .catalog-card.is-user-hidden .catalog-card__eye {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.catalog-page .catalog-grid[data-editing="true"] .catalog-card::after {
+  transition: opacity 120ms ease;
+}
+
+.catalog-page .catalog-grid[data-editing="true"] .catalog-card:hover::after,
+.catalog-page .catalog-grid[data-editing="true"] .catalog-card:focus-visible::after {
+  opacity: 0;
 }
 
 /* Compact app-catalog cards: one icon, one name, one short line. */

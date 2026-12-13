@@ -87,6 +87,26 @@ export function initCatalog(root = document) {
   const knownIds = new Set(cardIds.values());
   let hidden = new Set(readHiddenToolIds().filter((id) => knownIds.has(id)));
 
+  // A hover/focus badge shows the action: crossed eye hides, open eye restores.
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  for (const card of cards) {
+    const sprite = card.querySelector('.catalog-card__icon use')?.getAttribute('href')?.split('#')[0]
+      || './catalog-icons.svg';
+    const eye = document.createElement('span');
+    eye.className = 'catalog-card__eye';
+    eye.setAttribute('aria-hidden', 'true');
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    const use = document.createElementNS(SVG_NS, 'use');
+    use.dataset.sprite = sprite;
+    use.setAttribute('href', `${sprite}#icon-eye-off`);
+    svg.append(use);
+    eye.append(svg);
+    card.append(eye);
+  }
+
   function cardTitle(card) {
     return card.querySelector('.catalog-card__label')?.textContent.trim() || card.textContent.trim();
   }
@@ -136,6 +156,11 @@ export function initCatalog(root = document) {
       const id = cardIds.get(card);
       const userHidden = hidden.has(id);
       card.classList.toggle('is-user-hidden', editing && userHidden);
+      const eyeUse = card.querySelector('.catalog-card__eye use');
+      if (eyeUse) {
+        const sprite = eyeUse.dataset.sprite || './catalog-icons.svg';
+        eyeUse.setAttribute('href', `${sprite}#${userHidden ? 'icon-eye' : 'icon-eye-off'}`);
+      }
       if (editing) {
         card.setAttribute('role', 'button');
         card.setAttribute('aria-pressed', String(userHidden));

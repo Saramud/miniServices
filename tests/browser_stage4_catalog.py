@@ -114,8 +114,15 @@ def check_desktop(browser, origin, case):
     assert target.get_attribute("aria-pressed") == "true"
     assert "is-user-hidden" in target.get_attribute("class")
     assert target.is_visible(), "a hidden tool stays visible while editing"
+    target.hover()
+    eye = target.locator(".catalog-card__eye")
+    expect(eye).to_be_visible()
+    assert eye.locator("use").get_attribute("href").endswith("#icon-eye")
     target.click()
     assert target.get_attribute("aria-pressed") == "false"
+    target.hover()
+    expect(eye).to_be_visible()
+    assert eye.locator("use").get_attribute("href").endswith("#icon-eye-off")
     target.click()
     edit.click()
     assert edit.get_attribute("aria-pressed") == "false"
