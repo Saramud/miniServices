@@ -855,6 +855,17 @@ body:not([data-has-file="true"]) .media-details {
   margin-top: var(--space-3);
 }
 
+/* Some stage-3 pages put Clear and the file status straight into the section
+   instead of the .inline-actions wrapper, so the button sat flush against the
+   "Ограничения файла" box and the status flush against the button. */
+.file-pick + #clearAll {
+  margin-top: var(--space-3);
+}
+
+#clearAll + #fileStatus {
+  margin-top: 10px;
+}
+
 .notice:empty,
 .status:empty,
 .preview-note:empty {
