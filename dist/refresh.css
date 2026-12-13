@@ -330,8 +330,9 @@ legend,
 }
 
 .button:hover:not(:disabled) {
-  border-color: var(--line-strong);
-  background: var(--accent-pale);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  background: var(--surface);
 }
 
 .button:active:not(:disabled) {
@@ -358,9 +359,9 @@ legend,
 }
 
 .button--ghost:hover:not(:disabled) {
-  color: var(--ink);
-  border-color: var(--line-strong);
-  background: var(--accent-pale);
+  color: var(--accent-strong);
+  border-color: var(--accent);
+  background: var(--surface);
 }
 
 .button--danger:hover:not(:disabled),
@@ -393,7 +394,7 @@ legend,
 .small-download:hover:not(:disabled) {
   border-color: var(--line-strong);
   color: var(--accent);
-  background: var(--accent-pale);
+  background: var(--surface);
 }
 
 .icon-button:active:not(:disabled),
@@ -796,6 +797,7 @@ body[data-has-file="true"] .dropzone {
   display: inline-flex;
   width: auto;
   max-width: 100%;
+  height: auto;
   min-height: 44px;
   flex-direction: row;
   gap: 7px;
@@ -928,7 +930,7 @@ body[data-tool-state="partial-success"] .result-panel .page-badge {
   font-size: 13px;
 }
 
-.tool-main .dropzone__title {
+body:not([data-has-file="true"]) .tool-main .dropzone__title {
   min-height: 50px;
   padding: 13px 26px;
   border-radius: 12px;
@@ -1575,7 +1577,8 @@ body[data-compression-results="false"] .result-panel { display: none; }
 .catalog-card:hover {
   border-color: var(--line-strong);
   color: var(--ink);
-  background: var(--accent-pale);
+  background: var(--surface);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
 }
 
 .catalog-card:active {
@@ -1687,7 +1690,7 @@ body[data-compression-results="false"] .result-panel { display: none; }
 .catalog-search__field button:hover,
 .catalog-search__field button:focus-visible {
   color: var(--ink);
-  background: var(--accent-pale);
+  background: transparent;
 }
 
 .catalog-search .help {
@@ -1737,9 +1740,10 @@ body[data-compression-results="false"] .result-panel { display: none; }
 
 .scenario-card:hover,
 .scenario-card:focus-visible {
-  border-color: var(--accent);
+  border-color: var(--line-strong);
   color: var(--ink);
-  background: var(--accent-pale);
+  background: var(--surface);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
 }
 
 .scenario-card__icon {
@@ -1809,7 +1813,7 @@ body[data-compression-results="false"] .result-panel { display: none; }
 .catalog-filters button:hover,
 .catalog-filters button:focus-visible {
   border-color: var(--accent);
-  background: var(--accent-pale);
+  background: transparent;
 }
 
 .catalog-filters button[aria-pressed="true"] {
@@ -1918,7 +1922,7 @@ body[data-compression-results="false"] .result-panel { display: none; }
 .footer-tools a:hover {
   border-color: var(--line-strong);
   color: var(--accent);
-  background: var(--accent-pale);
+  background: var(--surface);
 }
 
 .footer-tools a:active {
@@ -2638,7 +2642,7 @@ body:not([data-tool-state="success"]):not([data-tool-state="partial-success"]) .
   height: 20px;
   top: 12px;
   right: 12px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23FF0000'/%3E%3Cpath d='M9 7.3 17 12l-8 4.7z' fill='%23FFFFFF'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23FF2B42'/%3E%3Cpath d='M9 7.3 17 12l-8 4.7z' fill='%23FFFFFF'/%3E%3C/svg%3E");
 }
 .catalog-page .catalog-card[data-category="text"]::after {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23007AFF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h8l4 4v14H6z'/%3E%3Cpath d='M14 3v4h4'/%3E%3Cpath d='M9 12h6M9 16h6'/%3E%3C/svg%3E");
@@ -2768,8 +2772,8 @@ button:active,
 
 /* One drop zone on phones too: same height regardless of tool family. */
 @media (max-width: 680px) {
-  body .tool-main:not([data-has-file="true"]) .dropzone,
-  body .tool-main:not([data-has-file="true"]) .photo-drop {
+  body:not([data-has-file="true"]) .tool-main .dropzone,
+  body:not([data-has-file="true"]) .tool-main .photo-drop {
     min-height: 160px;
     padding: 20px 16px;
   }

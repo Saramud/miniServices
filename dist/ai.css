@@ -11,7 +11,7 @@
 .ai-box .button--primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .ai-box .button--primary:hover:not(:disabled) { background: var(--accent-strong); color: var(--on-accent); }
 .ai-box .button--ghost { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
-.ai-box .button--ghost:hover:not(:disabled) { background: var(--surface-secondary); color: var(--ink); }
+.ai-box .button--ghost:hover:not(:disabled) { background: var(--surface); color: var(--accent-strong); border-color: var(--accent); }
 body[data-ai-mode] .tool-main .dropzone { background: var(--accent-pale); color: var(--accent-strong); border-color: var(--line-strong); }
 body[data-ai-mode] .tool-main .dropzone .dropzone__title { color: var(--on-accent); }
 body[data-ai-mode][data-has-file="true"] .tool-main .dropzone .dropzone__title { color: var(--accent-strong); }
@@ -31,14 +31,27 @@ textarea.ai-editor { display:block; width:100%; min-height:240px; padding:12px; 
 .ai-source-matches { overflow-wrap:anywhere; font-size:14px; }
 .speech-export-format { display:grid; gap:5px; }
 .speech-export-format select { padding:9px; border:1px solid #c7d2e6; border-radius:8px; font:inherit; }
-.ai-pdf-paste { margin-top: 4px; border-top: 1px solid var(--line); }
+/* The paste block and source search sit inside the same 22px gutter as the
+   controls above; without it they ran into the card edge and the search field
+   finished exactly on the card border. */
+.ai-pdf-paste { margin-top: 0; padding: 0 22px; }
 .ai-pdf-paste > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 4px 0; font-weight: 650; color: var(--ink); cursor: pointer; list-style: none; }
 .ai-pdf-paste > summary::-webkit-details-marker { display: none; }
-.ai-pdf-paste > summary::after { content: '+'; flex: none; color: var(--muted-strong); font-size: 20px; font-weight: 400; line-height: 1; }
-.ai-pdf-paste[open] > summary::after { content: '\2212'; }
+.ai-pdf-paste > summary::after { content: ''; width: 8px; height: 8px; flex: none; margin-inline: 8px 4px; border: solid var(--line-strong); border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-2px); }
+.ai-pdf-paste[open] > summary::after { transform: rotate(225deg) translateY(-2px); }
 .ai-pdf-paste .ai-pdf-form { padding: 4px 0 16px; }
 .ai-pdf-paste .ai-input { min-height: 120px; }
-.ai-source-search { display: block; margin-top: 12px; font-weight: 600; }
+.ai-source-search { display: block; margin: 12px 22px 22px; font-weight: 600; }
 .ai-source-search input { width: 100%; min-height: 44px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; }
+.ai-source-matches { margin: 0 22px 22px; }
+.ai-source-matches:empty { display: none; }
+body[data-ai-mode] #clearAll { width: auto; min-height: 44px; padding: 2px 4px; border-color: transparent; color: var(--muted); background: transparent; font-size: 13px; }
+body[data-ai-mode] #clearAll:hover:not(:disabled) { color: var(--danger); background: transparent; }
 body:not([data-has-file="true"]) .ai-source-search,
 body:not([data-has-file="true"]) .ai-source-matches { display: none; }
+
+@media (max-width: 480px) {
+  .ai-pdf-paste { padding: 0 16px; }
+  .ai-source-search { margin: 12px 16px 16px; }
+  .ai-source-matches { margin: 0 16px 16px; }
+}

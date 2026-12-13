@@ -62,7 +62,7 @@
 
 .lang-suggestion__dismiss:hover {
   color: var(--ink);
-  background: var(--accent-soft);
+  background: transparent;
 }
 
 .photo-drop {
@@ -364,7 +364,7 @@ body[data-has-file="true"] .photo-editor {
 
 .photo-tile__actions .icon-button:hover:not(:disabled) {
   color: var(--accent-strong);
-  background: var(--accent-pale);
+  background: var(--surface);
 }
 
 .photo-tile__actions .icon-button--danger:hover:not(:disabled) {

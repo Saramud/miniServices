@@ -49,8 +49,8 @@ body.crop-tool {
 
 .button--quiet:hover:not(:disabled) {
   border-color: var(--line-strong);
-  color: var(--ink);
-  background: var(--surface-secondary);
+  color: var(--accent-strong);
+  background: transparent;
 }
 
 .button--quiet:focus-visible {
@@ -221,6 +221,7 @@ body.crop-tool {
 }
 
 .poster-tool[data-has-file="true"] .dropzone__title {
+  min-height: 0;
   padding: 0;
   color: var(--accent-strong);
   background: transparent;
@@ -566,6 +567,7 @@ body[data-media-mode].media-tool[data-has-file="true"] .dropzone {
 }
 
 .media-tool[data-has-file="true"] .dropzone__title {
+  min-height: 0;
   padding: 0;
   color: var(--accent-strong);
   background: transparent;
@@ -900,6 +902,7 @@ body[data-media-mode].media-tool[data-has-file="true"] .dropzone {
 }
 
 .sign-tool[data-has-file="true"] .dropzone__title {
+  min-height: 0;
   padding: 0;
   color: var(--accent-strong);
   background: transparent;
@@ -1190,6 +1193,7 @@ body[data-media-mode].media-tool[data-has-file="true"] .dropzone {
 }
 
 .organize-tool[data-has-file="true"] .dropzone__title {
+  min-height: 0;
   padding: 0;
   color: var(--accent-strong);
   background: transparent;
@@ -1311,7 +1315,7 @@ body[data-media-mode].media-tool[data-has-file="true"] .dropzone {
 
 .organize-tool .organize-actions .button:hover:not(:disabled) {
   border-color: var(--line-strong);
-  background: var(--surface-secondary);
+  background: var(--surface);
 }
 
 .organize-tool .pdf-pages {
@@ -1532,6 +1536,7 @@ body[data-media-mode].media-tool[data-has-file="true"] .dropzone {
 }
 
 .subtitle-tool[data-has-file="true"] .dropzone__title {
+  min-height: 0;
   padding: 0;
   color: var(--accent-strong);
   background: transparent;
@@ -1887,6 +1892,7 @@ body[data-media-mode].media-tool[data-has-file="true"] .dropzone {
 }
 
 .crop-tool[data-has-file="true"] .dropzone__title {
+  min-height: 0;
   padding: 0;
   color: var(--accent-strong);
   background: transparent;

@@ -682,7 +682,7 @@
 
 .download-jump:hover {
   border-color: var(--line-strong);
-  background: var(--accent-pale);
+  background: var(--surface);
 }
 
 .download-jump__label {
