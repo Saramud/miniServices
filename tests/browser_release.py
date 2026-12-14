@@ -41,6 +41,16 @@ def check_release(root):
             assert page.goto(url).ok
             assert page.locator('link[rel="canonical"]').get_attribute("href") == loc.text
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), loc.text
+            assert page.evaluate("""() => {
+                const mark = document.querySelector('.brand__logo');
+                const icon = document.querySelector('link[rel="icon"]');
+                const lang = document.querySelector('.site-header .lang-switch');
+                const top = mark.getBoundingClientRect();
+                const switchBox = lang.getBoundingClientRect();
+                return mark.complete && mark.naturalWidth > 0
+                    && mark.src === new URL('miniServices.svg', icon.href).href
+                    && top.height >= 28 && top.bottom > switchBox.top && top.top < switchBox.bottom;
+            }"""), url
             assert no_js.goto(url).ok
             assert no_js.locator("main h1").is_visible(), url
             if page.locator("#fileInput").count():

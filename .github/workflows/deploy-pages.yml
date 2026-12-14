@@ -44,7 +44,7 @@ jobs:
             dist/shared/vendor/searchable-pdf
           key: vendor-${{ hashFiles('package-lock.json', 'scripts/vendor-video.js', 'scripts/vendor-stt.js', 'scripts/vendor-pdf.js', 'scripts/vendor-heif.js', 'scripts/vendor-vision.js', 'scripts/vendor-searchable-pdf.js') }}
 
-      - name: Vendor FFmpeg.wasm and Whisper tiny
+      - name: Vendor FFmpeg.wasm and Whisper base
         if: steps.vendor.outputs.cache-hit != 'true'
         run: npm run vendor
 

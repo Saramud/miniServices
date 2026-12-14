@@ -27,6 +27,7 @@ import {
   STAGE_KEYS,
   buildExtractArgs,
   buildSpeechChunks,
+  cleanSpeechResult,
   classifyExtractionFailure,
   detectSpeechWindows,
   exceedsDurationLimit,
@@ -163,7 +164,7 @@ const transcriptWrap = document.createElement('label'); transcriptWrap.textConte
 const transcriptEditor = document.createElement('textarea'); transcriptEditor.id = 'untimedTranscript'; transcriptEditor.className = 'ai-text ai-editor'; transcriptEditor.rows = 12; transcriptWrap.append(transcriptEditor); el.cueList.after(transcriptWrap);
 transcriptEditor.oninput = () => { if (!state.result?.timingIncomplete) return; state.result.transcript = transcriptEditor.value; state.result.qualityWarnings = transcriptQualityWarnings(transcriptEditor.value); renderResultInfo(); updateButtons(); };
 const qualityNote = document.createElement('p'); qualityNote.id = 'transcriptQualityWarning'; qualityNote.className = 'error-text'; qualityNote.setAttribute('role','status'); qualityNote.hidden = true;
-qualityNote.textContent = t('В выводе модели обнаружены повторяющиеся символы или другой алфавит. Это может быть ошибкой распознавания. Проверьте язык и исправьте текст перед использованием; исходный вывод не удалён.', 'The model output contains repeated characters or another script. This may be a recognition error. Check the language and edit the text before using it; the original output has been retained.'); el.cueList.before(qualityNote);
+el.cueList.before(qualityNote);
 
 const subtitleAI = mountSubtitleAI(el.resultName.closest('.panel'), { en: IS_EN, getData: () =>
   state.result?.timingIncomplete ? { name: state.result.name, text: state.result.transcript } : state.result?.bytes ? { name: state.result.name, parsed: parseSubtitles(new TextDecoder().decode(state.result.bytes), { format: 'srt' }) } : null });
@@ -502,7 +503,7 @@ async function start() {
       bytes: srt ? encoder.encode(srt) : null,
       timingIncomplete: speech.timingIncomplete,
       transcript: speech.timingIncomplete ? speech.text : '',
-      qualityWarnings: transcriptQualityWarnings(speech.text),
+      qualityWarnings: speech.qualityWarnings,
       name,
       cues: speech.cues,
       duration: speech.duration,
@@ -528,7 +529,7 @@ async function start() {
       'is-success',
     );
     setProcessStatus(
-      speech.timingIncomplete ? t('Часть меток времени не получена. Полный текст модели сохранён без выдуманных таймкодов; проверьте слова и возможные повторы на границах частей.', 'Some timestamps were not returned. Model text is retained without invented timing; check wording and possible repetitions at chunk boundaries.') : t(
+      speech.timingIncomplete ? t('Часть меток времени не получена. Проверьте текст и возможные повторы на границах частей.', 'Some timestamps are missing. Check the wording and possible repetitions at chunk boundaries.') : t(
         'Распознавание завершено. Проверьте метки времени и скачайте SRT.',
         'Recognition finished. Check the timestamps and download the SRT.',
       ),
@@ -701,9 +702,10 @@ function transcribeChunks(worker, samples, chunks, totalDuration, token) {
       Promise.resolve(),
     )
     .then(() => {
-      const merged = mergeCues(cues, totalDuration);
-      if (!merged.length && !texts.length) throw makeError('no-speech');
-      return { cues: merged, duration: totalDuration, text: texts.join('\n\n'), timingIncomplete: timingIncomplete || (!merged.length && texts.length > 0) };
+      const speech = cleanSpeechResult({ cues, text: texts.join('\n\n') });
+      const merged = mergeCues(speech.cues, totalDuration);
+      if (!merged.length && !speech.text) throw makeError('no-speech');
+      return { ...speech, cues: merged, duration: totalDuration, timingIncomplete: timingIncomplete || !merged.length };
     });
 }
 
@@ -1228,6 +1230,11 @@ function renderResultInfo() {
   subtitleAI.update();
   const result = state.result;
   qualityNote.hidden = !result?.qualityWarnings?.length;
+  qualityNote.textContent = result?.qualityWarnings?.includes('removed-loop')
+    ? t('Модель зациклилась при распознавании. Длинный повтор символов или фразы удалён. Сверьте текст с записью или запустите распознавание ещё раз.', 'The speech model got stuck in a loop. A long run of repeated characters or a repeated phrase was removed. Check the text against the recording or run recognition again.')
+    : result?.qualityWarnings?.includes('phrase-repetition')
+      ? t('В тексте несколько раз подряд повторяется слово или фраза. Это может быть ошибкой распознавания: сверьте текст с записью или запустите распознавание ещё раз.', 'A word or phrase repeats several times in a row. This may be a recognition error: check the text against the recording or run recognition again.')
+      : t('В тексте есть повторяющиеся символы или другой алфавит. Проверьте язык и исправьте текст перед использованием.', 'The text contains repeated characters or another script. Check the language and edit the text before using it.');
   el.resultBadge.textContent = state.busy ? t('Работаем', 'Working') : result?.qualityWarnings?.length ? t('Требует проверки', 'Needs review') : result
     ? result.language === state.language ? t('Готово', 'Ready') : t('Предыдущий результат', 'Previous result')
     : t('Локально', 'Local');

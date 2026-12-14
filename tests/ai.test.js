@@ -46,7 +46,10 @@ test('capability checks never create or download a model and reject missing APIs
 });
 
 test('translation preserves VTT header, IDs, positioning, markup, entities, lines and every timing', async () => {
-  const f = fixture({ translate: (text) => ({ 'Привет': 'Hello', 'мир': 'world', 'Вторая строка': 'Second line' })[text] });
+  const f = fixture({ translate: (text) => text
+    .replace('Привет', 'Hello')
+    .replace('мир', 'world')
+    .replace('Вторая строка', 'Second line') });
   const input = parseSubtitles('WEBVTT\n\nintro\n00:00:01.234 --> 00:00:03.456 align:start\n<i>Привет</i> мир &amp;\nВторая строка\n');
   const translated = await f.adapter.translateSubtitles(input, f.options);
   assert.deepEqual(translated.cues.map(({ id, startMs, endMs, settings }) => ({ id, startMs, endMs, settings })), input.cues.map(({ id, startMs, endMs, settings }) => ({ id, startMs, endMs, settings })));
@@ -54,6 +57,9 @@ test('translation preserves VTT header, IDs, positioning, markup, entities, line
   assert.equal(translated.cues[0].text, '<i>Hello</i> world &amp;\nSecond line');
   assert.match(serializeSubtitles(translated), /intro\n00:00:01.234 --> 00:00:03.456 align:start/);
   assert.equal(input.cues[0].text, '<i>Привет</i> мир &amp;\nВторая строка');
+  const calls = f.calls.filter(([kind]) => kind === 'translate').map(([, text]) => text);
+  assert.equal(calls.length, 1, 'the whole cue is translated in one request, not line by line');
+  assert.ok(!calls[0].includes('<i>') && !calls[0].includes('&amp;') && !calls[0].includes('\n'));
   assert.deepEqual(f.destroyed, ['Translator']);
   assert.ok(f.progress.some((item) => item.stage === 'download' && item.progress === 0.5));
 });

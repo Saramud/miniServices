@@ -468,9 +468,131 @@ export function speechWindowResult(result, duration) {
   const clean = text && !isNonSpeechCue(text) && !isLikelyHallucination(text) ? text : '';
   return { cues, text: clean, timingIncomplete: Boolean(clean) };
 }
+// Only process model output, never edits. A single foreign word or an
+// elongated Russian/English vowel is not evidence of this decoder loop.
+const PHRASE_WORD = /[\p{L}\p{N}]+(?:[-'’][\p{L}\p{N}]+)*/gu;
+export const PHRASE_LOOP_WARN_REPEATS = 4;
+export const PHRASE_LOOP_REMOVE_REPEATS = 8;
+const MAX_LOOP_WORDS = 6;
+
+function phraseWords(text) {
+  const words = [];
+  for (const match of String(text || '').matchAll(PHRASE_WORD)) {
+    words.push({ key: match[0].toLocaleLowerCase(), start: match.index, end: match.index + match[0].length });
+  }
+  return words;
+}
+
+function samePhrase(words, left, right, length) {
+  for (let offset = 0; offset < length; offset += 1) {
+    if (words[left + offset].key !== words[right + offset].key) return false;
+  }
+  return true;
+}
+
+/**
+ * Consecutive repeats of a word sequence in model output. A real recording
+ * can repeat a word a few times; the long runs here are decoder loops.
+ * Ranges are sorted and non-overlapping.
+ */
+export function findPhraseLoops(text, minRepeats = PHRASE_LOOP_WARN_REPEATS) {
+  const threshold = Math.max(2, Math.floor(Number(minRepeats) || PHRASE_LOOP_WARN_REPEATS));
+  const words = phraseWords(text);
+  const found = [];
+  const covered = (start, end) => found.some((loop) => start < loop.endIndex && end > loop.startIndex);
+  for (let unit = 1; unit <= MAX_LOOP_WORDS; unit += 1) {
+    for (let index = 0; index + unit * threshold <= words.length; index += 1) {
+      let repeats = 1;
+      while (
+        index + (repeats + 1) * unit <= words.length &&
+        samePhrase(words, index, index + repeats * unit, unit)
+      ) repeats += 1;
+      if (repeats < threshold) continue;
+      const endIndex = index + repeats * unit;
+      if (covered(index, endIndex)) continue;
+      found.push({
+        startIndex: index,
+        endIndex,
+        unit,
+        repeats,
+        start: words[index].start,
+        end: words[index + unit - 1].end,
+        endAll: words[endIndex - 1].end,
+      });
+      index = endIndex - 1;
+    }
+  }
+  return found.sort((a, b) => a.start - b.start);
+}
+
+export function collapsePhraseLoops(text, minRepeats = PHRASE_LOOP_REMOVE_REPEATS) {
+  const source = String(text || '');
+  const loops = findPhraseLoops(source, minRepeats);
+  if (!loops.length) return { text: source, changed: false };
+  let result = '';
+  let cursor = 0;
+  for (const loop of loops) {
+    result += source.slice(cursor, loop.start);
+    // Keep the first occurrence, including surrounding punctuation inside it.
+    result += source.slice(loop.start, loop.end);
+    cursor = loop.endAll;
+  }
+  result += source.slice(cursor);
+  return {
+    text: result.replace(/[ \t]{2,}/g, ' ').replace(/ *\n */g, '\n').trim(),
+    changed: true,
+  };
+}
+
+function collapseCueLoops(cues, minRepeats) {
+  const result = [];
+  for (let index = 0; index < cues.length;) {
+    const first = cues[index];
+    const key = phraseWords(first.text).map((word) => word.key).join(' ');
+    let repeats = 1;
+    if (key) {
+      while (index + repeats < cues.length) {
+        const next = cues[index + repeats];
+        const nextKey = phraseWords(next.text).map((word) => word.key).join(' ');
+        if (nextKey !== key) break;
+        repeats += 1;
+      }
+    }
+    if (repeats >= minRepeats) {
+      result.push({ ...first, end: Math.max(first.end, cues[index + repeats - 1].end) });
+      index += repeats;
+    } else {
+      result.push(first);
+      index += 1;
+    }
+  }
+  return result.length === cues.length ? { cues: result, changed: false } : { cues: result, changed: true };
+}
+
+export function cleanSpeechResult(speech) {
+  const loop = /([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}])\1{12,}/gu;
+  let removed = false;
+  function clean(text) {
+    let value = String(text || '').replace(loop, ' ');
+    if (value !== String(text || '')) removed = true;
+    const collapsed = collapsePhraseLoops(value, PHRASE_LOOP_REMOVE_REPEATS);
+    if (collapsed.changed) { removed = true; value = collapsed.text; }
+    if (value === text) return value;
+    return value.replace(/ +/g, ' ').trim();
+  }
+  const text = clean(speech.text);
+  let cues = speech.cues.map((cue) => ({ ...cue, text: clean(cue.text) })).filter((cue) => cue.text);
+  const collapsedCues = collapseCueLoops(cues, PHRASE_LOOP_REMOVE_REPEATS);
+  if (collapsedCues.changed) { removed = true; cues = collapsedCues.cues; }
+  const qualityWarnings = transcriptQualityWarnings(text);
+  if (removed) qualityWarnings.push('removed-loop');
+  return { ...speech, text, cues, qualityWarnings };
+}
+
 export function transcriptQualityWarnings(text) {
   const value = String(text || ''), warnings = [];
   if (/(\p{L})\1{12,}/u.test(value)) warnings.push('repetition');
+  if (findPhraseLoops(value, PHRASE_LOOP_WARN_REPEATS).length) warnings.push('phrase-repetition');
   if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(value)) warnings.push('unexpected-script');
   return warnings;
 }

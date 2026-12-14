@@ -2,7 +2,7 @@
  * Local speech-recognition worker.
  *
  * Nothing here contacts a CDN. The Transformers.js bundle, ONNX Runtime WASM
- * and the quantized Whisper tiny model are fetched from this same directory
+ * and the quantized Whisper base model are fetched from this same directory
  * only when the user starts a transcription. The ONNX worker is kept on one
  * thread, so SharedArrayBuffer and COOP/COEP headers are not required.
  */
@@ -12,7 +12,7 @@ import {
   speechWindowResult,
 } from './stt.js';
 
-const MODEL_ID = 'onnx-community/whisper-tiny';
+const MODEL_ID = 'onnx-community/whisper-base';
 const RUNTIME_URL = new URL(
   './vendor/whisper/transformers.min.js',
   import.meta.url,
@@ -132,6 +132,8 @@ async function transcribe(message) {
       // Overlapping windows help the merge step keep words at the boundary.
       stride_length_s: 5,
       force_full_sequences: false,
+      // Stop the decoder from repeating the same 4-token sequence in a loop.
+      no_repeat_ngram_size: 4,
     });
 
     const offset =

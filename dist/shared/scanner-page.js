@@ -16,6 +16,15 @@ if (isActiveView(import.meta.url)) {
   let pages = [], selected = 0, serial = 0, controller, lease, result, resultURL, preview, pointer, importing = false, drawToken = 0;
   let rectSource = null, rectPage = null, rectFrame = 0;
   const report = (message) => { $('processStatus').textContent = message; };
+  function showFileErrors(messages) {
+    const list = $('fileErrors');
+    list.replaceChildren(...messages.map((message) => {
+      const item = document.createElement('li');
+      item.textContent = message;
+      return item;
+    }));
+    list.hidden = !messages.length;
+  }
   function clearResult() { result = null; if (resultURL) URL.revokeObjectURL(resultURL); resultURL = null; $('resultImage').removeAttribute('src'); $('resultBody').hidden = true; }
   // A page row only needs a 96x120 preview. Drawing it now avoids decoding ten
   // full-size photos again just to paint tiny thumbnails.
@@ -76,7 +85,7 @@ if (isActiveView(import.meta.url)) {
   function render() {
     showSelected(pages.length > 0);
     const busy = Boolean(controller || lease || importing);
-    setToolState($('dropzone'), { hasFile: pages.length > 0, processing: Boolean(controller), success: Boolean(result) });
+    setToolState($('dropzone'), { hasFile: pages.length > 0, processing: Boolean(controller), success: Boolean(result), error: !pages.length && !$('fileErrors').hidden });
     $('startBtn').disabled = !pages.length || busy; $('startBtn').hidden = Boolean(controller); $('cancelBtn').hidden = !controller;
     $('processProgress').hidden = !controller; $('resultEmpty').hidden = Boolean(result); $('resultBody').hidden = !result;
     $('startBtn').classList.toggle('button--primary', !result); $('startBtn').classList.toggle('button--ghost', Boolean(result));
@@ -163,7 +172,7 @@ if (isActiveView(import.meta.url)) {
   }
   async function addFiles(files, replace = false) {
     if (controller || lease || importing) return;
-    invalidate(); const token = serial; importing = true; render(); const errors = [];
+    invalidate(); const token = serial; importing = true; showFileErrors([]); render(); const errors = [];
     if (replace) { pages = []; selected = 0; }
     const firstNew = pages.length;
     try {
@@ -182,7 +191,10 @@ if (isActiveView(import.meta.url)) {
       // Show the first page from this batch right away, so the sheet a visitor
       // just picked is already open for corner editing.
       if (pages.length > firstNew) selected = firstNew;
-      syncFields(); await draw(); report(errors.join('\n') || t('Укажите четыре угла листа. Порядок: по часовой стрелке, начиная с верхнего левого.', 'Set the four page corners clockwise, starting with the top-left corner.'));
+      if (token !== serial) return;
+      showFileErrors(errors);
+      report(pages.length ? t('Укажите четыре угла листа. Порядок: по часовой стрелке, начиная с верхнего левого.', 'Set the four page corners clockwise, starting with the top-left corner.') : '');
+      syncFields(); await draw();
     } finally { importing = false; render(); }
   }
   async function processPage(page, signal) {
@@ -241,7 +253,7 @@ if (isActiveView(import.meta.url)) {
   const showSelected = bindFilePicker($('fileInput'), $('dropzone'), (files) => { void addFiles(files); });
   $('cameraInput').onchange = () => { const files = [...$('cameraInput').files]; $('cameraInput').value = ''; void addFiles(files); };
   $('startBtn').onclick = start; $('cancelBtn').onclick = () => { invalidate(); report(t('Отменено.', 'Cancelled.')); };
-  function clear() { invalidate(); pages = []; selected = 0; drawToken++; clearLivePreview(); if (preview) preview.canvas.width = 0; preview = null; canvas.width = 0; render(); report(''); }
+  function clear() { invalidate(); pages = []; selected = 0; drawToken++; clearLivePreview(); if (preview) preview.canvas.width = 0; preview = null; canvas.width = 0; showFileErrors([]); render(); report(''); }
   $('clearAll').onclick = clear;
   const goToPage = (index) => { if (index < 0 || index >= pages.length || index === selected) return; selected = index; syncFields(); render(); void draw(); };
   $('prevPage').onclick = () => goToPage(selected - 1);

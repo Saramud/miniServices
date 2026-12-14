@@ -20,6 +20,11 @@ def run():
    page.goto(origin+path);page.locator('#fileInput').set_input_files('tests/fixtures/stage3/english.wav');page.locator('#startBtn').click();expect(page.locator('#downloadBtn')).to_be_enabled(timeout=15000)
    expect(page.locator('#untimedTranscript')).to_be_visible();assert page.locator('#exportFormat').input_value()=='txt';assert page.locator('#exportFormat option[value="srt"]').is_disabled();assert page.locator('#exportFormat option[value="vtt"]').is_disabled();assert 'These words have no confirmed timestamp' in download('all.txt');assert page.locator('a').filter(has_text='Translate subtitles').is_hidden();assert page.locator('body').get_attribute('data-tool-state')=='partial-success'
    expect(page.locator('#transcriptQualityWarning')).to_be_visible();expect(page.locator('#resultBadge')).to_have_text('Needs review')
+   assert '篇' not in page.locator('#untimedTranscript').input_value()
+   assert '篇' not in download('clean.txt')
+   manual='Edited text ' + '篇'*20
+   page.locator('#untimedTranscript').fill(manual)
+   assert download('manual.txt')==manual
    page.locator('#untimedTranscript').fill('Edited plain transcript 123');assert download('edited.txt')=='Edited plain transcript 123';expect(page.locator('#transcriptQualityWarning')).to_be_hidden()
    page.get_by_role('button',name='Create summary',exact=True).click();expect(page.locator('.ai-result textarea.ai-editor')).to_be_visible(timeout=10000)
    page.locator('#untimedTranscript').fill('Changed source');expect(page.locator('.ai-result textarea')).to_have_count(0)

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" width="640" height="128">
+  <title>miniServices</title>
+  <defs>
+    <linearGradient id="ink" x1="0" y1="0" x2=".85" y2="1">
+      <stop stop-color="#1282ff"/>
+      <stop offset="1" stop-color="#1241cb"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#ink)" d="M18 0H43L64 21V46Q64 64 46 64H18Q0 64 0 46V18Q0 0 18 0Z"/>
+  <path fill="#66f4dc" d="M43 0v12q0 9 9 9h12Z"/>
+  <path fill="none" stroke="#fff" stroke-width="8.5" stroke-linecap="round"
+        d="M14 46V30a9 9 0 0 1 18 0v16M32 46v-9a9 9 0 0 1 18 0v9"/>
+  <g fill="none" stroke="#102143" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M81 43V25m0 7.5a7 7 0 0 1 14 0V43m0-10.5a7 7 0 0 1 14 0V43"/>
+    <path d="M118 25.5V43m9 0V25.5m0 8a7.5 8 0 0 1 15 0V43m9-17.5V43"/>
+    <path stroke-width="6.5" d="M118 17v.1M151 17v.1"/>
+    <g stroke="#1359cf" transform="translate(2.5)">
+      <path d="M175 19.8C170 15 159.5 16 159.5 23c0 8.5 17 4.2 17 13.5 0 7.4-11.2 9.4-18 3.2"/>
+      <path id="e" d="M183.2 34H200c0-11.7-16.8-12-16.8.2 0 9 9 11.6 15.4 7.1"/>
+      <path d="M207 25.5V43m0-9c0-4.9 3.3-8.5 7.5-8.5M222.5 25.5l6.5 17.5h1l6.5-17.5M244 25.5V43"/>
+      <path stroke-width="6.5" d="M244 17v.1"/>
+      <path d="M265 27a9.3 9.3 0 1 0 0 14.6"/>
+      <use href="#e" x="87.5"/>
+      <path d="M308.8 27c-4.7-3.5-12-2-12 2.8 0 5.8 12.9 2.7 12.9 8.8 0 5.3-8 6.8-13.6 3"/>
+    </g>
+  </g>
+</svg>

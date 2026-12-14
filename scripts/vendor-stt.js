@@ -3,7 +3,7 @@
  * Prepares the same-origin Whisper runtime used by /video-v-srt/.
  *
  * The site is static, so the browser must load the Transformers.js bundle,
- * ONNX Runtime WASM and the quantized Whisper tiny model from this repository.
+ * ONNX Runtime WASM and the quantized Whisper base model from this repository.
  * This command copies the pinned npm runtime and downloads the pinned public
  * model files during preparation only. The running page never contacts a CDN
  * or Hugging Face.
@@ -39,10 +39,10 @@ export const EXPECTED_PACKAGES = Object.freeze({
 });
 
 export const MODEL = Object.freeze({
-  id: 'onnx-community/whisper-tiny',
-  revision: 'ff4177021cc41f7db950912b73ea4fdf7d01d8e7',
+  id: 'onnx-community/whisper-base',
+  revision: '27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c',
   license: 'MIT',
-  source: 'https://huggingface.co/onnx-community/whisper-tiny',
+  source: 'https://huggingface.co/onnx-community/whisper-base',
 });
 
 /** SHA-256 values make the downloaded model reproducible and auditable. */
@@ -50,12 +50,12 @@ export const MODEL_FILES = Object.freeze([
   Object.freeze({
     path: 'config.json',
     bytes: 2243,
-    sha256: '46aeea0a406afbeb563fc8e59ca10609203df4299af6a83f73752fef369efd2d',
+    sha256: 'f4d0608f7d918166da7edb3e188de5ef1bfe70d9802e785d271fd88111e9cf4b',
   }),
   Object.freeze({
     path: 'generation_config.json',
-    bytes: 3772,
-    sha256: 'f5c67e5a4f7102f8cb4d058bc95da276bbc19eeec997267c3bb0f25ef68facd1',
+    bytes: 3832,
+    sha256: '61070cf8de25b1e9256e8e102ded49d8d24a8369ed36ef84fdf21549e68125a0',
   }),
   Object.freeze({
     path: 'preprocessor_config.json',
@@ -69,8 +69,8 @@ export const MODEL_FILES = Object.freeze([
   }),
   Object.freeze({
     path: 'tokenizer_config.json',
-    bytes: 282683,
-    sha256: '2a4c4281cf9f51ac6ccc406fdc711a087afe6530f671fa7b80953edc498275ce',
+    bytes: 282682,
+    sha256: '2e036e4dbacfdeb7242c7d4ec4149f4a16e86026048f94d1637e3a8ee9c6a573',
   }),
   Object.freeze({
     path: 'vocab.json',
@@ -84,13 +84,13 @@ export const MODEL_FILES = Object.freeze([
   }),
   Object.freeze({
     path: 'onnx/encoder_model_quantized.onnx',
-    bytes: 10124990,
-    sha256: '2af4a414ca47aa30f61246017e5fe82b0a8d229281d1255ba666a2a7f6b84d19',
+    bytes: 23201314,
+    sha256: '5862993336bf33acd23736071aae2b32261d3b1b2f37780194460d4ef974dd46',
   }),
   Object.freeze({
     path: 'onnx/decoder_model_merged_quantized.onnx',
-    bytes: 30719241,
-    sha256: '25e807a962b6349356d0ea5d0dfe530b7e5bf0e2a484aeca0359d03143faddd3',
+    bytes: 53693315,
+    sha256: 'fa3ef9902734ce5ae6f9ef2bdb2ba9a6c4b5785b09f4f420ce036573dc9d090b',
   }),
 ]);
 
@@ -262,7 +262,7 @@ presses “Transcribe”. Nothing here contacts a CDN or Hugging Face at runtime
    The worker sets numThreads = 1, so SharedArrayBuffer, cross-origin
    isolation and COOP/COEP response headers are not required.
 
-3. Whisper tiny (multilingual) ONNX weights
+3. Whisper base (multilingual) ONNX weights
    Model: ${MODEL.id}
    Revision: ${MODEL.revision}
    License: MIT (OpenAI Whisper)
@@ -365,6 +365,14 @@ export async function vendorStt() {
   for (const entry of fs.readdirSync(OUT_DIR)) {
     if (entry === 'models') continue;
     fs.rmSync(path.join(OUT_DIR, entry), { recursive: true, force: true });
+  }
+  // Prune a previous model version so stale weights never ship beside the
+  // pinned one (for example, whisper-tiny after moving to whisper-base).
+  const modelsDir = path.join(OUT_DIR, 'models', 'onnx-community');
+  if (fs.existsSync(modelsDir)) {
+    for (const entry of fs.readdirSync(modelsDir)) {
+      if (entry !== MODEL.id.split('/')[1]) fs.rmSync(path.join(modelsDir, entry), { recursive: true, force: true });
+    }
   }
 
   const files = [];

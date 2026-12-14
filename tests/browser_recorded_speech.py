@@ -4,7 +4,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from time import perf_counter
-import json,threading,hashlib
+import json,threading,hashlib,re
 from playwright.sync_api import sync_playwright,expect
 from browser_ai import QuietHandler
 
@@ -19,6 +19,8 @@ def run():
    page.goto(origin+'/audio-v-tekst/');page.locator('#fileInput').set_input_files(fixture);page.locator(f'input[name="speechLanguage"][value="{language}"]').check();start=perf_counter();page.locator('#startBtn').click();expect(page.locator('#downloadBtn')).to_be_enabled(timeout=180000)
    with page.expect_download() as downloaded:page.locator('#downloadBtn').click(no_wait_after=True)
    text=Path(downloaded.value.path()).read_text(encoding='utf-8');assert len(text)>50 and '-->' not in text
+   assert not re.search(r'([^\W\d_])\1{12,}',text),name
+   if language=='ru':assert 'русском языке' in ' '.join(text.lower().split())
    if language=='en':assert all(phrase in text.lower().replace('\n',' ') for phrase in ['my fellow americans','your country','do for you'])
    results.append({'fixture':name,'language':language,'seconds':round(perf_counter()-start,3),'transcript':text,'untimed_fallback':page.locator('#untimedTranscript').is_visible(),'review_badge':page.locator('#resultBadge').inner_text()})
   report={'browser':browser.version,'real_recordings':True,'results':results,'accuracy_metrics':None,'reference_status':'No human-verified full references; pipeline/phrase checks are not accuracy acceptance.','page_errors':errors,'off_origin_page_requests':external}

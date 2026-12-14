@@ -166,12 +166,12 @@ def run():
         page.locator('#fileInput').set_input_files({'name':'test.vtt','mimeType':'text/vtt','buffer':vtt.encode()})
         action = page.get_by_role('button', name='Translate subtitles', exact=True)
         expect(action).to_be_enabled(); action.click()
-        expect(page.locator('.ai-text')).to_contain_text('translated:Hello')
+        expect(page.locator('.ai-text')).to_contain_text('translated:')
         with page.expect_download() as downloaded:
             page.get_by_role('button', name='Download translation', exact=True).click()
         result = Path(downloaded.value.path()).read_text(encoding='utf-8')
         assert 'intro\n00:00:01.234 --> 00:00:03.456 align:start' in result
-        assert '<i>translated:Hello</i> translated:world' in result
+        assert 'translated:<i>Hello</i> world' in result
         page.locator('#shiftSeconds').fill('2')
         expect(page.locator('.ai-text')).to_have_count(0)
         action.click(); expect(page.locator('.ai-text')).to_contain_text('00:00:03.234')

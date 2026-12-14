@@ -359,6 +359,7 @@ async function addFiles(files, { temporary = false, replace = false } = {}) {
       );
     }
 
+    renderErrors();
     invalidateResult();
     setFileStatus('');
     scheduleQueueSave();
@@ -761,7 +762,7 @@ function updateActions() {
   el.buildBtn.hidden = building;
   el.buildProgress.hidden = !building;
   el.buildBtn.setAttribute('aria-busy', building ? 'true' : 'false');
-  el.buildBtn.disabled = building || !valid;
+  el.buildBtn.disabled = building || state.reserved > 0 || !valid;
   el.buildLabel.textContent = state.result
     ? t('Собрать заново', 'Create again')
     : t('Создать PDF', 'Create PDF');
@@ -949,7 +950,7 @@ function getPdfOutputs() {
 }
 
 function handleBuild() {
-  if (state.busy === 'build') return;
+  if (state.busy === 'build' || state.reserved) return;
   if (!state.items.length || !validate()) return;
   state.buildToken += 1;
   runBuild(state.buildToken);
@@ -999,6 +1000,7 @@ function clearAll() {
   setFileStatus('');
   clearJob(state.jobId);
   clearQueue();
+  renderErrors();
   render();
 }
 

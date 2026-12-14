@@ -1,4 +1,5 @@
 /** Browser-owned models only. Creating a session must start in a click handler. */
+import { prepareCueTranslation, restoreCueTranslation } from './subtitle-translation.js';
 export const MAX_AI_TEXT = 120_000;
 export const SUMMARY_LANGUAGES = ['en', 'ja', 'es', 'de', 'fr'];
 export class AIError extends Error {
@@ -112,41 +113,29 @@ export class AIAdapter {
   }
   translateSubtitles(parsed, options) {
     // Preserve cue markup, identifiers, line breaks, positioning and timestamps.
-    const pieces = parsed.cues.map((cue) => (cue.textLines || [cue.text]).map((line) =>
-      line.split(/(<[^>]*>|\{\\[^}]*\}|&(?:#\d+|#x[\da-f]+|[a-z]+);)/gi)));
-    const texts = [];
-    for (const lines of pieces) for (const parts of lines) parts.forEach((part, index) => {
-      if (index % 2 === 0 && part.trim()) texts.push(part.trim());
-    });
-    return this.translateSegments(texts, options).then((translated) => {
-      let index = 0;
-      return { ...parsed, cues: parsed.cues.map((cue, cueIndex) => {
-        const textLines = pieces[cueIndex].map((parts) => parts.map((part, partIndex) =>
-          partIndex % 2 === 0 && part.trim() ? (part.match(/^\s*/)[0] + translated[index++].replace(/\r?\n+/g, ' ') + part.match(/\s*$/)[0]) : part).join(''));
-        return { ...cue, textLines, text: textLines.join('\n') };
-      }) };
-    });
+    return this.translateSubtitleCues(parsed, options);
   }
   translateSubtitleCues(parsed, options) {
     checkedText(parsed.cues.map((cue) => cue.text).join('\n'));
     if (options.sourceLanguage === options.targetLanguage) throw new AIError('same-language');
     return this.sessions('translate', options, async ([session]) => {
       const cues = [];
-      for (let index = 0; index < parsed.cues.length; index++) {
+      for (let index = 0; index < parsed.cues.length; index += 1) {
         check(options.signal);
-        const cue = parsed.cues[index], lines = [];
-        for (const line of cue.textLines || [cue.text]) {
-          const parts = line.split(/(<[^>]*>|\{\\[^}]*\}|&(?:#\d+|#x[\da-f]+|[a-z]+);)/gi);
-          for (let part = 0; part < parts.length; part += 2) if (parts[part].trim()) {
-            const original = parts[part];
-            const translated = await translateText(session, original.trim(), options.signal);
-            parts[part] = original.match(/^\s*/)[0] + translated.replace(/\r?\n+/g, ' ') + original.match(/\s*$/)[0];
-          }
-          lines.push(parts.join(''));
+        const cue = parsed.cues[index];
+        const prepared = prepareCueTranslation(cue.text);
+        let text = '';
+        if (prepared.masked) {
+          // One request per cue keeps the full sentence together; markup and
+          // line breaks are protected as markers and restored afterwards.
+          const translated = await translateText(session, prepared.masked, options.signal);
+          check(options.signal);
+          text = restoreCueTranslation(prepared, translated);
         }
-        check(options.signal);
-        const translated = { ...cue, textLines: lines, text: lines.join('\n') }; cues.push(translated);
-        options.onCue?.(index, translated);
+        const textLines = text ? text.split('\n') : [];
+        const next = { ...cue, textLines, text };
+        cues.push(next);
+        options.onCue?.(index, next);
         options.onProgress?.({ stage: 'work', progress: (index + 1) / parsed.cues.length });
       }
       return { ...parsed, cues };

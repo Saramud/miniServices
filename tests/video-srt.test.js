@@ -15,6 +15,7 @@ import {
   audioDurationSeconds,
   buildExtractArgs,
   buildSpeechChunks,
+  cleanSpeechResult,
   classifyExtractionFailure,
   classifySpeechFailure,
   detectSpeechWindows,
@@ -263,6 +264,49 @@ test('pathological speech output is flagged without silently rewriting it', () =
   assert.deepEqual(transcriptQualityWarnings('Normal words. Обычная речь 123.'), []);
   assert.deepEqual(transcriptQualityWarnings('Text ' + '篇'.repeat(20)), ['repetition', 'unexpected-script']);
   assert.deepEqual(transcriptQualityWarnings('a'.repeat(13)), ['repetition']);
+});
+
+test('model loops are removed from TXT and timed cues without losing words or changing times', () => {
+  const loop = '篇'.repeat(217);
+  const speech = cleanSpeechResult({
+    text: `До${loop}после`,
+    cues: [
+      { start: 0, end: 1, text: loop },
+      { start: 1, end: 3, text: `До${loop}после` },
+    ],
+  });
+  assert.equal(speech.text, 'До после');
+  assert.deepEqual(speech.cues, [{ start: 1, end: 3, text: 'До после' }]);
+  assert.deepEqual(speech.qualityWarnings, ['removed-loop']);
+  assert.equal(cleanSpeechResult({ text: loop, cues: [] }).text, '');
+  const keep = '東京 ' + 'а'.repeat(15) + ' ' + '篇'.repeat(12);
+  assert.equal(cleanSpeechResult({ text: keep, cues: [] }).text, keep);
+});
+
+test('repeated whole words and phrases are detected and collapsed in model output', () => {
+  assert.deepEqual(transcriptQualityWarnings('из-за '.repeat(132)), ['phrase-repetition']);
+  assert.deepEqual(transcriptQualityWarnings('to be able '.repeat(144)), ['phrase-repetition']);
+  assert.deepEqual(transcriptQualityWarnings('Нет, нет, нет.'), []);
+  const ru = cleanSpeechResult({
+    text: 'из-за '.repeat(132),
+    cues: [{ start: 0, end: 2, text: 'из-за '.repeat(132) }],
+  });
+  assert.equal(ru.text, 'из-за');
+  assert.deepEqual(ru.cues, [{ start: 0, end: 2, text: 'из-за' }]);
+  assert.deepEqual(ru.qualityWarnings, ['removed-loop']);
+  const en = cleanSpeechResult({ text: 'to be able '.repeat(144), cues: [] });
+  assert.equal(en.text, 'to be able');
+  const natural = cleanSpeechResult({ text: 'Нет, нет, нет.', cues: [] });
+  assert.equal(natural.text, 'Нет, нет, нет.');
+  assert.deepEqual(natural.qualityWarnings, []);
+  const four = cleanSpeechResult({ text: 'да '.repeat(4).trim(), cues: [] });
+  assert.equal(four.text, 'да '.repeat(4).trim());
+  assert.deepEqual(four.qualityWarnings, ['phrase-repetition']);
+  const cues = Array.from({ length: 10 }, (_, index) => ({ start: index, end: index + 1, text: 'да' }));
+  const collapsed = cleanSpeechResult({ text: 'да', cues });
+  assert.equal(collapsed.cues.length, 1);
+  assert.deepEqual(collapsed.cues[0], { start: 0, end: 10, text: 'да' });
+  assert.deepEqual(collapsed.qualityWarnings, ['removed-loop']);
 });
 
 test('sound annotations and known hallucinations never become subtitles', () => {
@@ -581,7 +625,7 @@ test('the local runtime, model and licenses are real files with matching hashes'
         'onnx',
         'encoder_model_quantized.onnx',
       ),
-    ).size > 9_000_000,
+    ).size > 20_000_000,
   );
   assert.ok(
     fs.statSync(
@@ -592,8 +636,9 @@ test('the local runtime, model and licenses are real files with matching hashes'
         'onnx',
         'decoder_model_merged_quantized.onnx',
       ),
-    ).size > 29_000_000,
+    ).size > 50_000_000,
   );
+  assert.ok(!fs.existsSync(path.join(STT_VENDOR, 'models', 'onnx-community', 'whisper-tiny')));
 });
 
 test('notices name the model, licenses, sources and reproduction command', () => {
@@ -619,7 +664,8 @@ test('notices name the model, licenses, sources and reproduction command', () =>
   assert.match(notice, /Apache-2\.0/);
   assert.match(notice, /ONNX Runtime Web/);
   assert.match(notice, /MIT/);
-  assert.match(notice, /Whisper tiny/);
+  assert.match(notice, /Whisper base/);
+  assert.equal(MODEL.id, 'onnx-community/whisper-base');
   assert.match(notice, new RegExp(MODEL.revision));
   assert.match(notice, /FFmpeg\.wasm/);
   assert.match(notice, /numThreads = 1/);
@@ -662,8 +708,11 @@ test('browser code loads runtime, worker and model lazily from the same origin',
   assert.match(worker, /env\.backends\.onnx\.wasm\.wasmPaths = RUNTIME_DIR/);
   assert.match(worker, /numThreads = 1/);
   assert.match(worker, /return_timestamps: true/);
+  assert.match(worker, /no_repeat_ngram_size: 4/);
   assert.match(worker, /chunk_length_s: 30/);
   assert.match(worker, /speechWindowResult/);
+  assert.match(worker, /onnx-community\/whisper-base/);
+  assert.doesNotMatch(worker, /whisper-tiny/);
 
   assert.match(html, /src="\.\/app\.js"/);
   assert.match(html, /vendor\/whisper\/NOTICE\.txt/);

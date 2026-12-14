@@ -89,7 +89,15 @@ def run():
   assert len(list(p.images))==1;assert list(p.images)[0].image.size==(413,531)
   page.locator('#sizePreset').select_option('50x50');page.locator('#dpi').select_option('600');page.locator('#cropWidth').fill('200');page.locator('#cropWidth').dispatch_event('change');process('id-square');assert Image.open(download('square.jpg')).size==(1181,1181)
   # Pointer and numeric crop change the same frame; rotation works on a landscape image.
-  before=page.locator('#cropX').input_value();canvas=page.locator('#cropCanvas');box=canvas.bounding_box();page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);page.mouse.down();page.mouse.move(box['x']+box['width']/2+20,box['y']+box['height']/2);page.mouse.up();assert page.locator('#cropX').input_value()!=before
+  before=page.locator('#cropX').input_value()
+  canvas=page.locator('#cropCanvas')
+  # Downloading the previous result can leave the canvas center outside the viewport.
+  canvas.hover()
+  box=canvas.bounding_box()
+  page.mouse.down()
+  page.mouse.move(box['x']+box['width']/2+20,box['y']+box['height']/2)
+  page.mouse.up()
+  assert page.locator('#cropX').input_value()!=before
   page.locator('#rotation').select_option('90');process('id-rotated');assert Image.open(download('rotated-id.jpg')).size==(1181,1181)
   # Live same-tab handoff binds the shared entry module on each real route.
   open_tool('/en/image-to-text/','english.png');page.locator('#cropLink').click();expect(page).to_have_url(origin+'/en/crop-image/');expect(page.locator('#fileStatus')).to_contain_text('1400 × 600')

@@ -125,11 +125,21 @@ def check(site, origin):
         assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
         mobile.locator("#fileInput").set_input_files(PHOTOS)
         expect(mobile.locator(".queue-item")).to_have_count(3)
+        controls = mobile.locator(".photo-tile__actions button")
+        expect(controls).to_have_count(12)
+        assert controls.evaluate_all(
+            "buttons => buttons.every(b => b.offsetWidth >= 44 && b.offsetHeight >= 44)"
+        )
         assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
         mobile.locator("#buildBtn").click()
         expect(mobile.locator("#photoResult")).to_be_visible(timeout=30000)
         assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
         expect(mobile.locator("#downloadBtn")).to_be_visible()
+        save = mobile.locator("#photoResult .save-to-files")
+        expect(save).to_be_visible()
+        download_box = mobile.locator("#downloadBtn").bounding_box()
+        assert save.bounding_box()["y"] >= download_box["y"] + download_box["height"] + 8
+        expect(mobile.locator(".photo-result__storage")).to_be_visible()
         mobile.close()
 
         assert not errors, errors

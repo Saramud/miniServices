@@ -71,6 +71,7 @@ export async function readPhotoFiles(files, {
   onProgress = () => {},
   en = false,
   allowHeif = false,
+  heifOnly = false,
   currentHeifCount = 0,
 } = {}) {
   const room = maxFiles - currentCount - reserved;
@@ -94,12 +95,13 @@ export async function readPhotoFiles(files, {
       if (file.size > MAX_FILE_BYTES) {
         throw new ImageToolError('size', String(file.size));
       }
-      if (allowHeif && await isHeifBlob(file)) {
+      if ((allowHeif || heifOnly) && await isHeifBlob(file)) {
         if (currentHeifCount + added.filter((item) => item.heif).length >= MAX_HEIF_FILES) throw new Error('heif-count');
         added.push({ name: file.name || 'image.heic', blob: file, heif: true, widthPx: null, heightPx: null,
           thumb: new URL('../favicon.svg', import.meta.url).href, sizeBytes: file.size, sourceType: 'image/heic', animated: false, kind: 'file' });
         completed += 1; onProgress(completed, accepted.length); continue;
       }
+      if (heifOnly) throw new Error('heif-format');
       const decoded = await decodeImageBlob(file, { allowWebp: true });
       let thumb = '';
       try {
@@ -125,7 +127,7 @@ export async function readPhotoFiles(files, {
           ? `${file.name}: larger than the ${MAX_FILE_BYTES / 1024 ** 2} MiB limit.`
           : `${file.name}: больше предела ${MAX_FILE_BYTES / 1024 ** 2} МиБ.`);
       } else {
-        errors.push(`${file.name}: ${imageErrorMessage(error, en)}.`);
+        errors.push(`${file.name}: ${imageErrorMessage(error, en).replace(/\.$/, '')}.`);
       }
     }
     completed += 1;

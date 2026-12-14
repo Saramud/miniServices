@@ -346,6 +346,7 @@ export function build404(origin) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>Страница не найдена — miniServices</title>
+    <link rel="icon" href="${absoluteUrl(origin, '/favicon.svg')}" type="image/svg+xml">
     <style>
       body { margin: 0; padding: 40px 20px; color: #101b33; background: #f5f7fb; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
       main { max-width: 620px; margin: 0 auto; padding: 30px; border: 1px solid #dbe1ec; border-radius: 14px; background: #fff; }
@@ -357,6 +358,7 @@ export function build404(origin) {
   </head>
   <body>
     <main>
+      <a href="${ru}"><img src="${absoluteUrl(origin, '/miniServices.svg')}" width="160" height="32" alt="miniServices"></a>
       <h1>Страница не найдена</h1>
       <p>Возможно, адрес изменился или в ссылке опечатка. Вернитесь в каталог и выберите инструмент под свою задачу.</p>
       <p lang="en">Page not found. The address may have changed or the link may contain a typo. Use the catalogue to pick a tool.</p>

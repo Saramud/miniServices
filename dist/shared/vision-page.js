@@ -15,11 +15,11 @@ if (isActiveView(import.meta.url)) {
   const body = document.body, en = document.documentElement.lang === 'en';
   const t = (ru, english) => en ? english : ru, $ = (id) => body.querySelector(`#${id}`), mode = body.dataset.visionMode;
   let file, decoded, crop, preview, output, sheet, mask, controller, lease, inputURL, outputURL, token = 0;
-  let outcome;
+  let outcome, emptyOcr = false;
   const report = (message) => { $('processStatus').textContent = message; };
   const fields = [...body.querySelectorAll('[data-setting]')];
   const revokeResult = () => { if (outputURL) URL.revokeObjectURL(outputURL); outputURL = null; $('resultImage')?.removeAttribute('src'); };
-  function invalidate() { token++; controller?.abort(); controller = null; output = sheet = mask = null; outcome = null; revokeResult(); $('textResult') && ($('textResult').value = ''); render(); }
+  function invalidate() { token++; controller?.abort(); controller = null; output = sheet = mask = null; outcome = null; emptyOcr = false; revokeResult(); $('textResult') && ($('textResult').value = ''); render(); }
   function render() {
     showSelected(Boolean(file));
     setToolState($('dropzone'), { hasFile: Boolean(file), processing: Boolean(controller), success: Boolean(output) });
@@ -28,6 +28,7 @@ if (isActiveView(import.meta.url)) {
     $('startBtn').classList.toggle('button--primary', !output); $('startBtn').classList.toggle('button--ghost', Boolean(output));
     $('cancelBtn').hidden = !controller; $('processProgress').hidden = !controller;
     $('resultEmpty').hidden = Boolean(output); $('resultBody').hidden = !output;
+    if ($('scanLink')) $('scanLink').hidden = !emptyOcr;
     for (const field of fields) field.disabled = Boolean(controller);
   }
   function errorText(error) {
@@ -35,7 +36,9 @@ if (isActiveView(import.meta.url)) {
     const messages = {
       size: t('Файл превышает лимит размера.', 'The file exceeds the size limit.'),
       pixels: t('Изображение больше 40 Мп. Уменьшите его и повторите.', 'The image exceeds 40 MP. Resize it and retry.'),
-      format: t('Нужен JPEG, PNG или WebP с корректным содержимым.', 'Choose a valid JPEG, PNG or WebP.'),
+      format: mode === 'pdf'
+        ? t('Не удалось распознать PDF. Проверьте файл или выберите другой PDF.', 'This file does not appear to be a PDF. Check the file or choose another PDF.')
+        : t('Нужен JPEG, PNG или WebP с корректным содержимым.', 'Choose a valid JPEG, PNG or WebP.'),
       busy: t('Дождитесь другой тяжёлой операции во вкладке или отмените её.', 'Wait for the other heavy task in this tab or cancel it.'),
       settings: t('Проверьте размеры, DPI и число копий.', 'Check the dimensions, DPI and number of copies.'),
       'sheet-capacity': t('Столько копий не помещается на A4. Уменьшите число копий.', 'These copies do not fit on A4. Reduce the copy count.'),
@@ -77,7 +80,8 @@ if (isActiveView(import.meta.url)) {
     $('sourceImage')?.removeAttribute('src'); $('fileStatus').textContent = ''; if ($('pdfPassword')) $('pdfPassword').value = ''; report(''); render();
     if (!selected) return;
     try {
-      if (!selected.size || selected.size > (mode === 'pdf' ? MAX_PDF_BYTES : 25 * 1024 * 1024)) throw new Error('size');
+      if (!selected.size) throw new Error('format');
+      if (selected.size > (mode === 'pdf' ? MAX_PDF_BYTES : 25 * 1024 * 1024)) throw new Error('size');
       if (mode === 'pdf') {
         const header = new TextDecoder('latin1').decode(await selected.slice(0, 1024).arrayBuffer());
         if (!header.includes('%PDF-')) throw new Error('format');
@@ -115,8 +119,9 @@ if (isActiveView(import.meta.url)) {
             if (scanCount >= OCR_MAX_SCAN_PAGES) { failures++; sections.push(`[${t('Страница', 'Page')} ${page}: ${t('пропущена — лимит 20 страниц OCR', 'skipped — 20 OCR page limit')}]`); continue; }
             scanCount++; await pdf.renderPage(page, canvas, { maxSide: 2400, maxPixels: 4_000_000 });
             const image = await canvasToBlob(canvas, 'image/png'); signal.throwIfAborted();
+            const prepared = await prepareOcrImage(image, { deskew: true }); signal.throwIfAborted();
             session ||= new OCRSession({ language: $('ocrLanguage').value, signal });
-            text = (await session.recognize(image)).text; source = 'OCR';
+            text = (await session.recognize(prepared.blob)).text; source = 'OCR';
           }
           if (characters + text.length > 1_000_000) {
             failures++; sections.push(`[${t('Страница', 'Page')} ${page}: ${t('остановлено — лимит 1 000 000 символов; эта и следующие страницы не извлечены', 'stopped — 1,000,000 character limit; this and following pages were not extracted')}]`); break;
@@ -139,9 +144,11 @@ if (isActiveView(import.meta.url)) {
     try {
       const base = sanitizeFileBase(file.name); let result, detail = '';
       if (mode === 'ocr') {
-        const image = await prepareOcrImage(file, { rotation: Number($('rotation').value), grayscale: $('grayscale').checked }); signal.throwIfAborted();
+        const image = await prepareOcrImage(file, { rotation: Number($('rotation').value), grayscale: $('grayscale').checked, deskew: true }); signal.throwIfAborted();
         session = new OCRSession({ language: $('ocrLanguage').value, signal, onProgress: (p) => progress(p.status === 'recognizing text' ? t('Распознавание текста…', 'Recognizing text…') : t('Загрузка локального OCR и выбранных языков…', 'Loading local OCR and selected languages…')) });
         result = await session.recognize(image.blob); detail = `${image.width} × ${image.height} px · OCR`;
+        if (image.skewAngle) detail += t(` · Наклон исправлен на ${String(image.skewAngle).replace('.', ',')}°`, ` · Deskewed by ${image.skewAngle}°`);
+        emptyOcr = !result.text.trim();
       } else if (mode === 'pdf') result = await extractPdf(signal, progress);
       else if (mode === 'background') {
         const cut = await removeBackground(file, { mode: $('backgroundMode').value, signal, onStage: (stage) => progress(stage === 'model' ? t('Загрузка локальной модели…', 'Loading the local model…') : t('Отделение объекта от фона…', 'Separating the subject…')) });
@@ -171,7 +178,7 @@ if (isActiveView(import.meta.url)) {
         if (result.partial) outcome = 'partial-success';
         $('textResult').value = result.text; output = { blob: new Blob([result.text], { type: 'text/plain;charset=utf-8' }), name: `${base}-text.txt`, kind: 'plain-text' };
         detail = result.detail || detail;
-        report(result.partial ? t('Готов частичный результат. Пропущенные страницы отмечены в тексте.', 'Partial result ready. Skipped pages are marked in the text.') : result.text.trim() ? t('Готово. Проверьте и при необходимости исправьте текст.', 'Ready. Review and edit the text as needed.') : t('Текст не найден. Попробуйте повернуть фото, обрезать поля или выбрать другой язык. Рукопись не поддерживается.', 'No text found. Try rotating, cropping the margins or selecting another language. Handwriting is not supported.'));
+        report(result.partial ? t('Готов частичный результат. Пропущенные страницы отмечены в тексте.', 'Partial result ready. Skipped pages are marked in the text.') : result.text.trim() ? t('Готово. Проверьте и при необходимости исправьте текст. Сверьте цифры, коды и имена: мелкий текст распознаётся неточно.', 'Ready. Review and edit the text as needed. Check numbers, codes and names: small text is recognized less reliably.') : t('Текст не найден. Попробуйте повернуть фото, обрезать поля или выбрать другой язык. Рукопись не поддерживается. Если лист снят под углом, откройте фото в сканере.', 'No text found. Try rotating, cropping the margins or selecting another language. Handwriting is not supported. If the page is tilted, open the photo in the document scanner.'));
       } else { output = result; outputURL = URL.createObjectURL(result.blob); $('resultImage').src = outputURL; report(t('Готово. Проверьте результат перед скачиванием.', 'Ready. Review the result before downloading.')); }
       $('resultMeta').textContent = detail;
     } catch (error) { if (current === token) { output = sheet = mask = null; outcome = error.name === 'AbortError' ? 'cancelled' : 'error'; report(error.name === 'AbortError' ? t('Отменено.', 'Cancelled.') : errorText(error)); } }
@@ -196,6 +203,7 @@ if (isActiveView(import.meta.url)) {
   const currentOutput = () => output ? [{ blob: output.blob, filename: output.name, kind: output.kind, mime: output.blob.type }] : [];
   registerResultAction(currentOutput);
   $('cropLink') && bindOutputAction($('cropLink'), () => file ? [{ blob: file, filename: file.name, kind: 'image', mime: file.type }] : [], report);
+  $('scanLink') && bindOutputAction($('scanLink'), () => file ? [{ blob: file, filename: file.name, kind: 'image', mime: file.type }] : [], report);
   $('backgroundLink') && bindOutputAction($('backgroundLink'), () => file ? [{ blob: file, filename: file.name, kind: 'image', mime: file.type }] : [], report);
   $('continueLink') && bindOutputAction($('continueLink'), () => output ? [{ blob: output.blob, filename: output.name, kind: output.kind, mime: output.blob.type }] : [], report);
   registerDestination(body, { hasInputs: () => Boolean(file), busy: () => Boolean(controller || lease), report, acceptInputs: (files, { mode: transferMode }) => { if (files.length !== 1 || (file && transferMode === 'add')) { report(t('Нужен один файл. Выберите замену при повторной передаче.', 'One file is required. Choose replacement when transferring again.')); return; } void selectFile(files[0]); } });

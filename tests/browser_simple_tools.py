@@ -2,10 +2,14 @@
 from contextlib import ExitStack
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
 import threading
+from zipfile import ZipFile
 
+from PIL import Image
 from playwright.sync_api import expect, sync_playwright
+from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
@@ -152,6 +156,55 @@ def check_mobile(browser, origin):
         page.close()
 
 
+def download_result(page):
+    with page.expect_download() as download:
+        page.locator("#downloadBtn").click()
+    return download.value.path()
+
+
+def check_resize_and_split(browser, origin):
+    page = browser.new_page(viewport={"width": 320, "height": 740}, has_touch=True)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(origin + "/en/resize-image/")
+    page.locator("#fileInput").set_input_files(FIX / "photo-1000x500.png")
+    side = page.locator("#longSide")
+    resize = page.locator("#resizeBtn")
+    side.fill("63")
+    expect(resize).to_be_disabled()
+    expect(page.locator("#longSideError")).to_be_visible()
+    for limit, size in [("400", (400, 200)), ("1200", (1000, 500))]:
+        side.fill(limit)
+        expect(page.locator("#downloadBtn")).to_be_hidden()
+        resize.click()
+        with Image.open(download_result(page)) as image:
+            image.load()
+            assert image.size == size, image.size
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    page.goto(origin + "/en/split-pdf/")
+    page.locator("#fileInput").set_input_files(FIX / "vision" / "mixed.pdf")
+    split = page.locator("#splitBtn")
+    split.click()
+    with ZipFile(download_result(page)) as archive:
+        assert len(archive.namelist()) == len(set(archive.namelist())) == 3
+        for name in archive.namelist():
+            assert len(PdfReader(BytesIO(archive.read(name))).pages) == 1
+    page.locator('input[name="splitMode"][value="ranges"]').check()
+    expect(page.locator("#resultBody")).to_be_hidden()
+    for invalid in ["2-1", "1-2,2-3", "4"]:
+        page.locator("#ranges").fill(invalid)
+        expect(split).to_be_disabled()
+    page.locator("#ranges").fill("1-2")
+    split.click()
+    pdf = PdfReader(download_result(page))
+    assert len(pdf.pages) == 2
+    assert "Text layer first 12345" in pdf.pages[0].extract_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert not errors, errors
+    page.close()
+
+
 def check_start_over(browser, origin):
     page = browser.new_page(locale='ru-RU', viewport={"width": 1280, "height": 900})
     page.goto(origin + "/szhat-foto/")
@@ -176,6 +229,7 @@ def main():
         check_desktop(browser, origin)
         check_converter_fields(browser, origin)
         check_mobile(browser, origin)
+        check_resize_and_split(browser, origin)
         check_start_over(browser, origin)
         browser.close()
     print("simple tools stage 2: ok")

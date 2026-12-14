@@ -44,6 +44,7 @@ export function convertHeif(blob, { format = 'jpeg', quality = 0.9, signal, onSt
 }
 export function heifErrorMessage(code, en = false) {
   const text = {
+    'heif-format': ['Не удалось распознать HEIC/HEIF. Проверьте файл или выберите другое фото в этом формате.', 'This file does not appear to be HEIC/HEIF. Check the file or choose another HEIC/HEIF photo.'],
     'heif-browser': ['Для этого декодера нужны Web Worker и OffscreenCanvas. Попробуйте современный браузер на компьютере.', 'This decoder needs Web Workers and OffscreenCanvas. Try a current desktop browser.'],
     'heif-pixels': ['Изображение превышает 40 Мп или имеет некорректные размеры.', 'The image exceeds 40 MP or has invalid dimensions.'],
     'heif-timeout': ['Декодирование заняло слишком много времени. Выберите меньший файл.', 'Decoding timed out. Choose a smaller file.'],

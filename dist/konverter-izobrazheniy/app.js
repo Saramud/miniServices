@@ -242,6 +242,7 @@ async function addFiles(files, { replace = false } = {}) {
       currentCount: replace ? 0 : state.items.length,
       maxFiles: BATCH_LIMIT,
       allowHeif: true,
+      heifOnly: HEIF_ONLY,
       currentHeifCount: replace ? 0 : state.items.filter((item) => item.heif).length,
       isCurrent: () => generation === state.generation,
       en: IS_EN,

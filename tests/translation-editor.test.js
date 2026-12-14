@@ -12,12 +12,15 @@ test('manual/partial subtitle export retains timing, IDs, header, settings and e
   assert.equal(result.header, parsed.header); assert.match(result.cues[1].text, /NOT TRANSLATED/); assert.equal(result.cues[2].text, '');
   assert.equal(subtitleEditorExport(parsed, new Map(), 'srt').partial, false);
 });
-test('translation completes cue by cue, passes only plain text, preserves tags and stops on empty output', async () => {
+test('translation sends each cue as one sentence, protects markup and stops on empty output', async () => {
   const received = [], completed = [], parsed = parseSubtitles(source); let destroyed = 0;
-  const adapter = new AIAdapter({ Translator: { create: () => ({ translate: async (text) => { received.push(text); return text === 'Next' ? '' : 'перевод'; }, destroy: () => destroyed++ }) } });
+  const adapter = new AIAdapter({ Translator: { create: () => ({ translate: async (text) => { received.push(text); return text === 'Next' ? '' : text.replaceAll('Hello', 'перевод').replaceAll('world', 'перевод').replaceAll('Second line', 'перевод'); }, destroy: () => destroyed++ }) } });
   await assert.rejects(adapter.translateSubtitleCues(parsed, { sourceLanguage: 'en', targetLanguage: 'ru', onCue: (index, cue) => completed.push([index, cue]) }), /empty-result/);
   assert.equal(completed.length, 1); assert.equal(completed[0][1].startMs, 1234); assert.equal(completed[0][1].text, '<b>перевод &amp; перевод</b>\nперевод');
-  assert.ok(received.every((text) => !text.includes('-->') && !text.includes('<b>') && !text.includes('position:'))); assert.equal(destroyed, 1);
+  assert.equal(received.length, 2);
+  assert.ok(received.every((text) => !text.includes('-->') && !text.includes('<b>') && !text.includes('&amp;') && !text.includes('position:')));
+  assert.match(received[0], /Hello.*world.*Second line/);
+  assert.equal(destroyed, 1);
 });
 test('cue translation cancellation retains completed callbacks and destroys the session', async () => {
   const abort = new AbortController(), completed = []; let destroyed = 0;

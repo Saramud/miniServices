@@ -196,9 +196,7 @@ async function addFiles(files, { replace = false } = {}) {
     }
     setErrors(errors);
     render();
-    if (added.length || !errors.length) {
-      setStatus(el.fileStatus, '');
-    }
+    setStatus(el.fileStatus, '');
   } finally {
     if (generation === state.generation) {
       state.reserved = Math.max(0, state.reserved - accepted.length);
