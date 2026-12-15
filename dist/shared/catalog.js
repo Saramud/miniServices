@@ -79,6 +79,7 @@ export function initCatalog(root = document) {
   let category = 'all';
   let query = '';
   let editing = false;
+  let previousFilters;
   let emptyAction = 'filter';
 
   const en = Boolean(document.documentElement.lang?.startsWith('en'));
@@ -87,7 +88,7 @@ export function initCatalog(root = document) {
   const knownIds = new Set(cardIds.values());
   let hidden = new Set(readHiddenToolIds().filter((id) => knownIds.has(id)));
 
-  // A hover/focus badge shows the action: crossed eye hides, open eye restores.
+  // In edit mode every card shows its action: crossed eye hides, open eye restores.
   const SVG_NS = 'http://www.w3.org/2000/svg';
   for (const card of cards) {
     const sprite = card.querySelector('.catalog-card__icon use')?.getAttribute('href')?.split('#')[0]
@@ -113,7 +114,6 @@ export function initCatalog(root = document) {
 
   function matches(card) {
     const userHidden = hidden.has(cardIds.get(card));
-    if (editing && userHidden) return true;
     if (!editing && userHidden) return false;
     if (category !== 'all' && card.dataset.category !== category) return false;
     const wanted = tokens(query);
@@ -209,8 +209,17 @@ export function initCatalog(root = document) {
   }
 
   function setEditing(next) {
-    editing = Boolean(next);
-    if (!editing) search.blur();
+    if (editing === next) return;
+    editing = next;
+    if (editing) {
+      previousFilters = { category, query };
+      category = 'all';
+      query = '';
+    } else {
+      ({ category, query } = previousFilters);
+      search.blur();
+    }
+    search.value = query;
     apply();
   }
 

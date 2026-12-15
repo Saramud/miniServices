@@ -105,32 +105,29 @@ def check_desktop(browser, origin, case):
     edit = page.locator("#catalogEdit")
     assert edit.get_attribute("aria-pressed") == "false"
     assert edit.inner_text() == ("Скрыть" if case["lang"] == "ru" else "Hide")
+    actions = page.locator(".catalog-card__eye:visible")
+    expect(actions).to_have_count(0)
     edit.click()
     assert edit.get_attribute("aria-pressed") == "true"
     expect(page.locator("#catalogEditHint")).to_be_visible()
+    expect(actions).to_have_count(29)
     target = page.locator(f'a.catalog-card[href="{case["query_href"]}"]')
     assert target.get_attribute("role") == "button"
+    eye = target.locator(".catalog-card__eye")
+    assert eye.locator("use").get_attribute("href").endswith("#icon-eye-off")
     target.click()
     assert target.get_attribute("aria-pressed") == "true"
     assert "is-user-hidden" in target.get_attribute("class")
     assert target.is_visible(), "a hidden tool stays visible while editing"
-    target.hover()
-    eye = target.locator(".catalog-card__eye")
-    expect(eye).to_be_visible()
+    expect(actions).to_have_count(29)
     assert eye.locator("use").get_attribute("href").endswith("#icon-eye")
-    eye_box = eye.bounding_box()
-    card_box = target.bounding_box()
-    assert abs((eye_box["x"] + eye_box["width"] / 2) - (card_box["x"] + card_box["width"] / 2)) < 2
-    assert abs((eye_box["y"] + eye_box["height"] / 2) - (card_box["y"] + card_box["height"] / 2)) < 2
-    assert eye_box["width"] > card_box["width"] - 4
-    target.click()
+    target.press("Space")
     assert target.get_attribute("aria-pressed") == "false"
-    target.hover()
-    expect(eye).to_be_visible()
     assert eye.locator("use").get_attribute("href").endswith("#icon-eye-off")
     target.click()
     edit.click()
     assert edit.get_attribute("aria-pressed") == "false"
+    expect(actions).to_have_count(0)
     expect(target).to_be_hidden()
     assert page.locator(".catalog-card:visible").count() == 28
     assert edit.inner_text() == ("Скрытые: 1" if case["lang"] == "ru" else "Hidden: 1")
@@ -148,10 +145,21 @@ def check_desktop(browser, origin, case):
     page.reload()
     expect(page.locator(f'a.catalog-card[href="{case["query_href"]}"]')).to_be_hidden()
     assert page.locator("#catalogEdit").inner_text() == ("Скрытые: 1" if case["lang"] == "ru" else "Hidden: 1")
-    page.locator("#catalogEdit").click()
+    # Even a filtered search opens the entire list, including hidden tools.
+    page.locator('.catalog-filters [data-category="video"]').click()
+    page.locator("#catalogSearch").fill(case["query"])
+    expect(page.locator("#catalogEmpty")).to_be_visible()
+    edit.click()
+    expect(actions).to_have_count(29)
+    expect(page.locator("#catalogSearch")).to_have_value("")
     expect(page.locator(f'a.catalog-card[href="{case["query_href"]}"]')).to_be_visible()
     page.locator(f'a.catalog-card[href="{case["query_href"]}"]').click()
-    page.locator("#catalogEdit").click()
+    page.keyboard.press("Escape")
+    expect(page.locator("#catalogSearch")).to_have_value(case["query"])
+    expect(page.locator('.catalog-filters [data-category="video"]')).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#catalogEmpty")).to_be_visible()
+    page.locator("#catalogSearchClear").click()
+    page.locator('.catalog-filters [data-category="all"]').click()
     expect(page.locator(f'a.catalog-card[href="{case["query_href"]}"]')).to_be_visible()
     assert page.locator(".catalog-card:visible").count() == 29
     assert page.locator("#catalogEdit").inner_text() == ("Скрыть" if case["lang"] == "ru" else "Hide")
@@ -191,9 +199,16 @@ def check_mobile(browser, origin, case):
         expect(edit).to_be_visible()
         edit.tap()
         expect(page.locator("#catalogEditHint")).to_be_visible()
+        expect(page.locator(".catalog-card__eye:visible")).to_have_count(29)
+        card = page.locator(".catalog-card").first
+        card.tap()
+        expect(card).to_have_attribute("aria-pressed", "true")
+        card.tap()
+        expect(card).to_have_attribute("aria-pressed", "false")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (case["lang"], width)
         edit.tap()
         expect(page.locator("#catalogEditHint")).to_be_hidden()
+        expect(page.locator(".catalog-card__eye:visible")).to_have_count(0)
         page.locator('.catalog-filters [data-category="text"]').tap()
         page.wait_for_function("document.querySelectorAll('.catalog-card:not([hidden])').length === 5")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (case["lang"], width)

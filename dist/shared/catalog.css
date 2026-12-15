@@ -148,66 +148,49 @@
 
 .catalog-page .catalog-grid[data-editing="true"] .catalog-card {
   cursor: pointer;
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--surface));
+  background: var(--accent-pale);
 }
 
-.catalog-page .catalog-card.is-user-hidden {
+.catalog-page .catalog-grid[data-editing="true"] .catalog-card.is-user-hidden {
   border-style: dashed;
   border-color: var(--line-strong);
+  background: var(--canvas);
 }
 
-.catalog-page .catalog-card.is-user-hidden .catalog-card__icon,
-.catalog-page .catalog-card.is-user-hidden .catalog-card__text {
-  opacity: 0.45;
-  filter: grayscale(1);
+.catalog-page .catalog-grid[data-editing="true"] .catalog-card:is(:hover, :focus-visible) {
+  border-color: var(--accent);
 }
 
-.catalog-page .catalog-card.is-user-hidden::after {
-  opacity: 0.45;
-  filter: grayscale(1);
+/* The action takes the category mark's place without covering the tool name. */
+.catalog-page .catalog-grid[data-editing="true"] .catalog-card::after,
+.catalog-page .catalog-grid[data-editing="true"] .catalog-card.is-recent::before {
+  display: none;
 }
 
 .catalog-page .catalog-card.is-user-hidden .catalog-card__label {
+  color: var(--muted);
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
 }
 
 .catalog-page .catalog-card__eye {
   position: absolute;
-  inset: 0;
-  z-index: 1;
+  top: 12px;
+  right: 12px;
   display: none;
-  place-items: center;
-  border-radius: inherit;
-  color: #fff;
-  background: rgba(16, 27, 51, 0.58);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+  color: var(--accent-strong);
   pointer-events: none;
 }
 
 .catalog-page .catalog-card__eye svg {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: 20px;
+  height: 20px;
 }
 
-.catalog-page .catalog-grid[data-editing="true"] .catalog-card:hover .catalog-card__eye,
-.catalog-page .catalog-grid[data-editing="true"] .catalog-card:focus-visible .catalog-card__eye {
-  display: grid;
-}
-
-.catalog-page .catalog-card.is-user-hidden .catalog-card__eye {
-  color: #fff;
-  background: rgba(0, 122, 255, 0.72);
-}
-
-.catalog-page .catalog-grid[data-editing="true"] .catalog-card::after {
-  transition: opacity 120ms ease;
-}
-
-.catalog-page .catalog-grid[data-editing="true"] .catalog-card:hover::after,
-.catalog-page .catalog-grid[data-editing="true"] .catalog-card:focus-visible::after {
-  opacity: 0;
+.catalog-page .catalog-grid[data-editing="true"] .catalog-card__eye {
+  display: block;
 }
 
 /* Compact app-catalog cards: one icon, one name, one short line. */
