@@ -65,6 +65,35 @@
           <p class="sr-only" id="catalogSearchStatus" role="status" aria-live="polite"></p>
         </div>
 
+        <div class="catalog-file-entry">
+          <input
+            class="sr-only"
+            id="catalogFileInput"
+            type="file"
+            tabindex="-1"
+            accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.gif,.mp4,.webm,.mov,.mkv,.avi,.m4v,.mp3,.wav,.ogg,.m4a,.aac,.flac,.txt,.srt,.vtt,application/pdf,image/*,video/*,audio/*,text/plain"
+            aria-label="Выберите файл, чтобы подобрать инструмент"
+          >
+          <button class="catalog-file-entry__button" id="catalogFileButton" type="button" aria-controls="catalogFileRoute">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-folder-open"></use></svg>
+            <span>Открыть файл</span>
+          </button>
+          <p class="catalog-file-entry__hint">Не знаете инструмент? Покажем подходящие.</p>
+          <p class="sr-only" id="catalogFileStatus" role="status" aria-live="polite"></p>
+        </div>
+
+        <section class="catalog-file-route" id="catalogFileRoute" hidden aria-labelledby="catalogFileRouteTitle">
+          <div class="catalog-file-route__head">
+            <div class="catalog-file-route__intro">
+              <h2 id="catalogFileRouteTitle" tabindex="-1">Подходящие инструменты</h2>
+              <p class="catalog-file-route__file" id="catalogFileRouteFile"></p>
+            </div>
+            <button class="catalog-file-route__clear" id="catalogFileRouteClear" type="button">Сбросить</button>
+          </div>
+          <p class="catalog-file-route__message" id="catalogFileRouteMessage" hidden></p>
+          <div class="catalog-file-route__list" id="catalogFileRouteList"></div>
+        </section>
+
         <div class="catalog-toolbar">
           <div class="catalog-toolbar__head">
             <h2 id="all-tools-title">Все инструменты</h2>

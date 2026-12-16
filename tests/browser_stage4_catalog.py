@@ -9,6 +9,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
+PHOTO = ROOT / "tests" / "fixtures" / "photo-1000x500.png"
 
 CASES = [
     {
@@ -176,6 +177,28 @@ def check_desktop(browser, origin, case):
     page.locator("#catalogAi > summary").click()
     expect(page.locator("#aiPlanner textarea")).to_be_visible()
 
+    # The optional file-first shortcut suggests compatible tools and hands the
+    # chosen file over without asking the user to pick it again.
+    file_button = page.locator("#catalogFileButton")
+    expect(file_button).to_be_visible()
+    expect(file_button).to_contain_text("Открыть файл" if case["lang"] == "ru" else "Open a file")
+    page.locator("#catalogFileInput").set_input_files(str(PHOTO))
+    route = page.locator("#catalogFileRoute")
+    expect(route).to_be_visible()
+    expect(page.locator("#catalogFileRouteFile")).to_contain_text("photo-1000x500.png")
+    expect(page.locator(".catalog-file-route__item")).to_have_count(11)
+    assert page.locator(".catalog-file-route__item").first.get_attribute("data-tool-id") == "compress"
+    page.locator("#catalogFileRouteClear").click()
+    expect(route).to_be_hidden()
+    expect(file_button).to_be_focused()
+    page.locator("#catalogFileInput").set_input_files(str(PHOTO))
+    expect(route).to_be_visible()
+    page.locator('.catalog-file-route__item[data-tool-id="photos-to-pdf"]').click()
+    target = origin + ("/foto-v-pdf/" if case["lang"] == "ru" else "/en/photos-to-pdf/")
+    expect(page).to_have_url(target)
+    expect(page.locator(".queue-item")).to_have_count(1)
+    expect(page.locator(".queue-item").first).to_have_attribute("title", "photo-1000x500.png")
+
     assert not errors, (case["lang"], errors)
     page.close()
 
@@ -212,6 +235,13 @@ def check_mobile(browser, origin, case):
         page.locator('.catalog-filters [data-category="text"]').tap()
         page.wait_for_function("document.querySelectorAll('.catalog-card:not([hidden])').length === 5")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (case["lang"], width)
+        expect(page.locator("#catalogFileButton")).to_be_visible()
+        page.locator("#catalogFileInput").set_input_files(str(PHOTO))
+        expect(page.locator("#catalogFileRoute")).to_be_visible()
+        expect(page.locator(".catalog-file-route__item")).to_have_count(11)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (case["lang"], width)
+        page.locator("#catalogFileRouteClear").tap()
+        expect(page.locator("#catalogFileRoute")).to_be_hidden()
         page.close()
 
 

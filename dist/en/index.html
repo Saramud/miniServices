@@ -65,6 +65,35 @@
           <p class="sr-only" id="catalogSearchStatus" role="status" aria-live="polite"></p>
         </div>
 
+        <div class="catalog-file-entry">
+          <input
+            class="sr-only"
+            id="catalogFileInput"
+            type="file"
+            tabindex="-1"
+            accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.gif,.mp4,.webm,.mov,.mkv,.avi,.m4v,.mp3,.wav,.ogg,.m4a,.aac,.flac,.txt,.srt,.vtt,application/pdf,image/*,video/*,audio/*,text/plain"
+            aria-label="Choose a file to find a suitable tool"
+          >
+          <button class="catalog-file-entry__button" id="catalogFileButton" type="button" aria-controls="catalogFileRoute">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
+            <span>Open a file</span>
+          </button>
+          <p class="catalog-file-entry__hint">Not sure which tool? We’ll show compatible options.</p>
+          <p class="sr-only" id="catalogFileStatus" role="status" aria-live="polite"></p>
+        </div>
+
+        <section class="catalog-file-route" id="catalogFileRoute" hidden aria-labelledby="catalogFileRouteTitle">
+          <div class="catalog-file-route__head">
+            <div class="catalog-file-route__intro">
+              <h2 id="catalogFileRouteTitle" tabindex="-1">Matching tools</h2>
+              <p class="catalog-file-route__file" id="catalogFileRouteFile"></p>
+            </div>
+            <button class="catalog-file-route__clear" id="catalogFileRouteClear" type="button">Clear</button>
+          </div>
+          <p class="catalog-file-route__message" id="catalogFileRouteMessage" hidden></p>
+          <div class="catalog-file-route__list" id="catalogFileRouteList"></div>
+        </section>
+
         <div class="catalog-toolbar">
           <div class="catalog-toolbar__head">
             <h2 id="all-tools-title">All tools</h2>

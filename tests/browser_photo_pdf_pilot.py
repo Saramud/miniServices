@@ -142,6 +142,109 @@ def check(site, origin):
         expect(mobile.locator(".photo-result__storage")).to_be_visible()
         mobile.close()
 
+        # Mixed JPG/PNG + HEIC: HEIC is routed through an inline preflight
+        # conversion without losing the other photos or their order.
+        heic_page = browser.new_page(locale="ru-RU", viewport={"width": 390, "height": 844}, has_touch=True)
+        heic_errors = []
+        heic_page.on("pageerror", lambda error: heic_errors.append(str(error)))
+        heic_page.goto(origin + "/foto-v-pdf/")
+        mixed = [PHOTOS[0], str(FIXTURES / "media" / "landscape.heic"), PHOTOS[1]]
+        heic_page.locator("#fileInput").set_input_files(mixed)
+        expect(heic_page.locator(".queue-item")).to_have_count(3)
+        titles = heic_page.eval_on_selector_all(
+            ".queue-item", "els => els.map(el => el.title)"
+        )
+        assert titles == ["photo-1000x500.png", "landscape.heic", "photo-with-metadata.png"], titles
+        expect(heic_page.locator(".photo-tile__badge")).to_have_count(1)
+        expect(heic_page.locator(".photo-tile__badge")).to_have_text("HEIC")
+        expect(heic_page.locator("#heicPrep")).to_be_visible()
+        expect(heic_page.locator("#heicPrepTitle")).to_have_text("1 фото нужно подготовить")
+        expect(heic_page.locator("#heicPrepFile")).to_contain_text("landscape.heic")
+        expect(heic_page.locator("#convertHeicBtn")).to_be_visible()
+        expect(heic_page.locator("#removeHeicBtn")).to_be_visible()
+        expect(heic_page.locator("#buildBtn")).to_be_hidden()
+        expect(heic_page.locator("#weightSelect")).to_be_visible()
+        assert heic_page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        heic_page.select_option("#weightSelect", "preset")
+        heic_page.locator("#convertHeicBtn").click()
+        expect(heic_page.locator("#heicPrep")).to_be_hidden(timeout=30000)
+        expect(heic_page.locator(".queue-item")).to_have_count(3)
+        converted_titles = heic_page.eval_on_selector_all(
+            ".queue-item", "els => els.map(el => el.title)"
+        )
+        assert converted_titles == ["photo-1000x500.png", "landscape.jpg", "photo-with-metadata.png"], converted_titles
+        expect(heic_page.locator(".photo-tile__badge")).to_have_count(0)
+        expect(heic_page.locator("#buildBtn")).to_be_visible()
+        expect(heic_page.locator("#buildBtn")).to_be_enabled()
+        expect(heic_page.locator("#weightSelect")).to_have_value("preset")
+        expect(heic_page.locator("#fileStatus")).to_contain_text("подготовлены")
+        assert heic_page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        heic_page.locator("#buildBtn").click()
+        expect(heic_page.locator("#photoResult")).to_be_visible(timeout=30000)
+        expect(heic_page.locator("#resultMeta")).to_contain_text("3")
+        expect(heic_page.locator("#downloadBtn")).to_be_visible()
+
+        # A broken HEIC keeps the other selected photos and offers recovery.
+        broken_heic = {
+            "name": "broken.heic",
+            "mimeType": "image/heic",
+            "buffer": bytes.fromhex("00000018667479706865696300000000686569636d696631"),
+        }
+        heic_page.goto(origin + "/foto-v-pdf/")
+        png_a = {
+            "name": "first.png",
+            "mimeType": "image/png",
+            "buffer": (FIXTURES / "photo-1000x500.png").read_bytes(),
+        }
+        png_b = {
+            "name": "second.png",
+            "mimeType": "image/png",
+            "buffer": (FIXTURES / "photo-with-metadata.png").read_bytes(),
+        }
+        heic_page.locator("#fileInput").set_input_files([png_a, broken_heic, png_b])
+        expect(heic_page.locator(".queue-item")).to_have_count(3)
+        expect(heic_page.locator("#heicPrep")).to_be_visible()
+        heic_page.locator("#convertHeicBtn").click()
+        recovery = heic_page.locator("#heicRecovery")
+        expect(recovery).to_be_visible(timeout=30000)
+        expect(recovery).to_contain_text("broken.heic")
+        expect(heic_page.locator("#heicRecoveryNote")).to_contain_text("Остальные 2 фото сохранены")
+        expect(heic_page.locator(".queue-item")).to_have_count(2)
+        expect(heic_page.locator(".photo-tile__badge")).to_have_count(0)
+        expect(heic_page.locator("#buildBtn")).to_be_visible()
+        expect(heic_page.locator("#buildBtn")).to_be_enabled()
+        expect(heic_page.locator("#chooseAnotherPhoto")).to_be_visible()
+        expect(heic_page.locator("#tryHeicConverter")).to_be_visible()
+        assert heic_page.locator("#tryHeicConverter").get_attribute("href") == "../heic-v-jpg/"
+        assert heic_page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        heic_page.locator("#tryHeicConverter").click()
+        expect(heic_page).to_have_url(origin + "/heic-v-jpg/")
+        expect(heic_page.locator(".queue-item")).to_have_count(1)
+        expect(heic_page.locator(".queue-item")).to_contain_text("broken.heic")
+        assert not heic_errors, heic_errors
+        heic_page.close()
+
+        en_mobile = browser.new_page(locale="en-US", viewport={"width": 320, "height": 720}, has_touch=True)
+        en_mobile.goto(origin + "/en/photos-to-pdf/")
+        en_mobile.locator("#fileInput").set_input_files(mixed)
+        expect(en_mobile.locator(".queue-item")).to_have_count(3)
+        expect(en_mobile.locator("#heicPrep")).to_be_visible()
+        expect(en_mobile.locator("#heicPrepTitle")).to_have_text("1 photo needs preparation")
+        expect(en_mobile.locator("#heicPrepText")).to_have_text(
+            "HEIC needs to be converted before creating the PDF."
+        )
+        expect(en_mobile.locator("#convertHeicBtn")).to_have_text("Convert and continue")
+        expect(en_mobile.locator("#removeHeicBtn")).to_have_text("Remove this photo")
+        expect(en_mobile.locator("#buildBtn")).to_be_hidden()
+        assert en_mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        en_mobile.locator("#convertHeicBtn").click()
+        expect(en_mobile.locator("#heicPrep")).to_be_hidden(timeout=30000)
+        expect(en_mobile.locator(".queue-item")).to_have_count(3)
+        expect(en_mobile.locator("#buildBtn")).to_be_visible()
+        expect(en_mobile.locator("#fileStatus")).to_contain_text("ready")
+        assert en_mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        en_mobile.close()
+
         assert not errors, errors
         browser.close()
 

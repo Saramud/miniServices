@@ -6,16 +6,16 @@
     <title>Photos to PDF: multiple JPGs on pages — miniServices</title>
     <meta
       name="description"
-      content="Combine up to 50 JPG, PNG or WebP photos into one PDF: page order and rotation, A4, A3 or US Letter, file size limit. Processing happens in your browser."
+      content="Combine up to 50 JPG, PNG, WebP or HEIC photos into one PDF: page order and rotation, A4, A3 or US Letter, file size limit. Processing happens in your browser."
     >
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="miniServices">
     <meta property="og:locale" content="en_US">
     <meta property="og:title" content="Photos to PDF: multiple JPGs on pages — miniServices">
-    <meta property="og:description" content="Combine up to 50 JPG, PNG or WebP photos into one PDF: page order and rotation, A4, A3 or US Letter, file size limit. Processing happens in your browser.">
+    <meta property="og:description" content="Combine up to 50 JPG, PNG, WebP or HEIC photos into one PDF: page order and rotation, A4, A3 or US Letter, file size limit. Processing happens in your browser.">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Photos to PDF: multiple JPGs on pages — miniServices">
-    <meta name="twitter:description" content="Combine up to 50 JPG, PNG or WebP photos into one PDF: page order and rotation, A4, A3 or US Letter, file size limit. Processing happens in your browser.">
+    <meta name="twitter:description" content="Combine up to 50 JPG, PNG, WebP or HEIC photos into one PDF: page order and rotation, A4, A3 or US Letter, file size limit. Processing happens in your browser.">
     <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../../tools.css">
@@ -90,7 +90,7 @@
               class="sr-only"
               id="fileInput"
               type="file"
-              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"
               multiple
               aria-labelledby="dropTitle"
               aria-describedby="fileHelp"
@@ -114,14 +114,25 @@
           </details>
 
           <details class="photo-formats">
-            <summary>JPG, PNG or WebP · up to 50 photos</summary>
-            <p id="fileHelp">Each photo up to 40 MP. Transparent PNG areas become white.</p>
+            <summary>JPG, PNG, WebP or HEIC · up to 50 photos</summary>
+            <p id="fileHelp">Each photo up to 40 MP. HEIC/HEIF photos are converted to JPG on your device. Transparent PNG areas become white.</p>
           </details>
         </div>
       </section>
 
       <p class="status photo-status" id="fileStatus" role="status" aria-live="polite"></p>
       <ul class="file-error-list photo-errors" id="fileErrors" role="alert" hidden></ul>
+
+      <div class="photo-recovery" id="heicRecovery" role="alert" tabindex="-1" hidden>
+        <p class="photo-recovery__title" id="heicRecoveryTitle">Could not open photo</p>
+        <p class="photo-recovery__text" id="heicRecoveryText"></p>
+        <p class="photo-recovery__note" id="heicRecoveryNote" hidden></p>
+        <div class="photo-recovery__actions">
+          <button class="photo-secondary" id="chooseAnotherPhoto" type="button">Choose another photo</button>
+          <a class="photo-secondary" id="tryHeicConverter" href="../heic-to-jpg/">Try HEIC → JPG</a>
+        </div>
+        <p class="photo-error" id="heicRecoveryError" role="alert" hidden></p>
+      </div>
 
       <section class="photo-editor" id="photoEditor" data-file-ready aria-labelledby="photoCount">
         <div class="photo-viewbar">
@@ -174,6 +185,24 @@
         <div class="photo-build">
           <p class="photo-error" id="pdfError" role="alert" tabindex="-1" hidden></p>
 
+          <div class="photo-prep" id="heicPrep" hidden aria-labelledby="heicPrepTitle">
+            <p class="photo-prep__title" id="heicPrepTitle">1 photo needs preparation</p>
+            <p class="photo-prep__file" id="heicPrepFile"></p>
+            <p class="photo-prep__text" id="heicPrepText">HEIC needs to be converted before creating the PDF.</p>
+            <div class="photo-prep__progress" id="heicProgress" hidden>
+              <progress id="heicProgressBar" max="1" value="0" aria-label="HEIC conversion"></progress>
+              <p class="photo-prep__stage" id="heicStage" role="status" aria-live="polite"></p>
+            </div>
+            <div class="photo-prep__actions">
+              <button class="photo-primary" id="convertHeicBtn" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-play"></use></svg>
+                <span>Convert and continue</span>
+              </button>
+              <button class="photo-link" id="cancelHeicBtn" type="button" hidden>Cancel</button>
+              <button class="photo-link" id="removeHeicBtn" type="button">Remove this photo</button>
+            </div>
+          </div>
+
           <button class="photo-primary" id="buildBtn" type="button" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-play"></use></svg>
             <span id="buildLabel">Create PDF</span>
@@ -201,7 +230,7 @@
           <span>Download PDF</span>
         </button>
 
-        <p class="photo-result__storage">Copies saved to Files stay in this browser.</p>
+        <p class="photo-result__storage">Open it later in another tool without choosing the file again. Copies in Files stay in this browser.</p>
         <div class="photo-result__links">
           <button class="photo-link" id="editResult" type="button">Edit</button>
           <span aria-hidden="true">·</span>
@@ -210,8 +239,8 @@
 
         <p class="photo-error" id="nextError" role="alert" hidden></p>
 
-        <nav class="photo-next" aria-label="What next">
-          <span>What next:</span>
+        <nav class="photo-next" aria-label="Continue with">
+          <span>Continue with:</span>
           <a id="continueCompress" href="../compress-pdf/" hidden>Compress PDF</a>
           <a id="continueSign" href="../sign-pdf/" hidden>Sign PDF</a>
           <a id="continueMerge" href="../merge-pdf/" hidden>Merge PDF</a>
@@ -237,7 +266,7 @@
             </article>
             <article class="guide-card">
               <h3>Format and size</h3>
-              <p>Choose A4, A3 or US Letter. The size limit is optional: if the PDF does not fit, photos are compressed automatically.</p>
+              <p>Choose A4, A3 or US Letter. HEIC/HEIF photos are converted to JPG on your device first. The size limit is optional: if the PDF does not fit, photos are compressed automatically.</p>
             </article>
             <article class="guide-card">
               <h3>Result</h3>
@@ -256,7 +285,7 @@
         </details>
         <details>
           <summary>How many photos can I combine?</summary>
-          <p>Up to 50 JPG, PNG or WebP files, each up to 40 MP. Set the order and rotation of the pages before building the document.</p>
+          <p>Up to 50 JPG, PNG, WebP, HEIC or HEIF files, each up to 40 MP. HEIC/HEIF photos are converted to JPG on your device. Set the order and rotation of the pages before building the document.</p>
         </details>
         <details>
           <summary>Which page format should I choose?</summary>

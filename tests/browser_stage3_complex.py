@@ -57,6 +57,36 @@ def check_poster(browser, origin):
     assert page.locator("#fieldPaper").evaluate("el => !el.closest('details.advanced')"), (
         "paper size must stay in the main settings"
     )
+    expect(page.locator("#fieldUnit")).to_be_visible()
+    assert page.locator("#fieldUnit").evaluate("el => !el.closest('details.advanced')"), (
+        "width units must stay next to the width"
+    )
+    expect(page.locator("#calibrationBlock")).to_be_visible()
+    expect(page.locator("#calibration")).to_be_visible()
+    expect(page.locator("#calibrationTitle")).to_contain_text("тестовый лист")
+    expect(page.locator("#calibrationDescription")).to_contain_text("100%")
+    expect(page.locator("#printHint")).to_be_visible()
+    expect(page.locator("#printCalibration")).to_be_hidden()
+    page.locator("#calibration").check()
+    expect(page.locator("#printCalibration")).to_be_visible()
+    expect(page.locator("#printCalibration")).to_contain_text("Сначала распечатайте страницу 1")
+    expect(page.locator("#printHint")).to_be_hidden()
+    expect(page.locator("#pageCount")).to_have_text("7")
+    page.locator("#calibration").uncheck()
+    expect(page.locator("#printCalibration")).to_be_hidden()
+    expect(page.locator("#printHint")).to_be_visible()
+
+    page.locator('input[name="unit"][value="in"]').check()
+    page.wait_for_timeout(200)
+    assert page.locator("#widthCm").input_value().startswith("23.622")
+    page.locator("#widthCm").fill("24")
+    page.locator("#widthCm").press("Enter")
+    page.wait_for_timeout(300)
+    expect(page.locator("#heightOut")).to_contain_text("12")
+    assert "дюйм" in page.locator("#heightOut").text_content()
+    page.locator('input[name="unit"][value="cm"]').check()
+    page.wait_for_timeout(200)
+
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert "6" in page.locator("#sheetCount").text_content()
 
@@ -96,8 +126,13 @@ def check_poster(browser, origin):
     page.goto(origin + "/en/print-image-on-multiple-pages/")
     page.locator("#fileInput").set_input_files(str(PHOTO))
     page.wait_for_function("document.body.dataset.hasFile === 'true'")
-    expect(page.locator("#widthLabel")).to_have_text("Image width")
+    expect(page.locator("#widthLabel")).to_have_text("Poster width")
     expect(page.locator("#fieldPaper")).to_be_visible()
+    expect(page.locator("#fieldUnit")).to_be_visible()
+    expect(page.locator("#calibrationTitle")).to_have_text("Add a 50 × 50 mm test sheet")
+    expect(page.locator("#calibrationDescription")).to_contain_text("100% actual size")
+    expect(page.locator("#calibration")).to_be_visible()
+    assert page.locator("#fieldUnit").evaluate("el => !el.closest('details.advanced')")
     expect(page.locator("#downloadBtn")).to_contain_text("Download PDF")
     page.close()
 

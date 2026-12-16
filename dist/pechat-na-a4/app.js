@@ -7,7 +7,7 @@ import {
 } from './lib/layout.js';
 import { composePdf } from './lib/pdf-document.js';
 import { initLanguage } from '../shared/lang.js';
-import { bindOutputAction } from '../shared/handoff.js';
+import { bindOutputAction, registerDestination } from '../shared/handoff.js';
 import { registerResultAction } from '../shared/files-action.js';
 import { setIcon } from '../shared/icons.js';
 import { initMirrorAction } from '../shared/mobile-action.js';
@@ -143,6 +143,7 @@ const el = {
 
   resultSummary: $('resultSummary'),
   printHint: $('printHint'),
+  printCalibration: $('printCalibration'),
   resultBadge: $('resultBadge'),
   physicalSize: $('physicalSize'),
   physicalSizeSub: $('physicalSizeSub'),
@@ -260,6 +261,15 @@ function init() {
     el.pdfError.textContent = text;
     el.pdfError.hidden = false;
   });
+  registerDestination(pageBody, {
+    canAdd: false,
+    hasInputs: () => Boolean(state.image),
+    busy: () => Boolean(state.busy),
+    report: (text) => showFileError(text),
+    acceptInputs: (files) => {
+      if (files[0]) void handleFile(files[0]);
+    },
+  });
 
   el.controls.addEventListener('input', (event) => {
     if (event.target === el.fileInput) return;
@@ -279,6 +289,11 @@ function init() {
       return;
     }
     scheduleSettingsApply();
+  });
+  el.calibration.addEventListener('change', () => {
+    if (state.busy) return;
+    setFileStatus('');
+    applySettings({ fromUser: true });
   });
 
   el.fileError.hidden = true;
@@ -388,7 +403,7 @@ function updateUnitCopy() {
     : '';
 
   if (el.widthLabel) {
-    el.widthLabel.textContent = t('Ширина изображения', 'Image width');
+    el.widthLabel.textContent = t('Ширина плаката', 'Poster width');
   }
   if (el.widthSuffix) el.widthSuffix.textContent = widthUnit;
   if (el.widthRange) {
@@ -428,32 +443,34 @@ function updateUnitCopy() {
 
   if (el.calibrationTitle) {
     el.calibrationTitle.textContent = t(
-      'Добавить контрольный лист',
-      'Add a calibration sheet',
+      'Добавить тестовый лист 50 × 50 мм',
+      'Add a 50 × 50 mm test sheet',
     );
   }
   if (el.calibrationDescription) {
     el.calibrationDescription.textContent = t(
-      `Квадрат 50 × 50 мм${squareEquivalent} первым листом PDF. В нумерацию ` +
-        'листов с изображением не входит.',
-      `A 50 × 50 mm${squareEquivalent} square as the first PDF page. It is ` +
-        'not counted in the image sheet numbers.',
+      `Сначала распечатайте его в масштабе 100% и измерьте квадрат: ` +
+        `50 × 50 мм${squareEquivalent}.`,
+      `Print page 1 at 100% actual size first, then measure the square: ` +
+        `50 × 50 mm${squareEquivalent}.`,
     );
   }
   if (el.calibrationHelp) {
     el.calibrationHelp.textContent = t(
-      'При включении в PDF будет на одну страницу больше.',
-      'This adds one page to the PDF.',
+      'Тестовый лист станет страницей 1 PDF и не входит в нумерацию листов ' +
+        'с изображением. В PDF будет на одну страницу больше.',
+      'The test sheet becomes page 1 of the PDF and is not counted in the ' +
+        'image sheet numbers. It adds one page to the PDF.',
     );
   }
   if (el.calibrationGuide) {
     el.calibrationGuide.textContent = t(
-      `Если включён калибровочный лист, начните с него. Стороны квадрата ` +
+      `Если включён тестовый лист, начните с него. Стороны квадрата ` +
         `должны быть ровно 50 мм${squareEquivalent}. Если больше или меньше, ` +
         'проверьте масштаб печати и поля.',
-      `If the calibration sheet is enabled, start with it. The square sides ` +
-        `must be exactly 50 mm${squareEquivalent}. If they are larger or ` +
-        'smaller, check the print scale and margins.',
+      `If the test sheet is enabled, start with it. The square sides must be ` +
+        `exactly 50 mm${squareEquivalent}. If they are larger or smaller, ` +
+        'check the print scale and margins.',
     );
   }
 
@@ -674,12 +691,9 @@ function syncAdvancedSummary() {
   const margin = el.marginMm.value.trim() || '—';
   const overlap = el.overlapMm.value.trim() || '—';
   const fineUnit = fineUnitSymbol(state.unit, LOCALE);
-  const calibration = el.calibration.checked
-    ? t(' · контрольный лист', ' · calibration sheet')
-    : '';
   el.advancedSummary.textContent = t(
-    `Поля ${margin} ${fineUnit} · нахлёст ${overlap} ${fineUnit}${calibration}`,
-    `Margins ${margin} ${fineUnit} · overlap ${overlap} ${fineUnit}${calibration}`,
+    `Поля ${margin} ${fineUnit} · нахлёст ${overlap} ${fineUnit}`,
+    `Margins ${margin} ${fineUnit} · overlap ${overlap} ${fineUnit}`,
   );
 }
 
@@ -1247,7 +1261,10 @@ function renderResult(layout) {
     `${w} × ${h} · ${sheetPhrase(layout.sheetCount, name)} · ${orientation}${dpiText}`;
 
   el.resultBadge.textContent = `${layout.pageCount} ${t('стр.', 'p.')}`;
-  el.printHint.hidden = false;
+  if (el.printCalibration) {
+    el.printCalibration.hidden = !layout.calibrationPage;
+  }
+  el.printHint.hidden = Boolean(layout.calibrationPage);
 }
 
 function updateInvalidResult() {
@@ -1265,6 +1282,8 @@ function updateInvalidResult() {
   el.pageCountSub.textContent = t('исправьте настройки', 'fix the settings');
   el.dpiOut.textContent = '—';
   el.resultBadge.textContent = t('Проверьте', 'Check');
+  el.printHint.hidden = true;
+  if (el.printCalibration) el.printCalibration.hidden = true;
 }
 
 function resetResult(message) {
@@ -1282,6 +1301,7 @@ function resetResult(message) {
   el.dpiSub.textContent = t('эффективное, в PDF', 'effective, in the PDF');
   el.resultBadge.textContent = t('Локально', 'Local');
   el.printHint.hidden = true;
+  if (el.printCalibration) el.printCalibration.hidden = true;
 }
 
 function setBusy(kind) {

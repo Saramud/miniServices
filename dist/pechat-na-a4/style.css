@@ -500,6 +500,31 @@
   position: relative;
 }
 
+.width-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, auto);
+  align-items: start;
+  gap: 8px;
+}
+
+.width-unit {
+  margin: 0;
+}
+
+.width-unit .segmented {
+  grid-template-columns: 1fr 1fr;
+}
+
+.width-unit .segmented span {
+  min-height: 46px;
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+
+.width-unit .field-error {
+  margin-top: 5px;
+}
+
 input[type="text"],
 input[type="number"] {
   width: 100%;
@@ -1592,6 +1617,11 @@ input:disabled {
 }
 
 @media (max-width: 480px) {
+  .width-control {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
   .panel__head {
     padding-inline: 16px;
   }

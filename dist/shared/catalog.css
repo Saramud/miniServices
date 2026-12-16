@@ -51,6 +51,192 @@
   appearance: none;
 }
 
+/* Optional file-first shortcut under the task search. */
+.catalog-page .catalog-file-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: -8px 0 18px;
+}
+
+.catalog-page .catalog-file-entry__button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    color 140ms ease,
+    background-color 140ms ease;
+}
+
+.catalog-page .catalog-file-entry__button:hover,
+.catalog-page .catalog-file-entry__button:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.catalog-page .catalog-file-entry__button:focus-visible,
+.catalog-page .catalog-file-route__item:focus-visible,
+.catalog-page .catalog-file-route__clear:focus-visible,
+.catalog-page .catalog-file-route h2:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.catalog-page .catalog-file-entry__button svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.catalog-page .catalog-file-entry__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.catalog-page .catalog-file-route {
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.catalog-page .catalog-file-route__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.catalog-page .catalog-file-route__intro {
+  min-width: 0;
+}
+
+.catalog-page .catalog-file-route h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.catalog-page .catalog-file-route__file {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.catalog-page .catalog-file-route__clear {
+  min-height: 36px;
+  flex: none;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--accent);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.catalog-page .catalog-file-route__clear:hover {
+  color: var(--accent-strong);
+}
+
+.catalog-page .catalog-file-route__message {
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.catalog-page .catalog-file-route__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.catalog-page .catalog-file-route__item {
+  display: flex;
+  min-width: 0;
+  min-height: 54px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--surface);
+  text-decoration: none;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.catalog-page .catalog-file-route__item:hover {
+  border-color: var(--accent);
+  background: var(--accent-pale);
+}
+
+.catalog-page .catalog-file-route__icon {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  color: var(--muted);
+}
+
+.catalog-page .catalog-file-route__icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.catalog-page .catalog-file-route__item:hover .catalog-file-route__icon {
+  color: var(--accent-strong);
+}
+
+.catalog-page .catalog-file-route__text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.catalog-page .catalog-file-route__text strong {
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.catalog-page .catalog-file-route__text span {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
 /* Categories sit between search and the grid, as the single filter row. */
 .catalog-page .catalog-toolbar {
   align-items: center;
@@ -435,6 +621,19 @@
   .catalog-page .catalog-search__field button {
     width: 40px;
     height: 40px;
+  }
+
+  .catalog-page .catalog-file-entry {
+    align-items: flex-start;
+    margin-top: -6px;
+  }
+
+  .catalog-page .catalog-file-route {
+    padding: 14px;
+  }
+
+  .catalog-page .catalog-file-route__list {
+    grid-template-columns: 1fr;
   }
 
 }

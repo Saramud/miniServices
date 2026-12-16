@@ -30,7 +30,7 @@ export const TOOL_REGISTRY = Object.freeze([
     id: 'photos-to-pdf', multiple: true, titleRu: 'Фото в PDF', titleEn: 'Photos to PDF',
     ru: '/foto-v-pdf/',
     en: '/en/photos-to-pdf/',
-    accepts: Object.freeze(['image']),
+    accepts: Object.freeze(['image', 'heif']),
     produces: Object.freeze(['pdf']),
     icon: 'catalog-icon-photo-pdf',
   }),

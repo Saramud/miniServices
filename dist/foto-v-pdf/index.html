@@ -6,16 +6,16 @@
     <title>Фото в PDF: несколько JPG на страницах — miniServices</title>
     <meta
       name="description"
-      content="Соберите до 50 фото JPG, PNG или WebP в один PDF: порядок и поворот страниц, A4, A3 или US Letter, предел веса файла. Обработка в браузере."
+      content="Соберите до 50 фото JPG, PNG, WebP или HEIC в один PDF: порядок и поворот страниц, A4, A3 или US Letter, предел веса файла. Обработка в браузере."
     >
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="miniServices">
     <meta property="og:locale" content="ru_RU">
     <meta property="og:title" content="Фото в PDF: несколько JPG на страницах — miniServices">
-    <meta property="og:description" content="Соберите до 50 фото JPG, PNG или WebP в один PDF: порядок и поворот страниц, A4, A3 или US Letter, предел веса файла. Обработка в браузере.">
+    <meta property="og:description" content="Соберите до 50 фото JPG, PNG, WebP или HEIC в один PDF: порядок и поворот страниц, A4, A3 или US Letter, предел веса файла. Обработка в браузере.">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Фото в PDF: несколько JPG на страницах — miniServices">
-    <meta name="twitter:description" content="Соберите до 50 фото JPG, PNG или WebP в один PDF: порядок и поворот страниц, A4, A3 или US Letter, предел веса файла. Обработка в браузере.">
+    <meta name="twitter:description" content="Соберите до 50 фото JPG, PNG, WebP или HEIC в один PDF: порядок и поворот страниц, A4, A3 или US Letter, предел веса файла. Обработка в браузере.">
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../styles.css">
     <link rel="stylesheet" href="../tools.css">
@@ -90,7 +90,7 @@
               class="sr-only"
               id="fileInput"
               type="file"
-              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"
               multiple
               aria-labelledby="dropTitle"
               aria-describedby="fileHelp"
@@ -116,14 +116,25 @@
           </details>
 
           <details class="photo-formats">
-            <summary>JPG, PNG или WebP · до 50 фото</summary>
-            <p id="fileHelp">Каждое фото — до 40 Мп. Прозрачные участки PNG становятся белыми.</p>
+            <summary>JPG, PNG, WebP или HEIC · до 50 фото</summary>
+            <p id="fileHelp">Каждое фото — до 40 Мп. HEIC/HEIF преобразуются на устройстве в JPG. Прозрачные участки PNG становятся белыми.</p>
           </details>
         </div>
       </section>
 
       <p class="status photo-status" id="fileStatus" role="status" aria-live="polite"></p>
       <ul class="file-error-list photo-errors" id="fileErrors" role="alert" hidden></ul>
+
+      <div class="photo-recovery" id="heicRecovery" role="alert" tabindex="-1" hidden>
+        <p class="photo-recovery__title" id="heicRecoveryTitle">Не удалось открыть фото</p>
+        <p class="photo-recovery__text" id="heicRecoveryText"></p>
+        <p class="photo-recovery__note" id="heicRecoveryNote" hidden></p>
+        <div class="photo-recovery__actions">
+          <button class="photo-secondary" id="chooseAnotherPhoto" type="button">Выбрать другое фото</button>
+          <a class="photo-secondary" id="tryHeicConverter" href="../heic-v-jpg/">Попробовать HEIC → JPG</a>
+        </div>
+        <p class="photo-error" id="heicRecoveryError" role="alert" hidden></p>
+      </div>
 
       <section class="photo-editor" id="photoEditor" data-file-ready aria-labelledby="photoCount">
         <div class="photo-viewbar">
@@ -176,6 +187,24 @@
         <div class="photo-build">
           <p class="photo-error" id="pdfError" role="alert" tabindex="-1" hidden></p>
 
+          <div class="photo-prep" id="heicPrep" hidden aria-labelledby="heicPrepTitle">
+            <p class="photo-prep__title" id="heicPrepTitle">1 фото нужно подготовить</p>
+            <p class="photo-prep__file" id="heicPrepFile"></p>
+            <p class="photo-prep__text" id="heicPrepText">HEIC нужно преобразовать перед созданием PDF.</p>
+            <div class="photo-prep__progress" id="heicProgress" hidden>
+              <progress id="heicProgressBar" max="1" value="0" aria-label="Преобразование HEIC"></progress>
+              <p class="photo-prep__stage" id="heicStage" role="status" aria-live="polite"></p>
+            </div>
+            <div class="photo-prep__actions">
+              <button class="photo-primary" id="convertHeicBtn" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-play"></use></svg>
+                <span>Преобразовать и продолжить</span>
+              </button>
+              <button class="photo-link" id="cancelHeicBtn" type="button" hidden>Отменить</button>
+              <button class="photo-link" id="removeHeicBtn" type="button">Удалить это фото</button>
+            </div>
+          </div>
+
           <button class="photo-primary" id="buildBtn" type="button" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-play"></use></svg>
             <span id="buildLabel">Создать PDF</span>
@@ -203,7 +232,7 @@
           <span>Скачать PDF</span>
         </button>
 
-        <p class="photo-result__storage">Раздел «Файлы» хранит копии только в этом браузере.</p>
+        <p class="photo-result__storage">Откройте позже в другом инструменте без нового выбора. Копии в «Файлах» хранятся только в этом браузере.</p>
         <div class="photo-result__links">
           <button class="photo-link" id="editResult" type="button">Изменить</button>
           <span aria-hidden="true">·</span>
@@ -212,8 +241,8 @@
 
         <p class="photo-error" id="nextError" role="alert" hidden></p>
 
-        <nav class="photo-next" aria-label="Что дальше">
-          <span>Что дальше:</span>
+        <nav class="photo-next" aria-label="Открыть дальше">
+          <span>Открыть дальше:</span>
           <a id="continueCompress" href="../szhat-pdf/" hidden>Сжать PDF</a>
           <a id="continueSign" href="../podpisat-pdf/" hidden>Подписать PDF</a>
           <a id="continueMerge" href="../obedinit-pdf/" hidden>Объединить PDF</a>
@@ -239,7 +268,7 @@
             </article>
             <article class="guide-card">
               <h3>Формат и вес</h3>
-              <p>Выберите A4, A3 или US Letter. Предел веса необязателен: если PDF не помещается, фотографии сжимаются автоматически.</p>
+              <p>Выберите A4, A3 или US Letter. HEIC/HEIF сначала преобразуются на устройстве в JPG. Предел веса необязателен: если PDF не помещается, фотографии сжимаются автоматически.</p>
             </article>
             <article class="guide-card">
               <h3>Результат</h3>
@@ -258,7 +287,7 @@
         </details>
         <details>
           <summary>Сколько фотографий можно объединить?</summary>
-          <p>До 50 файлов JPG, PNG или WebP, каждое до 40 Мп. Порядок и поворот страниц задаются до сборки документа.</p>
+          <p>До 50 файлов JPG, PNG, WebP, HEIC или HEIF, каждое до 40 Мп. HEIC/HEIF преобразуются на устройстве в JPG. Порядок и поворот страниц задаются до сборки документа.</p>
         </details>
         <details>
           <summary>Какой формат страницы выбрать?</summary>

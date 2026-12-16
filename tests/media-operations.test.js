@@ -91,5 +91,5 @@ test('file persistence is opt-in and handoff does not confuse unsupported GIF or
   assert.equal(await loadInput('test'), null); assert.equal(await loadQueue('test'), null);
   assert.equal(artifactKindForMime('image/gif'), 'gif'); assert.equal(artifactKindForMime('image/heic'), 'heif');
   assert.deepEqual(handoffTargets('video-to-gif', ['gif']), []);
-  assert.deepEqual(handoffTargets('heic-to-jpg', ['heif']).map((tool) => tool.id), ['image-converter']);
+  assert.deepEqual(handoffTargets('heic-to-jpg', ['heif']).map((tool) => tool.id).sort(), ['image-converter', 'photos-to-pdf']);
 });

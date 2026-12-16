@@ -130,20 +130,35 @@
 
           <div class="poster-settings" data-file-ready>
             <div class="field" id="fieldWidth">
-              <label for="widthCm" id="widthLabel">Ширина изображения</label>
-              <div class="input-wrap">
-                <input
-                  id="widthCm"
-                  type="text"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  spellcheck="false"
-                  min="5"
-                  max="300"
-                  value="60"
-                  aria-describedby="widthHelp widthError"
-                >
-                <span class="input-suffix" id="widthSuffix" aria-hidden="true">см</span>
+              <label for="widthCm" id="widthLabel">Ширина плаката</label>
+              <div class="width-control">
+                <div class="input-wrap">
+                  <input
+                    id="widthCm"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    spellcheck="false"
+                    min="5"
+                    max="300"
+                    value="60"
+                    aria-describedby="widthHelp widthError"
+                  >
+                </div>
+                <fieldset class="field field--fieldset width-unit" id="fieldUnit">
+                  <legend class="sr-only">Единицы измерения ширины</legend>
+                  <div class="segmented">
+                    <label>
+                      <input type="radio" name="unit" value="cm" checked>
+                      <span>см</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="unit" value="in">
+                      <span>дюймы</span>
+                    </label>
+                  </div>
+                  <p class="field-error" id="unitError" hidden></p>
+                </fieldset>
               </div>
               <p class="help" id="widthHelp">
                 <span id="widthRange">От 5 до 300 см</span> ·
@@ -240,34 +255,6 @@
                   </div>
                 </div>
 
-                <fieldset class="field field--fieldset" id="fieldUnit">
-                  <legend>Единицы</legend>
-                  <div class="segmented">
-                    <label>
-                      <input type="radio" name="unit" value="cm" checked>
-                      <span>См</span>
-                    </label>
-                    <label>
-                      <input type="radio" name="unit" value="in">
-                      <span>Дюймы</span>
-                    </label>
-                  </div>
-                  <p class="field-error" id="unitError" hidden></p>
-                </fieldset>
-
-                <label class="check">
-                  <input id="calibration" type="checkbox">
-                  <span>
-                    <strong id="calibrationTitle">Добавить контрольный лист</strong>
-                    <small id="calibrationDescription">
-                      Квадрат 50 × 50 мм первым листом PDF. В нумерацию
-                      листов с изображением не входит.
-                    </small>
-                  </span>
-                </label>
-                <p class="help" id="calibrationHelp">
-                  При включении в PDF будет на одну страницу больше.
-                </p>
               </div>
             </details>
           </div>
@@ -337,9 +324,29 @@
               </div>
             </div>
 
+            <div class="poster-check" id="calibrationBlock">
+              <label class="check poster-check__toggle">
+                <input id="calibration" type="checkbox">
+                <span>
+                  <strong id="calibrationTitle">Добавить тестовый лист 50 × 50 мм</strong>
+                  <small id="calibrationDescription">
+                    Сначала распечатайте его в масштабе 100% и измерьте квадрат.
+                  </small>
+                </span>
+              </label>
+              <p class="help" id="calibrationHelp">
+                Тестовый лист станет страницей 1 PDF и не входит в нумерацию листов с изображением. В PDF будет на одну страницу больше.
+              </p>
+            </div>
+
             <p class="print-hint" id="printHint" hidden>
               <strong>Печатайте в масштабе 100%</strong> и отключите «Вписать
               в страницу» — иначе физические размеры изменятся.
+            </p>
+            <p class="print-hint print-hint--calibration" id="printCalibration" hidden>
+              <strong>Сначала распечатайте страницу 1.</strong>
+              В диалоге печати выберите 100% / Actual size. Квадрат должен быть
+              50 × 50 мм. Если размер совпал — печатайте остальные страницы.
             </p>
 
             <button class="button button--primary download-button" id="downloadBtn" type="button" disabled data-tip="Скачать PDF">
@@ -403,11 +410,11 @@
 
           <article class="guide-card">
             <span class="guide-card__num" aria-hidden="true">02</span>
-            <h3>Проверьте квадрат 50 мм</h3>
+            <h3>Проверьте тестовый лист 50 × 50 мм</h3>
             <p id="calibrationGuide">
-              Если включён калибровочный лист, начните с него. Стороны
-              квадрата должны быть ровно 50 мм. Если больше или меньше,
-              проверьте масштаб печати и поля.
+              Если включён тестовый лист, начните с него. Стороны квадрата
+              должны быть ровно 50 мм. Если больше или меньше, проверьте
+              масштаб печати и поля.
             </p>
           </article>
 
@@ -442,8 +449,8 @@
           <p>Да. Задайте нужную ширину, например 42 см для A2, и выберите листы A4 — инструмент рассчитает сетку страниц. Высота подстроится по пропорциям изображения.</p>
         </details>
         <details>
-          <summary>Зачем нужен контрольный квадрат 50 мм?</summary>
-          <p>Он показывает, что принтер не уменьшил макет. Если стороны квадрата не равны 50 мм, проверьте масштаб печати и поля, затем распечатайте листы заново.</p>
+          <summary>Зачем нужен тестовый лист 50 × 50 мм?</summary>
+          <p>Он показывает, что принтер не уменьшил макет. Включите «Добавить тестовый лист 50 × 50 мм», сначала распечатайте страницу 1 в масштабе 100% и измерьте квадрат. Если стороны не равны 50 мм, проверьте масштаб печати и поля, затем распечатайте листы заново.</p>
         </details>
       </section>
     </main>

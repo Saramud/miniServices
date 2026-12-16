@@ -156,11 +156,39 @@ body.crop-tool {
 }
 
 .poster-tool .poster-result__body .result-line,
+.poster-tool .poster-result__body .poster-check,
 .poster-tool .poster-result__body .print-hint,
 .poster-tool .poster-result__body .result-followup,
 .poster-tool .poster-result__body #pdfStatus,
 .poster-tool .poster-result__body #pdfError {
   grid-column: 1;
+}
+
+.poster-tool .poster-check {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-secondary);
+}
+
+.poster-tool .poster-check .check {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.poster-tool .poster-check .help {
+  margin: 6px 0 0;
+  padding-left: 31px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.poster-tool .poster-check .check small {
+  font-size: 13px;
 }
 
 .poster-tool .poster-result__body .download-button {
@@ -320,6 +348,11 @@ body.crop-tool {
 
 .poster-tool .segmented span {
   min-height: 38px;
+  font-size: 13px;
+}
+
+.poster-tool .width-unit .segmented span {
+  min-height: 46px;
   font-size: 13px;
 }
 

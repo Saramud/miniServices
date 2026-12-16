@@ -131,20 +131,35 @@
 
           <div class="poster-settings" data-file-ready>
             <div class="field" id="fieldWidth">
-              <label for="widthCm" id="widthLabel">Image width</label>
-              <div class="input-wrap">
-                <input
-                  id="widthCm"
-                  type="text"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  spellcheck="false"
-                  min="5"
-                  max="300"
-                  value="60"
-                  aria-describedby="widthHelp widthError"
-                >
-                <span class="input-suffix" id="widthSuffix" aria-hidden="true">cm</span>
+              <label for="widthCm" id="widthLabel">Poster width</label>
+              <div class="width-control">
+                <div class="input-wrap">
+                  <input
+                    id="widthCm"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    spellcheck="false"
+                    min="5"
+                    max="300"
+                    value="60"
+                    aria-describedby="widthHelp widthError"
+                  >
+                </div>
+                <fieldset class="field field--fieldset width-unit" id="fieldUnit">
+                  <legend class="sr-only">Width units</legend>
+                  <div class="segmented">
+                    <label>
+                      <input type="radio" name="unit" value="cm" checked>
+                      <span>cm</span>
+                    </label>
+                    <label>
+                      <input type="radio" name="unit" value="in">
+                      <span>inches</span>
+                    </label>
+                  </div>
+                  <p class="field-error" id="unitError" hidden></p>
+                </fieldset>
               </div>
               <p class="help" id="widthHelp">
                 <span id="widthRange">5–300 cm</span> ·
@@ -241,34 +256,6 @@
                   </div>
                 </div>
 
-                <fieldset class="field field--fieldset" id="fieldUnit">
-                  <legend>Units</legend>
-                  <div class="segmented">
-                    <label>
-                      <input type="radio" name="unit" value="cm" checked>
-                      <span>Centimetres</span>
-                    </label>
-                    <label>
-                      <input type="radio" name="unit" value="in">
-                      <span>Inches</span>
-                    </label>
-                  </div>
-                  <p class="field-error" id="unitError" hidden></p>
-                </fieldset>
-
-                <label class="check">
-                  <input id="calibration" type="checkbox">
-                  <span>
-                    <strong id="calibrationTitle">Add a calibration sheet</strong>
-                    <small id="calibrationDescription">
-                      A 50 × 50 mm square as the first PDF page. It is not
-                      counted in the image sheet numbers.
-                    </small>
-                  </span>
-                </label>
-                <p class="help" id="calibrationHelp">
-                  When enabled, the PDF has one extra page.
-                </p>
               </div>
             </details>
           </div>
@@ -338,9 +325,29 @@
               </div>
             </div>
 
+            <div class="poster-check" id="calibrationBlock">
+              <label class="check poster-check__toggle">
+                <input id="calibration" type="checkbox">
+                <span>
+                  <strong id="calibrationTitle">Add a 50 × 50 mm test sheet</strong>
+                  <small id="calibrationDescription">
+                    Print page 1 at 100% actual size first, then measure the square.
+                  </small>
+                </span>
+              </label>
+              <p class="help" id="calibrationHelp">
+                The test sheet becomes page 1 of the PDF and is not counted in the image sheet numbers. It adds one page to the PDF.
+              </p>
+            </div>
+
             <p class="print-hint" id="printHint" hidden>
               <strong>Print at 100% scale</strong> and turn off “Fit to page” —
               otherwise the physical size will change.
+            </p>
+            <p class="print-hint print-hint--calibration" id="printCalibration" hidden>
+              <strong>Print page 1 first.</strong>
+              In the print dialog choose 100% / Actual size. The square should
+              measure 50 × 50 mm. If it matches, print the remaining pages.
             </p>
 
             <button class="button button--primary download-button" id="downloadBtn" type="button" disabled data-tip="Download PDF">
@@ -404,11 +411,11 @@
 
           <article class="guide-card">
             <span class="guide-card__num" aria-hidden="true">02</span>
-            <h3>Check the 50 mm square</h3>
+            <h3>Check the 50 × 50 mm test sheet</h3>
             <p id="calibrationGuide">
-              If the calibration sheet is enabled, start with it. The square
-              sides must be exactly 50 mm. If they are larger or smaller, check
-              the print scale and margins.
+              If the test sheet is enabled, start with it. The square sides must
+              be exactly 50 mm. If they are larger or smaller, check the print
+              scale and margins.
             </p>
           </article>
 
@@ -443,8 +450,8 @@
           <p>Yes. Enter the width you need — 42 cm for A2 — and choose A4 sheets; the tool calculates the page grid and derives the height from the image proportions.</p>
         </details>
         <details>
-          <summary>What is the 50 mm calibration square for?</summary>
-          <p>It shows whether the printer scaled the layout. If the square sides are not exactly 50 mm, check the print scale and margins, then print the sheets again.</p>
+          <summary>Why is a 50 × 50 mm test sheet useful?</summary>
+          <p>It shows whether the printer scaled the layout. Enable “Add a 50 × 50 mm test sheet”, print page 1 at 100% actual size first, and measure the square. If the sides are not 50 mm, check the print scale and margins, then print the sheets again.</p>
         </details>
       </section>
     </main>

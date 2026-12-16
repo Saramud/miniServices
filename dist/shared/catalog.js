@@ -6,6 +6,8 @@
  */
 
 import { TOOL_REGISTRY } from './tool-registry.js';
+import { compatibleTools, detectFileKind } from './file-router.js';
+import { currentSiteBase } from './site-path.js';
 import {
   readHiddenToolIds,
   writeHiddenToolIds,
@@ -74,6 +76,15 @@ export function initCatalog(root = document) {
   const editLabel = root.getElementById('catalogEditLabel');
   const editHint = root.getElementById('catalogEditHint');
   const ai = root.getElementById('catalogAi');
+  const fileInput = root.getElementById('catalogFileInput');
+  const fileButton = root.getElementById('catalogFileButton');
+  const fileStatus = root.getElementById('catalogFileStatus');
+  const fileRoute = root.getElementById('catalogFileRoute');
+  const fileRouteTitle = root.getElementById('catalogFileRouteTitle');
+  const fileRouteFile = root.getElementById('catalogFileRouteFile');
+  const fileRouteMessage = root.getElementById('catalogFileRouteMessage');
+  const fileRouteList = root.getElementById('catalogFileRouteList');
+  const fileRouteClear = root.getElementById('catalogFileRouteClear');
   if (!search || !cards.length) return null;
 
   let category = 'all';
@@ -111,6 +122,179 @@ export function initCatalog(root = document) {
   function cardTitle(card) {
     return card.querySelector('.catalog-card__label')?.textContent.trim() || card.textContent.trim();
   }
+
+  let fileRouteToken = 0;
+  let selectedFile = null;
+  let selectedFileKind = '';
+  const iconSprite =
+    root.querySelector('.catalog-search__field use')?.getAttribute('href')?.split('#')[0] ||
+    (en ? '../catalog-icons.svg' : './catalog-icons.svg');
+
+  function mimeForKind(kind) {
+    const map = {
+      pdf: 'application/pdf',
+      heif: 'image/heic',
+      image: 'image/jpeg',
+      video: 'video/mp4',
+      audio: 'audio/mpeg',
+      text: 'text/plain',
+    };
+    return map[kind] || '';
+  }
+
+  function clearFileRoute({ focus = false } = {}) {
+    fileRouteToken += 1;
+    selectedFile = null;
+    selectedFileKind = '';
+    if (fileInput) fileInput.value = '';
+    if (fileRoute) fileRoute.hidden = true;
+    if (fileRouteList) fileRouteList.replaceChildren();
+    if (fileRouteMessage) {
+      fileRouteMessage.hidden = true;
+      fileRouteMessage.textContent = '';
+    }
+    if (fileRouteFile) fileRouteFile.textContent = '';
+    if (fileStatus) fileStatus.textContent = '';
+    if (focus) fileButton?.focus();
+  }
+
+  function renderFileRoute(file, kind) {
+    if (!fileRoute || !fileRouteList) return;
+    fileRouteList.replaceChildren();
+    fileRoute.hidden = false;
+    if (fileRouteFile) fileRouteFile.textContent = file.name;
+    if (fileRouteMessage) {
+      fileRouteMessage.hidden = true;
+      fileRouteMessage.textContent = '';
+    }
+    const tools = compatibleTools(kind, {
+      lang: en ? 'en' : 'ru',
+      basePath: currentSiteBase(),
+    });
+    if (!tools.length) {
+      if (fileRouteMessage) {
+        fileRouteMessage.hidden = false;
+        fileRouteMessage.textContent = kind
+          ? en
+            ? 'There is no matching tool for this file type yet.'
+            : 'Для этого типа файла пока нет подходящего инструмента.'
+          : en
+            ? 'Could not recognise the file format. Choose a PDF, image, video, audio or subtitle file.'
+            : 'Не удалось распознать формат файла. Выберите PDF, изображение, видео, аудио или субтитры.';
+      }
+      if (fileStatus) {
+        fileStatus.textContent = en
+          ? 'No matching tools.'
+          : 'Подходящие инструменты не найдены.';
+      }
+      fileRouteTitle?.focus();
+      return;
+    }
+
+    for (const tool of tools) {
+      const toolPath = new URL(tool.href, location.href).pathname;
+      const card = cards.find((candidate) => {
+        try {
+          return new URL(candidate.getAttribute('href') || '', location.href).pathname === toolPath;
+        } catch {
+          return false;
+        }
+      });
+      const link = document.createElement('a');
+      link.className = 'catalog-file-route__item';
+      link.href = tool.href;
+      link.dataset.toolId = tool.id;
+
+      const icon = document.createElement('span');
+      icon.className = 'catalog-file-route__icon';
+      icon.setAttribute('aria-hidden', 'true');
+      const svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('focusable', 'false');
+      const use = document.createElementNS(SVG_NS, 'use');
+      use.setAttribute(
+        'href',
+        card?.querySelector('.catalog-card__icon use')?.getAttribute('href') ||
+          `${iconSprite}#${tool.icon}`,
+      );
+      svg.append(use);
+      icon.append(svg);
+
+      const text = document.createElement('span');
+      text.className = 'catalog-file-route__text';
+      const title = document.createElement('strong');
+      title.textContent =
+        card?.querySelector('.catalog-card__label')?.textContent.trim() || tool.title;
+      text.append(title);
+      const description = card
+        ?.querySelector('.catalog-card__desc')
+        ?.textContent.trim();
+      if (description) {
+        const small = document.createElement('span');
+        small.textContent = description;
+        text.append(small);
+      }
+      link.append(icon, text);
+      fileRouteList.append(link);
+    }
+
+    if (fileStatus) {
+      fileStatus.textContent = en
+        ? `${tools.length} matching tools`
+        : `Подходящих инструментов: ${tools.length}`;
+    }
+    fileRouteTitle?.focus();
+  }
+
+  fileButton?.addEventListener('click', () => fileInput?.click());
+  fileInput?.addEventListener('change', async () => {
+    const file = fileInput.files?.[0] || null;
+    fileInput.value = '';
+    if (!file) return;
+    const token = ++fileRouteToken;
+    selectedFile = file;
+    selectedFileKind = '';
+    if (fileStatus) {
+      fileStatus.textContent = en
+        ? 'Checking the file…'
+        : 'Определяем тип файла…';
+    }
+    let kind = '';
+    try {
+      kind = await detectFileKind(file);
+    } catch {
+      kind = '';
+    }
+    if (token !== fileRouteToken) return;
+    selectedFileKind = kind;
+    renderFileRoute(file, kind);
+  });
+  fileRouteClear?.addEventListener('click', () => clearFileRoute({ focus: true }));
+  fileRouteList?.addEventListener('click', async (event) => {
+    const link = event.target.closest('a.catalog-file-route__item');
+    if (!link || !selectedFile || !selectedFileKind) return;
+    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const { navigate } = await import('./nav.js');
+    if (!link.isConnected || !selectedFile) return;
+    const opened = await navigate(new URL(link.href), {
+      outputs: [
+        {
+          blob: selectedFile,
+          filename: selectedFile.name,
+          kind: selectedFileKind,
+          mime: selectedFile.type || mimeForKind(selectedFileKind),
+        },
+      ],
+    });
+    if (!opened && link.isConnected && fileRouteMessage) {
+      fileRouteMessage.hidden = false;
+      fileRouteMessage.textContent = en
+        ? 'Could not open the tool. Your file is still here — try the link again.'
+        : 'Не удалось открыть инструмент. Файл остался здесь — попробуйте ссылку ещё раз.';
+    }
+  });
 
   function matches(card) {
     const userHidden = hidden.has(cardIds.get(card));
@@ -291,6 +475,8 @@ export function initCatalog(root = document) {
     if (event.key === 'Escape' && editing) {
       setEditing(false);
       editButton?.focus();
+    } else if (event.key === 'Escape' && fileRoute && !fileRoute.hidden) {
+      clearFileRoute({ focus: true });
     }
   });
 

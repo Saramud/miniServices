@@ -71,6 +71,21 @@ test('photos-to-PDF pilot keeps one primary action per state and no empty result
   }
 });
 
+test('photos-to-PDF pilot accepts HEIC as a preflight input in both languages', () => {
+  for (const route of ['/foto-v-pdf/', '/en/photos-to-pdf/']) {
+    const page = readPage(route);
+    const input = page.match(/<input\b[^>]*\bid="fileInput"[^>]*>/)?.[0] || '';
+    assert.match(input, /accept="[^"]*image\/heic[^"]*"/, route);
+    assert.match(input, /accept="[^"]*\.heic[^"]*"/, route);
+    assert.match(page, /id="heicPrep"/, route);
+    assert.match(page, /id="convertHeicBtn"/, route);
+    assert.match(page, /id="cancelHeicBtn"/, route);
+    assert.match(page, /id="heicRecovery"/, route);
+    assert.match(page, /id="chooseAnotherPhoto"/, route);
+    assert.match(page, /id="tryHeicConverter"/, route);
+  }
+});
+
 test('the compression result offers a local handoff to photos-to-PDF', () => {
   for (const [route, target] of [
     ['/szhat-foto/', '../foto-v-pdf/'],

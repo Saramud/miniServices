@@ -14,9 +14,11 @@ import {
   parseDecimal,
   plural,
   renderImageBlob,
+  sanitizeFileBase,
   triggerDownload,
 } from '../shared/image-tools.js';
 import { buildPhotoPdf } from '../shared/photo-pdf.js';
+import { convertHeif, heifErrorMessage, isHeifBlob } from '../shared/heif.js';
 import {
   startJob,
   updateJob,
@@ -83,6 +85,23 @@ const el = {
   buildCount: $('buildCount'),
   cancelBuild: $('cancelBuild'),
   pdfError: $('pdfError'),
+  heicPrep: $('heicPrep'),
+  heicPrepTitle: $('heicPrepTitle'),
+  heicPrepFile: $('heicPrepFile'),
+  heicPrepText: $('heicPrepText'),
+  heicProgress: $('heicProgress'),
+  heicProgressBar: $('heicProgressBar'),
+  heicStage: $('heicStage'),
+  convertHeicBtn: $('convertHeicBtn'),
+  cancelHeicBtn: $('cancelHeicBtn'),
+  removeHeicBtn: $('removeHeicBtn'),
+  heicRecovery: $('heicRecovery'),
+  heicRecoveryTitle: $('heicRecoveryTitle'),
+  heicRecoveryText: $('heicRecoveryText'),
+  heicRecoveryNote: $('heicRecoveryNote'),
+  heicRecoveryError: $('heicRecoveryError'),
+  chooseAnotherPhoto: $('chooseAnotherPhoto'),
+  tryHeicConverter: $('tryHeicConverter'),
   result: $('photoResult'),
   resultTitle: $('resultTitle'),
   resultFile: $('resultFile'),
@@ -114,6 +133,13 @@ const state = {
   dropTarget: null,
   queueSaveTimer: 0,
   jobId: '',
+  heicFailures: [],
+  heicToken: 0,
+  heicController: null,
+  heicCurrent: null,
+  heicTotal: 0,
+  heicDone: 0,
+  heicStage: '',
 };
 
 const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
@@ -139,6 +165,13 @@ function init() {
     el.fileInput.focus();
   });
   el.cancelBuild.addEventListener('click', cancelBuild);
+  el.convertHeicBtn.addEventListener('click', handleConvertHeic);
+  el.cancelHeicBtn.addEventListener('click', cancelHeic);
+  el.removeHeicBtn.addEventListener('click', removePendingHeic);
+  el.chooseAnotherPhoto.addEventListener('click', () => {
+    clearHeicRecoveryError();
+    el.fileInput.click();
+  });
 
   el.paperSelect.addEventListener('change', invalidateResult);
   el.weightSelect.addEventListener('change', () => {
@@ -174,11 +207,13 @@ function init() {
   window.addEventListener('pagehide', () => {
     unloading = true;
     if (state.busy === 'build') interruptJob(state.jobId);
+    if (state.busy === 'heic') state.heicController?.abort();
   });
 
   bindOutputAction(el.continueCompress, getPdfOutputs, showNextError);
   bindOutputAction(el.continueSign, getPdfOutputs, showNextError);
   bindOutputAction(el.continueMerge, getPdfOutputs, showNextError);
+  bindOutputAction(el.tryHeicConverter, getFailedHeicOutputs, showHeicRecoveryError);
   restoreInterruptedJob().finally(() => registerDestination(pageBody, {
     hasInputs: () => state.items.length > 0,
     busy: () => Boolean(state.busy || state.reserved),
@@ -241,8 +276,8 @@ function imageErrorText(error) {
   if (error instanceof ImageToolError) {
     if (error.code === 'format') {
       return t(
-        'неподдерживаемый формат. Выберите JPG, PNG или WebP',
-        'unsupported format. Choose JPG, PNG or WebP',
+        'неподдерживаемый формат. Выберите JPG, PNG, WebP или HEIC',
+        'unsupported format. Choose JPG, PNG, WebP or HEIC',
       );
     }
     if (error.code === 'decode') {
@@ -259,8 +294,8 @@ function imageErrorText(error) {
     }
   }
   return t(
-    'не удалось прочитать файл. Выберите другой JPG, PNG или WebP',
-    'the file could not be read. Choose another JPG, PNG or WebP',
+    'не удалось прочитать файл. Выберите другой JPG, PNG, WebP или HEIC',
+    'the file could not be read. Choose another JPG, PNG, WebP or HEIC',
   );
 }
 
@@ -282,8 +317,11 @@ async function addFiles(files, { temporary = false, replace = false } = {}) {
   const skipped = files.length - accepted.length;
   state.reserved += accepted.length;
   state.errors = [];
+  state.heicFailures = [];
+  clearHeicRecoveryError();
   clearPdfError();
   renderErrors();
+  renderHeicRecovery();
   setFileStatus(t('Читаем файлы…', 'Reading files…'));
 
   let completed = 0;
@@ -301,32 +339,50 @@ async function addFiles(files, { temporary = false, replace = false } = {}) {
             ),
           );
         }
-        const decoded = await decodeImageBlob(file, { allowWebp: true });
-        let thumb = '';
-        try {
+        if (await isHeifBlob(file)) {
           if (generation !== state.generation) return;
-          thumb = makeThumbnail(
-            decoded.source,
-            decoded.widthPx,
-            decoded.heightPx,
-            0,
-          );
-        } finally {
-          closeSource(decoded.source);
-        }
-        if (generation !== state.generation) return;
+          added.push({
+            name: file.name || 'image.heic',
+            blob: file,
+            temporary,
+            widthPx: null,
+            heightPx: null,
+            rotation: 0,
+            thumb: new URL('../favicon.svg', import.meta.url).href,
+            kind: 'file',
+            sizeBytes: file.size,
+            heif: true,
+            sourceType: 'image/heic',
+            animated: false,
+          });
+        } else {
+          const decoded = await decodeImageBlob(file, { allowWebp: true });
+          let thumb = '';
+          try {
+            if (generation !== state.generation) return;
+            thumb = makeThumbnail(
+              decoded.source,
+              decoded.widthPx,
+              decoded.heightPx,
+              0,
+            );
+          } finally {
+            closeSource(decoded.source);
+          }
+          if (generation !== state.generation) return;
 
-        added.push({
-          name: file.name || t('фотография', 'photo'),
-          blob: file,
-          temporary,
-          widthPx: decoded.widthPx,
-          heightPx: decoded.heightPx,
-          rotation: 0,
-          thumb,
-          kind: 'file',
-          sizeBytes: file.size,
-        });
+          added.push({
+            name: file.name || t('фотография', 'photo'),
+            blob: file,
+            temporary,
+            widthPx: decoded.widthPx,
+            heightPx: decoded.heightPx,
+            rotation: 0,
+            thumb,
+            kind: 'file',
+            sizeBytes: file.size,
+          });
+        }
       } catch (error) {
         if (generation !== state.generation) return;
         const message =
@@ -377,6 +433,8 @@ async function addFiles(files, { temporary = false, replace = false } = {}) {
 function render({ focusResult = false } = {}) {
   renderQueue();
   updateCount();
+  renderHeicRecovery();
+  renderHeicPrep();
   const showingResult = Boolean(state.result) && state.view === 'result';
   el.result.hidden = !showingResult;
   el.editor.hidden = showingResult;
@@ -400,13 +458,13 @@ function renderQueue() {
   showSelected(Boolean(state.items.length));
   if (!state.items.length) return;
 
-  const building = state.busy === 'build';
+  const locked = Boolean(state.busy);
   state.items.forEach((item, index) => {
     const tile = document.createElement('div');
     tile.className = 'queue-item photo-tile';
     tile.dataset.id = String(item.id);
     tile.setAttribute('role', 'group');
-    tile.draggable = !building;
+    tile.draggable = !locked;
     tile.title = item.name;
     tile.setAttribute(
       'aria-label',
@@ -424,6 +482,12 @@ function renderQueue() {
     number.className = 'photo-tile__number';
     number.textContent = String(index + 1);
     thumb.append(image, number);
+    if (item.heif) {
+      const badge = document.createElement('span');
+      badge.className = 'photo-tile__badge';
+      badge.textContent = 'HEIC';
+      thumb.append(badge);
+    }
 
     const actions = document.createElement('div');
     actions.className = 'photo-tile__actions';
@@ -433,28 +497,28 @@ function renderQueue() {
         'icon-arrow-up',
         t(`Переместить выше: ${item.name}`, `Move up: ${item.name}`),
         t('Выше', 'Move up'),
-        building || index === 0,
+        locked || index === 0,
       ),
       iconButton(
         'down',
         'icon-arrow-down',
         t(`Переместить ниже: ${item.name}`, `Move down: ${item.name}`),
         t('Ниже', 'Move down'),
-        building || index === state.items.length - 1,
+        locked || index === state.items.length - 1,
       ),
       iconButton(
         'rotate',
         'icon-rotate',
         t(`Повернуть на 90°: ${item.name}`, `Rotate 90°: ${item.name}`),
         t('Повернуть', 'Rotate 90°'),
-        building,
+        locked,
       ),
       iconButton(
         'remove',
         'icon-trash',
         t(`Удалить файл: ${item.name}`, `Remove file: ${item.name}`),
         t('Удалить', 'Remove'),
-        building,
+        locked,
         true,
       ),
     );
@@ -463,7 +527,7 @@ function renderQueue() {
     el.queue.append(tile);
   });
 
-  if (!building) {
+  if (!locked) {
     const add = document.createElement('label');
     add.className = 'photo-add';
     add.htmlFor = 'fileInput';
@@ -473,6 +537,295 @@ function renderQueue() {
     label.textContent = t('Добавить', 'Add photos');
     add.append(label);
     el.queue.append(add);
+  }
+}
+
+function renderHeicPrep() {
+  const pending = state.items.filter((item) => item.heif);
+  if (!pending.length) return;
+  const preparing = state.busy === 'heic';
+  if (preparing) {
+    el.heicPrepTitle.textContent = t('Подготавливаем фото…', 'Preparing photos…');
+    el.heicPrepFile.textContent = state.heicCurrent
+      ? `${t(
+          `Фото ${state.heicCurrent.index} из ${state.heicCurrent.total}`,
+          `Photo ${state.heicCurrent.index} of ${state.heicCurrent.total}`,
+        )}: ${state.heicCurrent.name}`
+      : pending.map((item) => item.name).join(', ');
+    el.heicPrepText.hidden = true;
+    el.heicProgress.hidden = false;
+    el.heicProgressBar.max = Math.max(1, state.heicTotal || pending.length);
+    el.heicProgressBar.value = Math.min(
+      state.heicDone,
+      state.heicTotal || pending.length,
+    );
+    el.heicStage.textContent =
+      state.heicStage || heicStageLabel('decode');
+    el.convertHeicBtn.hidden = true;
+    el.removeHeicBtn.hidden = true;
+    el.cancelHeicBtn.hidden = false;
+    return;
+  }
+  el.heicPrepTitle.textContent =
+    pending.length === 1
+      ? t('1 фото нужно подготовить', '1 photo needs preparation')
+      : t(
+          `${pending.length} фото нужно подготовить`,
+          `${pending.length} photos need preparation`,
+        );
+  el.heicPrepFile.textContent = pending.map((item) => item.name).join(', ');
+  el.heicPrepText.hidden = false;
+  el.heicProgress.hidden = true;
+  el.convertHeicBtn.hidden = false;
+  el.cancelHeicBtn.hidden = true;
+  el.removeHeicBtn.hidden = false;
+  el.removeHeicBtn.textContent =
+    pending.length === 1
+      ? t('Удалить это фото', 'Remove this photo')
+      : t('Удалить эти фото', 'Remove these photos');
+}
+
+function renderHeicRecovery() {
+  const failures = state.heicFailures;
+  if (!failures.length) {
+    el.heicRecovery.hidden = true;
+    el.heicRecoveryText.textContent = '';
+    el.heicRecoveryNote.hidden = true;
+    el.heicRecoveryNote.textContent = '';
+    el.heicRecoveryError.hidden = true;
+    el.heicRecoveryError.textContent = '';
+    return;
+  }
+  el.heicRecovery.hidden = false;
+  el.heicRecoveryTitle.textContent =
+    failures.length === 1
+      ? t('Не удалось открыть фото', 'Could not open photo')
+      : t('Не удалось открыть часть фото', 'Could not open some photos');
+  el.heicRecoveryText.textContent = failures
+    .map((failure) => failure.message)
+    .join(' ');
+  const remaining = state.items.length;
+  if (remaining > 0) {
+    el.heicRecoveryNote.hidden = false;
+    el.heicRecoveryNote.textContent =
+      remaining === 1
+        ? t('Остальное фото сохранено.', 'Your other photo is still selected.')
+        : t(
+            `Остальные ${remaining} фото сохранены.`,
+            `Your other ${remaining} photos are still selected.`,
+          );
+  } else {
+    el.heicRecoveryNote.hidden = true;
+    el.heicRecoveryNote.textContent = '';
+  }
+}
+
+function clearHeicRecoveryError() {
+  el.heicRecoveryError.textContent = '';
+  el.heicRecoveryError.hidden = true;
+}
+
+function showHeicRecoveryError(message) {
+  el.heicRecoveryError.textContent = message;
+  el.heicRecoveryError.hidden = false;
+}
+
+function getFailedHeicOutputs() {
+  return state.heicFailures
+    .filter((failure) => failure.blob instanceof Blob)
+    .map((failure) => ({
+      blob: failure.blob,
+      filename: failure.name,
+      kind: 'heif',
+      mime: failure.blob.type || 'image/heic',
+    }));
+}
+
+function heicStageLabel(stage) {
+  const labels = {
+    engine: t(
+      'Загружаем локальный HEIC-декодер…',
+      'Loading the local HEIC decoder…',
+    ),
+    decode: t(
+      'Декодируем HEIC на устройстве…',
+      'Decoding HEIC on your device…',
+    ),
+    encode: t('Готовим изображение…', 'Preparing the image…'),
+  };
+  return labels[stage] || labels.decode;
+}
+
+function handleConvertHeic() {
+  if (state.busy || state.reserved) return;
+  if (!state.items.some((item) => item.heif)) return;
+  state.heicToken += 1;
+  void runHeicConversion(state.heicToken);
+}
+
+async function runHeicConversion(token) {
+  const pending = state.items.filter((item) => item.heif);
+  if (!pending.length) return;
+  const controller = new AbortController();
+  state.heicController = controller;
+  state.busy = 'heic';
+  state.heicTotal = pending.length;
+  state.heicDone = 0;
+  state.heicCurrent = {
+    name: pending[0].name,
+    index: 1,
+    total: pending.length,
+  };
+  state.heicStage = heicStageLabel('decode');
+  state.errors = [];
+  clearHeicRecoveryError();
+  clearPdfError();
+  clearNextError();
+  renderErrors();
+  render();
+
+  const failures = state.heicFailures;
+  try {
+    for (let index = 0; index < pending.length; index += 1) {
+      if (token !== state.heicToken || controller.signal.aborted) return;
+      const snapshot = pending[index];
+      const item = state.items.find((candidate) => candidate.id === snapshot.id);
+      if (!item || !item.heif) continue;
+      state.heicCurrent = {
+        name: item.name,
+        index: index + 1,
+        total: pending.length,
+      };
+      state.heicDone = index;
+      state.heicStage = heicStageLabel('decode');
+      renderHeicPrep();
+      try {
+        const rendered = await convertHeif(item.blob, {
+          format: 'jpeg',
+          quality: 0.9,
+          signal: controller.signal,
+          onStage: (stage) => {
+            if (token !== state.heicToken) return;
+            state.heicStage = heicStageLabel(stage);
+            renderHeicPrep();
+          },
+        });
+        if (token !== state.heicToken || controller.signal.aborted) return;
+        const decoded = await decodeImageBlob(rendered.blob, { allowWebp: true });
+        let thumb = '';
+        try {
+          thumb = makeThumbnail(
+            decoded.source,
+            rendered.widthPx,
+            rendered.heightPx,
+            0,
+          );
+        } finally {
+          closeSource(decoded.source);
+        }
+        if (token !== state.heicToken) return;
+        const originalName = item.originalName || item.name;
+        item.originalName = originalName;
+        item.name = `${sanitizeFileBase(originalName, t('фото', 'photo'))}.jpg`;
+        item.blob =
+          rendered.blob.type === 'image/jpeg'
+            ? rendered.blob
+            : new Blob([rendered.blob], { type: 'image/jpeg' });
+        item.widthPx = rendered.widthPx;
+        item.heightPx = rendered.heightPx;
+        item.thumb = thumb;
+        item.heif = false;
+        item.convertedFromHeic = true;
+        item.sourceType = 'image/jpeg';
+        item.sizeBytes = item.blob.size;
+      } catch (error) {
+        if (token !== state.heicToken || controller.signal.aborted) return;
+        const name = item.originalName || item.name;
+        const code = String(error?.message || '');
+        const message = code.startsWith('heif-')
+          ? `${name}: ${heifErrorMessage(code, IS_EN)}`
+          : t(
+              `Не удалось преобразовать ${name} на этом устройстве.`,
+              `Could not convert ${name} on this device.`,
+            );
+        state.items = state.items.filter(
+          (candidate) => candidate.id !== item.id,
+        );
+        failures.push({ name, blob: item.blob, message });
+      }
+      state.heicDone = index + 1;
+      if (token !== state.heicToken) return;
+      render();
+    }
+
+    if (token !== state.heicToken) return;
+    state.busy = null;
+    state.heicFailures = failures;
+    state.heicCurrent = null;
+    state.heicTotal = 0;
+    state.heicDone = 0;
+    state.heicStage = '';
+    scheduleQueueSave();
+    render();
+    if (failures.length) {
+      setFileStatus(
+        t(
+          'Не удалось подготовить часть фото.',
+          'Some photos could not be prepared.',
+        ),
+        'is-error',
+      );
+      el.heicRecovery.focus();
+    } else {
+      setFileStatus(
+        t('Фото подготовлены.', 'Photos are ready.'),
+        'is-success',
+      );
+      if (!el.buildBtn.hidden && !el.buildBtn.disabled) {
+        el.buildBtn.focus();
+      } else {
+        el.fileInput.focus();
+      }
+    }
+  } finally {
+    if (token === state.heicToken) {
+      state.heicController = null;
+      if (state.busy === 'heic') state.busy = null;
+    }
+  }
+}
+
+function cancelHeic() {
+  if (state.busy !== 'heic') return;
+  state.heicToken += 1;
+  state.heicController?.abort();
+  state.heicController = null;
+  state.busy = null;
+  state.heicCurrent = null;
+  state.heicTotal = 0;
+  state.heicDone = 0;
+  state.heicStage = '';
+  render();
+  setFileStatus(
+    t('Преобразование отменено.', 'Conversion cancelled.'),
+  );
+  if (!el.convertHeicBtn.hidden) el.convertHeicBtn.focus();
+}
+
+function removePendingHeic() {
+  if (state.busy || state.reserved) return;
+  state.items = state.items.filter((item) => !item.heif);
+  invalidateResult();
+  scheduleQueueSave();
+  setFileStatus('');
+  if (state.items.length) {
+    if (!el.buildBtn.hidden && !el.buildBtn.disabled) {
+      el.buildBtn.focus();
+    } else {
+      el.fileInput.focus();
+    }
+  } else {
+    el.fileInput.focus();
   }
 }
 
@@ -687,6 +1040,7 @@ function updateLimitVisibility() {
 function validate() {
   clearWeightError();
   if (!state.items.length) return false;
+  if (state.items.some((item) => item.heif)) return false;
   if (weightMode() !== 'limit') return true;
 
   const mb = parseDecimal(el.weightLimit.value);
@@ -713,6 +1067,7 @@ function validate() {
 
 function settingsValid() {
   if (!state.items.length) return false;
+  if (state.items.some((item) => item.heif)) return false;
   if (weightMode() !== 'limit') return true;
   const mb = parseDecimal(el.weightLimit.value);
   return Number.isFinite(mb) && mb > 0 && mb <= MAX_PDF_LIMIT_MB;
@@ -746,7 +1101,16 @@ function scheduleQueueSave() {
 
 function invalidateResult() {
   const wasBuilding = state.busy === 'build';
+  const wasPreparing = state.busy === 'heic';
   state.buildToken += 1;
+  if (wasPreparing) {
+    state.heicToken += 1;
+    state.heicController?.abort();
+    state.heicController = null;
+    state.heicCurrent = null;
+    state.heicTotal = 0;
+    state.heicDone = 0;
+  }
   state.busy = null;
   state.result = null;
   state.view = 'edit';
@@ -761,25 +1125,33 @@ function invalidateResult() {
 
 function updateActions() {
   const building = state.busy === 'build';
+  const preparing = state.busy === 'heic';
+  const pendingHeic = state.items.some((item) => item.heif);
+  const working = building || preparing || state.reserved > 0;
   const valid = settingsValid();
-  el.buildBtn.hidden = building;
+  el.buildBtn.hidden = building || preparing || pendingHeic;
+  el.heicPrep.hidden = !pendingHeic;
   el.buildProgress.hidden = !building;
   el.buildBtn.setAttribute('aria-busy', building ? 'true' : 'false');
-  el.buildBtn.disabled = building || state.reserved > 0 || !valid;
+  el.buildBtn.disabled = working || !valid;
   el.buildLabel.textContent = state.result
     ? t('Собрать заново', 'Create again')
     : t('Создать PDF', 'Create PDF');
-  el.fileInput.disabled = building || state.reserved > 0;
-  el.clearAll.disabled = building;
-  el.paperSelect.disabled = building;
-  el.weightSelect.disabled = building;
-  el.weightLimit.disabled = building;
+  el.fileInput.disabled = working;
+  el.clearAll.disabled = working;
+  el.paperSelect.disabled = working;
+  el.weightSelect.disabled = working;
+  el.weightLimit.disabled = working;
 
   setToolState(el.dropzone, {
     hasFile: state.items.length,
     processing: state.busy || state.reserved,
     success: state.result,
-    error: state.errors.length || !el.pdfError.hidden || (state.items.length > 0 && !valid),
+    error:
+      state.errors.length ||
+      state.heicFailures.length ||
+      !el.pdfError.hidden ||
+      (state.items.length > 0 && !valid),
   });
 }
 
@@ -952,8 +1324,10 @@ function getPdfOutputs() {
 }
 
 function handleBuild() {
-  if (state.busy === 'build' || state.reserved) return;
+  if (state.busy || state.reserved) return;
   if (!state.items.length || !validate()) return;
+  state.heicFailures = [];
+  clearHeicRecoveryError();
   state.buildToken += 1;
   runBuild(state.buildToken);
 }
@@ -986,6 +1360,14 @@ function clearAll() {
   state.generation += 1;
   state.reserved = 0;
   state.buildToken += 1;
+  state.heicToken += 1;
+  state.heicController?.abort();
+  state.heicController = null;
+  state.heicFailures = [];
+  state.heicCurrent = null;
+  state.heicTotal = 0;
+  state.heicDone = 0;
+  state.heicStage = '';
   window.clearTimeout(state.queueSaveTimer);
   state.queueSaveTimer = 0;
   state.items = [];
@@ -999,6 +1381,7 @@ function clearAll() {
   clearWeightError();
   clearPdfError();
   clearNextError();
+  clearHeicRecoveryError();
   setFileStatus('');
   clearJob(state.jobId);
   clearQueue();
