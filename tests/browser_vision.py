@@ -106,6 +106,15 @@ def run():
   # Mobile and keyboard paths on both locales, including long edited text.
   for route,name in [('/raspoznat-tekst-s-foto/','mixed.png'),('/en/image-to-text/','mixed.png'),('/pdf-v-tekst/','mixed.pdf'),('/en/pdf-to-text/','mixed.pdf'),('/udalit-fon/','product.png'),('/en/remove-background/','product.png'),('/foto-na-dokumenty/','grace-hopper.jpg'),('/en/id-photo-maker/','grace-hopper.jpg')]:
    page.set_viewport_size({'width':320,'height':760});open_tool(route,name);assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),route
+   if page.locator('#backgroundColor').count():
+    color = page.locator('#backgroundColor')
+    expect(color).to_have_value('#ffffff')
+    assert color.evaluate('el => el.clientHeight - parseFloat(getComputedStyle(el).paddingBlockStart) - parseFloat(getComputedStyle(el).paddingBlockEnd) >= 32'), route
+    color.fill('#2451cc')
+    if color.evaluate("el => el.type === 'color'"):
+     expect(page.locator('.color-value')).to_have_text('#2451CC')
+    else:
+     assert 'rgb(36, 81, 204)' in color.evaluate('el => getComputedStyle(el).backgroundImage')
    page.locator('#startBtn').focus();assert page.locator('#startBtn').evaluate('(e)=>e.matches(":focus-visible")');page.screenshot(path=f'.playwright-mcp/vision-{route.strip("/").replace("/","-")}.png',full_page=True)
   assert not external,external;assert not errors,errors
   report={'browser':channel,'version':browser.version,'ocr':metrics,'background':quality,'timings':timings,'external_requests':external,'page_errors':errors}

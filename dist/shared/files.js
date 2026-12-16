@@ -103,6 +103,17 @@ export function toolAcceptsKind(tool, kind) {
   return false;
 }
 
+// Shelf entries have a format chosen by the exporting tool. Prefer its
+// extension, since TXT, SRT and VTT can all be stored as text/plain.
+export function matchesFileInput(item, accept) {
+  const rules = accept.toLowerCase().split(',').map(rule => rule.trim()).filter(Boolean);
+  const extension = splitFilename(item.filename || item.name || '').ext.toLowerCase();
+  if (extension && rules.some(rule => rule.startsWith('.'))) return rules.includes(extension);
+  const mime = (item.mime || '').split(';')[0].toLowerCase();
+  return !rules.length || rules.some(rule => rule === mime ||
+    (rule.endsWith('/*') && mime.startsWith(rule.slice(0, -1))));
+}
+
 function normalizeFilename(name, fallback = 'file') {
   const clean = String(name || '')
     .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-')
@@ -331,12 +342,18 @@ export async function renameFile(id, original, filename) {
   broadcast();
 }
 
-export async function deleteFile(id) {
-  if (!id) return false;
+export function deleteFile(id) {
+  return deleteFiles(id ? [id] : []);
+}
+
+export async function deleteFiles(ids) {
+  if (!ids.length) return false;
   const db = await openDb();
   const tx = db.transaction([META_STORE, BLOB_STORE], 'readwrite');
-  tx.objectStore(META_STORE).delete(id);
-  tx.objectStore(BLOB_STORE).delete(id);
+  for (const id of ids) {
+    tx.objectStore(META_STORE).delete(id);
+    tx.objectStore(BLOB_STORE).delete(id);
+  }
   await transactionDone(tx);
   broadcast();
   return true;

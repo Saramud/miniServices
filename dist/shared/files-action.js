@@ -111,10 +111,10 @@ function makeButton(getOutputs, { className = 'button button--ghost' } = {}) {
     saving = true;
     refresh();
     try {
-      await saveFiles(outputs, { sourceTool: currentToolId() });
+      const { items } = await saveFiles(outputs, { sourceTool: currentToolId() });
       saved = signature(outputs);
       showFilesToast(t('Сохранено в файлы', 'Saved to Files'), t('Открыть', 'Open'), () => {
-        void openFilesDialog();
+        void openFilesDialog({ reveal: items });
       });
     } catch (error) {
       showFilesToast(errorText(error));
@@ -125,7 +125,8 @@ function makeButton(getOutputs, { className = 'button button--ghost' } = {}) {
   }
 
   button.addEventListener('click', () => {
-    if (saved && saved === signature(safeOutputs(getOutputs))) void openFilesDialog();
+    const outputs = safeOutputs(getOutputs);
+    if (saved && saved === signature(outputs)) void openFilesDialog({ reveal: outputs });
     else void save();
   });
 

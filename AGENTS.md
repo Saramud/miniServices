@@ -27,9 +27,9 @@
 ### Команды
 
 ```bash
-npm test                                   # 225 тестов, включая SEO/release
+npm test                                   # 226 тестов, включая SEO/release
 python tests/browser_background_jobs.py     # Фоновые задачи, шапка, возврат к результатам
-python tests/browser_files.py               # Переименование и локальное хранение файлов
+python tests/browser_files.py               # Хранение, переименование, выбор и перетаскивание сохранённых файлов
 python tests/browser_invalid_files.py       # Ошибки выбора файлов и повторная попытка RU/EN
 npm run serve                              # локальный просмотр dist
 npm run release:stage -- https://example.com --out release/site

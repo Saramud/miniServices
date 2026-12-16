@@ -18,6 +18,25 @@ if (isActiveView(import.meta.url)) {
   let outcome, emptyOcr = false;
   const report = (message) => { $('processStatus').textContent = message; };
   const fields = [...body.querySelectorAll('[data-setting]')];
+  const color = $('backgroundColor');
+  if (color?.type === 'color') {
+    const value = document.createElement('span');
+    value.className = 'color-value';
+    value.setAttribute('aria-hidden', 'true');
+    color.labels[0].append(value);
+    const showColor = () => { value.textContent = color.value.toUpperCase(); };
+    color.addEventListener('input', showColor);
+    showColor();
+  } else if (color) {
+    // Some browsers expose type=color as a plain text field.
+    color.classList.add('color-text');
+    color.required = true;
+    color.pattern = '#[0-9a-fA-F]{6}';
+    color.placeholder = '#FFFFFF';
+    const preview = () => color.style.setProperty('--swatch', color.validity.valid ? color.value : '');
+    color.addEventListener('input', preview);
+    preview();
+  }
   const revokeResult = () => { if (outputURL) URL.revokeObjectURL(outputURL); outputURL = null; $('resultImage')?.removeAttribute('src'); };
   function invalidate() { token++; controller?.abort(); controller = null; output = sheet = mask = null; outcome = null; emptyOcr = false; revokeResult(); $('textResult') && ($('textResult').value = ''); render(); }
   function render() {
@@ -139,6 +158,7 @@ if (isActiveView(import.meta.url)) {
   }
   async function start() {
     if (!file || controller || lease) return;
+    if (color && $('solidBackground').checked && !color.reportValidity()) return;
     try { lease = acquireHeavyTask(mode); } catch (error) { report(errorText(error)); return; }
     invalidate(); const current = token, abort = new AbortController(); controller = abort; const unlock = lease;
     $('processProgress').removeAttribute('value');

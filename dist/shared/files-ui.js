@@ -8,23 +8,21 @@
 
 import {
   FilesError,
-  deleteBatch,
-  deleteFile,
+  deleteFiles,
   filesBudget,
-  filesCount,
   formatBytes,
   formatFileDate,
   getFileBlob,
   groupFiles,
   isFilesSupported,
   listFiles,
+  matchesFileInput,
   renameFile,
   renamedFilename,
   splitFilename,
   saveFiles,
   subscribe,
   toolAcceptsKind,
-  clearFiles,
   LARGE_FILE_BYTES,
 } from './files.js';
 import { TOOL_REGISTRY, routeFor, toolById, toolByPath } from './tool-registry.js';
@@ -38,15 +36,78 @@ let toast = null;
 let toastTimer = 0;
 let subscribed = false;
 let renderToken = 0;
+let shelfItems = [];
+let refreshToken = 0;
+const pickers = new WeakMap();
+
+export function registerSavedPicker(body, picker) {
+  pickers.set(body, picker);
+  picker.update(shelfItems);
+}
 
 const lang = () => (String(document.documentElement.lang || 'ru').toLowerCase().startsWith('en') ? 'en' : 'ru');
 const t = (ru, en) => (lang() === 'en' ? en : ru);
+
+function compatibleFiles(items) {
+  const input = document.getElementById('fileInput');
+  return input ? items.filter(item => matchesFileInput(item, input.accept)) : items;
+}
+
+function fileFormat(item) {
+  const ext = splitFilename(item.filename).ext.slice(1).toUpperCase();
+  return ext === 'JPEG' ? 'JPG' : ext;
+}
+
+function column(className, value) {
+  const cell = document.createElement('span');
+  cell.className = className;
+  cell.textContent = value;
+  return cell;
+}
+
+export function fileColumnHeadings() {
+  const head = document.createElement('div');
+  head.className = 'file-columns';
+  head.append(
+    column('file-columns__name', t('Имя', 'Name')),
+    column('file-size', t('Размер', 'Size')),
+    column('file-type', t('Тип', 'Type')),
+  );
+  return head;
+}
+
+export function fileDetails(item) {
+  return [
+    column('file-size', formatBytes(item.size, lang())),
+    column('file-type', fileFormat(item) || '—'),
+  ];
+}
+
+// Both lists expose only formats present in the current scope.
+export function createFormatFilter(onChange) {
+  const select = document.createElement('select');
+  select.className = 'files-format';
+  select.addEventListener('change', onChange);
+  return {
+    select,
+    update(items) {
+      const previous = select.value;
+      const formats = [...new Set(items.map(fileFormat).filter(Boolean))].sort();
+      select.setAttribute('aria-label', t('Формат файла', 'File format'));
+      select.replaceChildren(new Option(t('Все форматы', 'All formats'), ''));
+      for (const format of formats) select.add(new Option(format, format));
+      select.hidden = formats.length < 2;
+      if (!select.hidden && formats.includes(previous)) select.value = previous;
+    },
+    matches: item => !select.value || fileFormat(item) === select.value,
+  };
+}
 
 function iconHref(id) {
   return `${currentSiteBase()}${ICON}#${id}`;
 }
 
-function icon(id, className = '') {
+export function icon(id, className = '') {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
@@ -75,25 +136,6 @@ function closeIcon() {
 function toolName(tool) {
   if (!tool) return t('Инструмент', 'Tool');
   return lang() === 'en' ? tool.titleEn || tool.id : tool.titleRu || tool.id;
-}
-
-function iconForKind(kind) {
-  switch (kind) {
-    case 'image':
-    case 'heif':
-      return 'icon-picture';
-    case 'pdf':
-      return 'catalog-icon-pdf-jpg';
-    case 'video':
-    case 'gif':
-      return 'catalog-icon-video-convert';
-    case 'audio':
-      return 'catalog-icon-video-convert';
-    case 'text':
-      return 'catalog-icon-subtitles';
-    default:
-      return 'icon-folder-open';
-  }
 }
 
 function currentToolId() {
@@ -186,6 +228,8 @@ function createDialog() {
   const titles = document.createElement('div');
   const heading = document.createElement('h2');
   heading.id = 'filesTitle';
+  heading.tabIndex = -1;
+  heading.autofocus = true;
   const note = document.createElement('p');
   note.className = 'files-dialog__note';
   titles.append(heading, note);
@@ -197,6 +241,19 @@ function createDialog() {
   close.append(closeIcon());
   close.addEventListener('click', () => closeFilesUI());
   head.append(titles, close);
+
+  const filters = document.createElement('div');
+  filters.className = 'files-filters';
+  const scope = document.createElement('select');
+  scope.className = 'files-scope';
+  scope.append(new Option('', 'tool'), new Option('', 'all'));
+  const format = createFormatFilter(() => void renderList());
+  scope.addEventListener('change', () => {
+    format.select.value = '';
+    void renderList();
+  });
+  filters.append(scope, format.select);
+  head.insertBefore(filters, close);
 
   const body = document.createElement('div');
   body.className = 'files-dialog__body';
@@ -210,17 +267,31 @@ function createDialog() {
   const usage = document.createElement('p');
   usage.className = 'files-usage';
   usage.id = 'filesUsage';
-  const clear = document.createElement('button');
-  clear.type = 'button';
-  clear.className = 'button button--quiet files-clear';
-  clear.append(icon('icon-trash'));
-  const clearLabel = document.createElement('span');
-  clearLabel.textContent = t('Очистить файлы', 'Clear files');
-  clear.append(clearLabel);
-  clear.addEventListener('click', () => void clearAll());
-  foot.append(usage, clear);
+  const selection = document.createElement('div');
+  selection.className = 'files-selection';
+  selection.hidden = true;
+  foot.append(usage, selection);
 
   dialog.append(head, body, foot);
+  dialog.updateFilters = files => {
+    const compatible = compatibleFiles(files);
+    const hasTool = Boolean(document.getElementById('fileInput'));
+    const all = !hasTool || scope.value === 'all';
+    scope.hidden = !hasTool || compatible.length === files.length;
+    scope.setAttribute('aria-label', t('Показать файлы', 'Show files'));
+    scope.replaceChildren(
+      new Option(t('Для сервиса', 'Compatible') + ` (${compatible.length})`, 'tool'),
+      new Option(t('Все файлы', 'All files') + ` (${files.length})`, 'all'),
+    );
+    scope.value = all ? 'all' : 'tool';
+    const items = all ? files : compatible;
+    note.textContent = !all && items.length
+      ? t('Нажмите на имя, чтобы добавить файл.', 'Select a name to add the file.')
+      : t('Хранятся только в этом браузере.', 'Stored only in this browser.');
+    format.update(items);
+    filters.hidden = !files.length || (scope.hidden && format.select.hidden);
+    return items.filter(format.matches);
+  };
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) closeFilesUI();
   });
@@ -240,25 +311,23 @@ function headingText() {
 function updateDialogChrome() {
   if (!dialog) return;
   dialog.querySelector('#filesTitle').textContent = headingText();
-  dialog.querySelector('.files-dialog__note').textContent = t(
-    'Хранятся только в этом браузере, не на сервере. Браузер может удалить их при очистке данных.',
-    'Stored only in this browser, not on a server. The browser may clear them when site data is removed.',
-  );
   const close = dialog.querySelector('.files-dialog__head .icon-button');
   close.setAttribute('aria-label', t('Закрыть', 'Close'));
   close.setAttribute('data-tip', t('Закрыть', 'Close'));
-  const clear = dialog.querySelector('.files-clear span');
-  clear.textContent = t('Очистить файлы', 'Clear files');
 }
 
-export async function openFilesDialog() {
+export async function openFilesDialog({ reveal = [] } = {}) {
   if (!isFilesSupported()) return;
   createDialog();
   if (dialog.open) return;
-  updateDialogChrome();
+  // A newly saved output (for example PDF from photos) may not be a valid input.
+  const showAll = compatibleFiles(reveal).length !== reveal.length;
+  dialog.querySelector('.files-scope').value = showAll ? 'all' : 'tool';
+  dialog.querySelector('.files-format').value = '';
   await renderList();
   if (!dialog.open) {
     dialog.showModal();
+    dialog.querySelector('.files-dialog__body').scrollTop = 0;
     document.documentElement.classList.add('files-dialog-open');
     headerButton?.setAttribute('aria-expanded', 'true');
     if (toast && !toast.hidden) dialog.append(toast);
@@ -274,21 +343,33 @@ export function closeFilesUI() {
 export async function refreshFilesUI() {
   if (!isFilesSupported()) return;
   ensureHeaderButton();
-  let count = 0;
+  const token = ++refreshToken;
+  let items;
   try {
-    count = await filesCount();
+    items = await listFiles();
   } catch {
-    count = 0;
+    items = [];
   }
-  updateHeaderButton(count);
+  if (token !== refreshToken) return;
+  shelfItems = items;
+  updateHeaderButton(compatibleFiles(items).length);
+  pickers.get(document.body)?.update(items);
   if (dialog?.open) await renderList();
 }
 
-function emptyState() {
+function emptyState(filtered) {
   const wrap = document.createElement('div');
   wrap.className = 'files-empty';
   wrap.append(icon('icon-folder-open'));
   const title = document.createElement('strong');
+  if (filtered) {
+    title.textContent = t('Нет подходящих файлов', 'No compatible files');
+    const hint = document.createElement('p');
+    hint.textContent = t('Для этого инструмента в хранилище пока нет файлов нужного формата.',
+      'No saved files match the formats this tool accepts.');
+    wrap.append(title, hint);
+    return wrap;
+  }
   title.textContent = t('Пока пусто', 'Nothing here yet');
   const text = document.createElement('p');
   text.textContent = t(
@@ -312,58 +393,66 @@ function acceptsSavedFile(tool, item) {
   return true;
 }
 
-function itemTargets(item) {
-  const current = currentToolId();
-  return TOOL_REGISTRY.filter((tool) => tool.id !== current && acceptsSavedFile(tool, item));
-}
-
-function batchTargets(group) {
-  const current = currentToolId();
-  return TOOL_REGISTRY.filter((tool) => tool.id !== current &&
-    group.items.every((item) => acceptsSavedFile(tool, item)));
-}
-
-function targetButton(tool, onOpen) {
+function actionButton(label, onClick, className = '') {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'button button--ghost button--small files-target';
-  button.append(icon(tool.icon || 'icon-folder-open'));
-  const label = document.createElement('span');
-  label.textContent = toolName(tool);
-  button.append(label);
-  button.addEventListener('click', onOpen);
+  button.className = className;
+  button.textContent = label;
+  button.addEventListener('click', onClick);
   return button;
 }
 
-function openTargets(targets, payload, isGroup = false) {
-  const wrap = document.createElement('details');
-  wrap.className = 'files-open';
-  const summary = document.createElement('summary');
-  summary.className = 'files-open__summary';
-  summary.append(icon('icon-chevron-down'));
-  const label = document.createElement('span');
-  label.textContent = isGroup
-    ? t('Открыть все в…', 'Open all in…')
-    : t('Открыть в…', 'Open in…');
-  summary.append(label);
-  wrap.append(summary);
-  const panel = document.createElement('div');
-  panel.className = 'files-targets';
+// Use a native dialog for keyboard focus, Escape and a scrollable list of tools.
+function actionPanel(title, className) {
+  const panel = document.createElement('dialog');
+  panel.className = 'files-confirm files-panel ' + className;
+  panel.setAttribute('aria-label', title);
+  const head = document.createElement('div');
+  head.className = 'files-panel__head';
+  const heading = document.createElement('h2');
+  heading.textContent = title;
+  const close = actionButton('', () => panel.close(), 'files-more');
+  close.setAttribute('aria-label', t('Закрыть', 'Close'));
+  close.append(closeIcon());
+  head.append(heading, close);
+  panel.append(head);
+  panel.addEventListener('click', event => {
+    if (event.target !== panel) return;
+    const rect = panel.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom) panel.close();
+  });
+  panel.addEventListener('close', () => panel.remove(), { once: true });
+  dialog.append(panel);
+  return panel;
+}
+
+function showTargets(items) {
+  const picker = pickers.get(document.body);
+  const current = toolById(currentToolId());
+  const panel = actionPanel(t('Открыть в…', 'Open in…'), 'files-targets');
+  const targets = TOOL_REGISTRY.filter(tool => tool !== current && (items.length === 1 || tool.multiple) &&
+    items.every(item => acceptsSavedFile(tool, item)));
+  if (current && picker?.accepts(items)) targets.unshift(current);
+  for (const tool of targets) {
+    const target = actionButton(toolName(tool), () => {
+      panel.close();
+      if (tool === current) {
+        closeFilesUI();
+        void picker.choose(items);
+      } else {
+        void openInTool(items, tool);
+      }
+    }, 'files-target');
+    target.prepend(icon(tool.icon || 'icon-folder-open'));
+    panel.append(target);
+  }
   if (!targets.length) {
     const help = document.createElement('p');
-    help.className = 'help';
-    help.textContent = t('Нет совместимых инструментов для этого типа.', 'No compatible tools for this type.');
+    help.textContent = t('Нет общего сервиса для выбранных файлов.', 'No tool accepts this selection.');
     panel.append(help);
-  } else {
-    for (const tool of targets) {
-      panel.append(targetButton(tool, () => {
-        if (isGroup) void openGroupInTool(payload, tool);
-        else void openItemInTool(payload, tool);
-      }));
-    }
   }
-  wrap.append(panel);
-  return wrap;
+  panel.showModal();
 }
 
 function downloadBlob(blob, filename) {
@@ -386,14 +475,6 @@ async function downloadItem(item) {
   } catch {
     showFilesToast(errorText(new FilesError('storage')));
   }
-}
-
-function metaLine(item) {
-  return [
-    formatBytes(item.size, lang()),
-    toolName(toolById(item.sourceTool)),
-    formatFileDate(item.createdAt, lang()),
-  ].filter(Boolean).join(' · ');
 }
 
 function openRenameDialog(names, apply) {
@@ -472,126 +553,120 @@ function openRenameDialog(names, apply) {
   inputs[0].select();
 }
 
-export function createRenameButton(getNames, apply, itemName = '') {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = (itemName ? 'icon-button' : 'button button--ghost') + ' rename-file';
-  button.setAttribute('aria-haspopup', 'dialog');
-  button.append(icon('icon-rename'));
-  const label = t('Переименовать', 'Rename');
-  if (itemName) {
-    button.setAttribute('aria-label', label + ' ' + itemName);
-    button.dataset.tip = label;
-  } else {
-    button.append(label);
-  }
-  button.onclick = () => {
+export function createRenameButton(getNames, apply) {
+  const button = actionButton(t('Переименовать', 'Rename'), () => {
     const names = getNames();
     if (names.length) openRenameDialog(names, async filenames => {
       await apply(filenames);
-      if (!itemName) {
-        showFilesToast(filenames.length === 1
-          ? t(`Новое имя — ${filenames[0]}`, `Renamed to ${filenames[0]}`)
-          : t('Имена обновлены', 'File names updated'));
-      }
+      showFilesToast(filenames.length === 1
+        ? t(`Новое имя — ${filenames[0]}`, `Renamed to ${filenames[0]}`)
+        : t('Имена обновлены', 'File names updated'));
     });
-  };
+  }, 'button button--ghost rename-file');
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.prepend(icon('icon-rename'));
   return button;
 }
 
-function itemRow(item) {
+function showActions(item, anchor) {
+  const panel = actionPanel(item.filename, 'files-actions');
+  const source = toolById(item.sourceTool);
+  const meta = document.createElement('p');
+  meta.textContent = [source && toolName(source), formatFileDate(item.createdAt, lang())].filter(Boolean).join(' · ');
+  panel.append(meta);
+  function add(label, symbol, action, className = '') {
+    const button = actionButton(label, () => {
+      panel.close();
+      action();
+    }, className);
+    button.prepend(icon(symbol));
+    panel.append(button);
+  }
+  add(t('Открыть в…', 'Open in…'), 'icon-folder-open', () => showTargets([item]), 'files-open');
+  add(t('Скачать', 'Download'), 'icon-download', () => void downloadItem(item), 'files-download');
+  add(t('Переименовать', 'Rename'), 'icon-rename', () => {
+    openRenameDialog([item.filename], async ([filename]) => {
+      await renameFile(item.id, item.filename, filename);
+      showFilesToast(t('Файл переименован', 'File renamed'));
+    });
+  }, 'rename-file');
+  add(t('Удалить', 'Delete'), 'icon-trash', () => void removeItem(item), 'files-delete');
+  panel.showModal();
+  const rect = anchor.getBoundingClientRect();
+  const top = rect.bottom + 4;
+  panel.style.right = Math.max(8, innerWidth - rect.right) + 'px';
+  panel.style.top = Math.max(8, top + panel.offsetHeight < innerHeight - 8
+    ? top : rect.top - panel.offsetHeight - 4) + 'px';
+}
+
+function checkbox(label) {
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.setAttribute('aria-label', label);
+  return box;
+}
+
+function itemRow(item, box, checked) {
   const row = document.createElement('div');
   row.className = 'files-item';
+  row.setAttribute('role', 'listitem');
   row.dataset.id = item.id;
 
-  const mark = document.createElement('span');
-  mark.className = 'files-item__icon';
-  mark.append(icon(iconForKind(item.kind)));
-
-  const text = document.createElement('div');
-  text.className = 'files-item__text';
+  const picker = pickers.get(document.body);
+  const selectable = picker?.accepts([item]);
+  const text = actionButton('', () => {
+    if (selectable) {
+      closeFilesUI();
+      void picker.choose([item]);
+    } else showTargets([item]);
+  }, 'files-item__text');
   const name = document.createElement('strong');
   name.textContent = item.filename;
   name.title = item.filename;
-  const meta = document.createElement('span');
-  meta.textContent = metaLine(item);
-  text.append(name, meta);
+  text.append(name);
+  text.setAttribute('aria-label', (selectable ? t('Добавить ', 'Add ') : t('Открыть ', 'Open ')) + item.filename);
+  if (selectable) picker.enableDrag(text, () => box.checked ? checked() : [item]);
 
-  const actions = document.createElement('div');
-  actions.className = 'files-item__actions';
-  const download = document.createElement('button');
-  download.type = 'button';
-  download.className = 'icon-button';
-  download.setAttribute('aria-label', t(`Скачать ${item.filename}`, `Download ${item.filename}`));
-  download.setAttribute('data-tip', t('Скачать', 'Download'));
-  download.append(icon('icon-download'));
-  download.addEventListener('click', () => void downloadItem(item));
-  const remove = document.createElement('button');
-  remove.type = 'button';
-  remove.className = 'icon-button icon-button--danger';
-  remove.setAttribute('aria-label', t(`Удалить ${item.filename}`, `Delete ${item.filename}`));
-  remove.setAttribute('data-tip', t('Удалить', 'Delete'));
-  remove.append(icon('icon-trash'));
-  remove.addEventListener('click', () => void removeItem(item));
-  const rename = createRenameButton(() => [item.filename], async ([filename]) => {
-    await renameFile(item.id, item.filename, filename);
-    showFilesToast(t('Файл переименован', 'File renamed'));
-  }, item.filename);
-  actions.append(download, rename, remove);
-
-  row.append(mark, text, actions);
-  row.append(openTargets(itemTargets(item), item));
+  const more = actionButton('•••', () => showActions(item, more), 'files-more');
+  more.setAttribute('aria-label', t('Действия с файлом ', 'Actions for ') + item.filename);
+  more.setAttribute('aria-haspopup', 'dialog');
+  row.append(box, text, ...fileDetails(item), more);
   return row;
 }
 
-function groupRow(group) {
-  if (group.items.length === 1) return itemRow(group.items[0]);
-  const details = document.createElement('details');
-  details.className = 'files-group';
-  details.dataset.batch = group.batchId;
-  const summary = document.createElement('summary');
-  summary.className = 'files-group__summary';
-  const mark = document.createElement('span');
-  mark.className = 'files-group__icon';
-  mark.append(icon(iconForKind(group.items[0].kind)));
-  const text = document.createElement('span');
-  text.className = 'files-group__text';
-  const title = document.createElement('strong');
-  title.textContent = pluralFiles(group.items.length);
-  const meta = document.createElement('span');
-  meta.textContent = [
-    formatBytes(group.totalSize, lang()),
-    toolName(toolById(group.sourceTool)),
-    formatFileDate(group.createdAt, lang()),
-  ].filter(Boolean).join(' · ');
-  text.append(title, meta);
-  const chevron = document.createElement('span');
-  chevron.className = 'files-group__chevron';
-  chevron.append(icon('icon-chevron-down'));
-  summary.append(mark, text, chevron);
-  details.append(summary);
-
-  const body = document.createElement('div');
-  body.className = 'files-group__body';
-  for (const item of group.items) body.append(itemRow(item));
-
-  const groupActions = document.createElement('div');
-  groupActions.className = 'files-group__actions';
-  const remove = document.createElement('button');
-  remove.type = 'button';
-  remove.className = 'button button--quiet';
-  remove.append(icon('icon-trash'));
-  const removeLabel = document.createElement('span');
-  removeLabel.textContent = t('Удалить группу', 'Delete group');
-  remove.append(removeLabel);
-  remove.addEventListener('click', () => void removeGroup(group));
-  groupActions.append(remove);
-  body.append(groupActions);
-
-  const targets = batchTargets(group);
-  if (targets.length) body.append(openTargets(targets, group, true));
-  details.append(body);
-  return details;
+function renderRows(list, items) {
+  const header = fileColumnHeadings();
+  const all = checkbox(t('Выбрать все показанные файлы', 'Select all visible files'));
+  header.prepend(all);
+  list.before(header);
+  const boxes = items.map(item => checkbox(t('Выбрать ', 'Select ') + item.filename));
+  const checked = () => items.filter((_, index) => boxes[index].checked);
+  const bar = dialog.querySelector('.files-selection');
+  const count = document.createElement('span');
+  count.setAttribute('aria-live', 'polite');
+  const open = actionButton(t('Открыть в…', 'Open in…'), () => showTargets(checked()), 'button button--primary');
+  const remove = actionButton(t('Удалить', 'Delete'), () => {
+    const chosen = checked();
+    if (chosen.length === 1) void removeItem(chosen[0]);
+    else void removeSelected(chosen);
+  }, 'button button--quiet files-delete');
+  bar.replaceChildren(count, open, remove);
+  function update() {
+    const n = checked().length;
+    all.checked = n === items.length;
+    all.indeterminate = n > 0 && n < items.length;
+    count.textContent = pluralFiles(n);
+    bar.hidden = !n;
+    dialog.querySelector('#filesUsage').hidden = Boolean(n);
+  }
+  all.addEventListener('change', () => {
+    for (const box of boxes) box.checked = all.checked;
+    update();
+  });
+  items.forEach((item, index) => {
+    boxes[index].addEventListener('change', update);
+    list.append(itemRow(item, boxes[index], checked));
+  });
 }
 
 async function renderList() {
@@ -599,21 +674,25 @@ async function renderList() {
   const token = ++renderToken;
   const list = dialog.querySelector('#filesList');
   const usage = dialog.querySelector('#filesUsage');
-  const clear = dialog.querySelector('.files-clear');
+  const selection = dialog.querySelector('.files-selection');
+  selection.hidden = true;
+  usage.hidden = false;
   list.setAttribute('aria-busy', 'true');
   updateDialogChrome();
   try {
     const files = await listFiles();
     if (token !== renderToken) return;
-    const groups = groupFiles(files);
-    const openGroups = new Set([...list.querySelectorAll('.files-group[open]')].map(row => row.dataset.batch));
+    const visible = dialog.updateFilters(files);
+    const filtered = visible.length !== files.length;
+    list.parentElement.querySelector('.file-columns')?.remove();
     list.replaceChildren();
-    list.classList.toggle('is-empty', !groups.length);
-    if (!groups.length) list.append(emptyState());
-    else for (const group of groups) {
-      const row = groupRow(group);
-      if (openGroups.has(group.batchId)) row.open = true;
-      list.append(row);
+    list.classList.toggle('is-empty', !visible.length);
+    list.setAttribute('role', visible.length ? 'list' : 'presentation');
+    if (!visible.length) list.append(emptyState(filtered));
+    else renderRows(list, groupFiles(visible).flatMap(group => group.items));
+    if (filtered) {
+      usage.textContent = t(`Показано ${visible.length} из ${files.length}`, `Showing ${visible.length} of ${files.length}`);
+      return;
     }
     const total = files.reduce((sum, item) => sum + (Number(item.size) || 0), 0);
     let budget = 0;
@@ -622,15 +701,16 @@ async function renderList() {
     } catch {
       budget = 0;
     }
+    if (token !== renderToken) return;
     usage.textContent = files.length
       ? t(
         `Занято ${formatBytes(total, 'ru')}${budget ? ` из ${formatBytes(budget, 'ru')}` : ''} · ${pluralFiles(files.length)}`,
         `${formatBytes(total, 'en')}${budget ? ` of ${formatBytes(budget, 'en')}` : ''} used · ${pluralFiles(files.length)}`,
       )
       : t('Файлы хранятся локально и не занимают сервер.', 'Files are local and use no server space.');
-    clear.disabled = !files.length;
   } catch (error) {
     if (token !== renderToken) return;
+    list.parentElement.querySelector('.file-columns')?.remove();
     list.replaceChildren();
     list.classList.remove('is-empty');
     const message = document.createElement('p');
@@ -638,7 +718,6 @@ async function renderList() {
     message.textContent = errorText(error);
     list.append(message);
     usage.textContent = '';
-    clear.disabled = true;
   } finally {
     if (token === renderToken) list.removeAttribute('aria-busy');
   }
@@ -648,7 +727,7 @@ async function removeItem(item) {
   let blob = null;
   try {
     blob = await getFileBlob(item.id);
-    await deleteFile(item.id);
+    await deleteFiles([item.id]);
   } catch {
     showFilesToast(errorText(new FilesError('storage')));
     return;
@@ -670,56 +749,26 @@ async function removeItem(item) {
   });
 }
 
-async function removeGroup(group) {
+async function removeSelected(items) {
   const message = t(
-    `Удалить ${pluralFiles(group.items.length)} из «Файлов»?`,
-    `Delete ${pluralFiles(group.items.length)} from Files?`,
+    `Удалить ${pluralFiles(items.length)} из «Файлов»?`,
+    `Delete ${pluralFiles(items.length)} from Files?`,
   );
   if (!window.confirm(message)) return;
   try {
-    await deleteBatch(group.batchId);
+    await deleteFiles(items.map(item => item.id));
   } catch {
     showFilesToast(errorText(new FilesError('storage')));
     return;
   }
   await refreshFilesUI();
-  showFilesToast(t('Группа удалена', 'Group deleted'));
+  showFilesToast(t('Файлы удалены', 'Files deleted'));
 }
 
-async function clearAll() {
-  const message = t('Удалить все файлы из «Файлов»? Скачанные копии останутся.', 'Delete all files from Files? Downloaded copies stay.');
-  if (!window.confirm(message)) return;
-  try {
-    await clearFiles();
-  } catch {
-    showFilesToast(errorText(new FilesError('storage')));
-    return;
-  }
-  await refreshFilesUI();
-  showFilesToast(t('Файлы очищены', 'Files cleared'));
-}
-
-async function openItemInTool(item, tool) {
-  try {
-    const blob = await getFileBlob(item.id);
-    if (!blob) throw new FilesError('blob');
-    const { navigate } = await import('./nav.js');
-    closeFilesUI();
-    const url = new URL(withSiteBase(routeFor(tool, lang()), currentSiteBase()), location.origin);
-    const opened = await navigate(url, {
-      outputs: [{ blob, filename: item.filename, kind: item.kind, mime: item.mime }],
-      sourceTool: item.sourceTool || '',
-    });
-    if (!opened) throw new Error('open');
-  } catch {
-    showFilesToast(t('Не удалось открыть инструмент. Файл остался в «Файлах».', 'Could not open the tool. The file is still in Files.'));
-  }
-}
-
-async function openGroupInTool(group, tool) {
+async function openInTool(items, tool) {
   try {
     const outputs = [];
-    for (const item of group.items) {
+    for (const item of items) {
       const blob = await getFileBlob(item.id);
       if (!blob) throw new FilesError('blob');
       outputs.push({ blob, filename: item.filename, kind: item.kind, mime: item.mime });
@@ -727,7 +776,7 @@ async function openGroupInTool(group, tool) {
     const { navigate } = await import('./nav.js');
     closeFilesUI();
     const url = new URL(withSiteBase(routeFor(tool, lang()), currentSiteBase()), location.origin);
-    const opened = await navigate(url, { outputs, sourceTool: group.sourceTool || '' });
+    const opened = await navigate(url, { outputs, sourceTool: items[0].sourceTool || '' });
     if (!opened) throw new Error('open');
   } catch {
     showFilesToast(t('Не удалось открыть инструмент. Файлы остались в «Файлах».', 'Could not open the tool. The files are still in Files.'));

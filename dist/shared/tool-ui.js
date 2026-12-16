@@ -1,6 +1,7 @@
 import { addDeviceSizeHint } from './device-size.js';
+import { bindSavedPicker } from './saved-picker.js';
 
-/** Keep the native picker and route both input methods to the same handler. */
+/** Use the tool's own file validation for native, dropped and saved files. */
 export function bindFilePicker(input, dropzone, onFiles, { blocked = () => false, limits, deviceSize } = {}) {
   const label = dropzone.querySelector('[data-ready-label]');
   const emptyLabel = label?.textContent;
@@ -8,9 +9,11 @@ export function bindFilePicker(input, dropzone, onFiles, { blocked = () => false
   if (limitsLabel && limits) limitsLabel.textContent = limits;
   if (deviceSize) addDeviceSizeHint(input, deviceSize);
 
+  const allowed = () => !input.disabled && !blocked();
   function deliver(files) {
-    if (!input.disabled && !blocked() && files?.length) onFiles(Array.from(files));
+    if (allowed() && files?.length) onFiles(Array.from(files));
   }
+  const saved = bindSavedPicker(input, dropzone, allowed, deliver);
 
   function readSelection() {
     const files = Array.from(input.files || []);
@@ -23,12 +26,12 @@ export function bindFilePicker(input, dropzone, onFiles, { blocked = () => false
   if (input.files?.length) queueMicrotask(readSelection);
 
   function dragOver(event) {
-    if (!Array.from(event.dataTransfer?.types || []).includes('Files')) return;
+    if (!saved?.isDragging(event) && !Array.from(event.dataTransfer?.types || []).includes('Files')) return;
     event.preventDefault();
     event.stopPropagation();
-    const allowed = !input.disabled && !blocked();
-    event.dataTransfer.dropEffect = allowed ? 'copy' : 'none';
-    dropzone.classList.toggle('is-dragging', allowed);
+    const enabled = allowed();
+    event.dataTransfer.dropEffect = enabled ? 'copy' : 'none';
+    dropzone.classList.toggle('is-dragging', enabled);
   }
 
   dropzone.addEventListener('dragenter', dragOver);
@@ -42,7 +45,8 @@ export function bindFilePicker(input, dropzone, onFiles, { blocked = () => false
     event.preventDefault();
     event.stopPropagation();
     dropzone.classList.remove('is-dragging');
-    deliver(event.dataTransfer?.files);
+    if (saved?.isDragging(event)) saved.drop();
+    else deliver(event.dataTransfer?.files);
   });
 
   const body = dropzone.closest('body');

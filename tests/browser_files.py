@@ -28,6 +28,226 @@ def close_files(page):
     expect(page.locator("#filesDialog")).to_be_hidden()
 
 
+def file_action(page, row, action):
+    row.locator(".files-more").click()
+    page.locator(".files-actions " + action).click()
+
+
+def check_columns(container, headings):
+    expect(container.locator('.file-columns > span')).to_have_text(headings)
+    assert container.evaluate("""root => {
+      const header = root.querySelector('.file-columns');
+      const rows = root.querySelectorAll('.files-item, .saved-picker__row');
+      return rows.length > 0 && [...rows].every(row => {
+        const cells = row.querySelectorAll('.files-item__text, .saved-picker__name, .file-size, .file-type');
+        return cells.length === 3 && [...cells].every((cell, i) => {
+          const column = header.querySelectorAll('span')[i].getBoundingClientRect();
+          const value = cell.getBoundingClientRect();
+          return cell.textContent && Math.abs(column.left - value.left) < 1 &&
+            Math.abs(column.right - value.right) < 1;
+        });
+      });
+    }""")
+
+
+def check_saved_picker(browser, origin):
+    context = browser.new_context(locale="ru-RU", viewport={"width": 1150, "height": 880})
+    page = context.new_page()
+    page.set_default_timeout(8000)
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    page.on('filechooser', lambda _: errors.append('unexpected native chooser'))
+    page.on('request', lambda req: errors.append(req.url) if not req.url.startswith((origin, 'blob:', 'data:')) else None)
+    page.goto(origin + '/szhat-foto/')
+    picker = page.locator('.saved-picker')
+    toggle = picker.locator('summary')
+    rows = picker.locator('.saved-picker__row')
+
+    def drag_into_tool(source):
+        # Move far enough to start a native drag before crossing the modal.
+        source.scroll_into_view_if_needed()
+        box = source.bounding_box()
+        page.mouse.move(box['x'] + 30, box['y'] + 14)
+        page.mouse.down()
+        page.mouse.move(box['x'] + 65, box['y'] + 14, steps=6)
+        expect(page.locator('#filesDialog')).to_be_hidden()
+        target = page.locator('#dropzone').bounding_box()
+        page.mouse.move(target['x'] + 60, target['y'] + 60, steps=16)
+        page.mouse.up()
+
+    expect(picker).to_be_hidden()
+    page.evaluate("""async () => {
+      const {saveFiles} = await import('/shared/files.js');
+      const canvas = document.createElement('canvas');
+      const blob = await new Promise(resolve => canvas.toBlob(resolve));
+      await saveFiles([{blob, filename:'First.PNG'}, {blob, filename:'Second.png'}]);
+      await saveFiles([{blob: new Blob(['notes'], {type:'text/plain'}), filename:'Notes.txt'}]);
+    }""")
+    expect(toggle).to_contain_text('Из сохранённых')
+    toggle.click()
+    expect(rows).to_have_count(2)
+    expect(rows.first).to_contain_text('First.PNG')
+    check_columns(picker, ['Имя', 'Размер', 'Тип'])
+    expect(rows.first.locator('.file-type')).to_have_text('PNG')
+    open_files(page)
+    expect(page.locator('#filesList .files-item:visible')).to_have_count(2)
+    check_columns(page.locator('#filesDialog'), ['Имя', 'Размер', 'Тип'])
+    expect(page.locator('#filesList')).not_to_contain_text('Notes.txt')
+    expect(page.locator('.files-selection')).to_be_hidden()
+    close_files(page)
+    for box in picker.get_by_role('checkbox').all():
+        box.check()
+    drag_into_tool(rows.first)
+    expect(page.locator('.queue-item')).to_have_count(2)
+    expect(page.locator('.queue-item').first).to_contain_text('First.PNG')
+    expect(page.locator('.files-button__count')).to_have_text('2')
+
+    # The header modal must release the drop target during an actual mouse drag.
+    page.goto(origin + '/foto-v-pdf/')
+    open_files(page)
+    page.locator('#filesDialog .file-columns input').check()
+    expect(page.locator('.files-selection')).to_contain_text('2 файла')
+    drag_into_tool(page.locator('.files-item__text').first)
+    expect(page.locator('.queue-item')).to_have_count(2)
+    expect(page.locator('.queue-item').first).to_have_attribute('title', 'First.PNG')
+    page.goto(origin + '/obrezat-foto/')
+    open_files(page)
+    source = page.locator('.files-item__text', has_text='Second.png')
+    drag_into_tool(source)
+    expect(page.locator('#filesDialog')).to_be_hidden()
+    expect(page.locator('body')).to_have_attribute('data-has-file', 'true')
+    page.locator('#cropBtn').click()
+    expect(page.locator('#resultName')).to_have_text('Second.png')
+
+    # Renaming or deleting in the shelf updates the picker without reloading.
+    page.goto(origin + '/en/crop-image/')
+    toggle.click()
+    open_files(page)
+    item = page.locator('.files-item', has_text='Second.png')
+    file_action(page, item, '.rename-file')
+    page.locator('.rename-dialog input').fill('Updated')
+    page.locator('.rename-dialog [type=submit]').click()
+    expect(rows.last).to_contain_text('Updated.png')
+    page.locator('.files-scope').select_option('all')
+    file_action(page, page.locator('.files-item', has_text='Notes.txt'), '.files-delete')
+    expect(page.locator('.files-item')).to_have_count(2)
+    page.locator('.files-toast__action').click()
+    expect(page.locator('.files-item')).to_have_count(3)
+    close_files(page)
+
+    page.set_viewport_size({"width": 320, "height": 740})
+    page.goto(origin + '/en/photos-to-pdf/')
+    expect(toggle).to_contain_text('From saved files')
+    expect(toggle).to_be_visible()
+    toggle.press('Space')
+    check_columns(picker, ['Name', 'Size', 'Type'])
+    picker.get_by_role('checkbox').last.press('Space')
+    picker.locator('.saved-picker__add').click()
+    expect(page.locator('.queue-item')).to_have_count(1)
+    expect(page.locator('.queue-item')).to_have_attribute('title', 'Updated.png')
+    # A saved PDF is accessible from the save confirmation even though this
+    # tool only accepts photos. Reopening from the header restores the filter.
+    page.locator('#buildBtn').click()
+    save = page.locator('.save-to-files')
+    save.click()
+    expect(save).to_have_attribute('data-state', 'saved')
+    save.click()
+    expect(page.locator('#filesDialog')).to_be_visible()
+    expect(page.locator('.files-scope')).to_have_value('all')
+    pdf = page.locator('.files-item', has_text='.pdf')
+    expect(pdf).to_have_count(1)
+    check_columns(page.locator('#filesDialog'), ['Name', 'Size', 'Type'])
+    expect(pdf.locator('.file-type')).to_have_text('PDF')
+    expect(page.locator('.files-item', has_text='Notes.txt').locator('.file-size')).to_have_text('5 B')
+    close_files(page)
+    open_files(page)
+    expect(pdf).to_have_count(0)
+    page.locator('.files-scope').select_option('all')
+    file_action(page, pdf, '.files-delete')
+    expect(pdf).to_have_count(0)
+    close_files(page)
+    page.goto(origin + '/en/translate-subtitles/')
+    expect(picker).to_be_hidden()
+    open_files(page)
+    expect(page.locator('.files-empty')).to_contain_text('No compatible files')
+    expect(page.locator('#filesDialog .file-columns')).to_have_count(0)
+    expect(page.locator('.files-button__count')).to_be_hidden()
+    close_files(page)
+    page.goto(origin + '/en/translate-pdf/')
+    toggle.click()
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text('Notes.txt')
+    rows.click()
+    expect(page.locator('#documentText')).to_have_value('notes')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+
+    # Mixed batches stay flat and bulk actions cannot affect the hidden video.
+    page.goto(origin + '/szhat-foto/')
+    page.evaluate("""async () => {
+      const {saveFiles} = await import('/shared/files.js');
+      const canvas = document.createElement('canvas');
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg'));
+      await saveFiles([{blob, filename:'Third.jpeg'},
+        {blob:new Blob(['clip'], {type:'video/mp4'}), filename:'Movie.mp4'}]);
+    }""")
+    expect(page.locator('.files-button__count')).to_have_text('3')
+    toggle.click()
+    picker.locator('.files-format').select_option('JPG')
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text('Third.jpeg')
+    open_files(page)
+    files = page.locator('#filesList .files-item')
+    expect(files).to_have_count(3)
+    expect(page.locator('#filesList')).not_to_contain_text('Movie.mp4')
+    formats = page.locator('#filesDialog .files-format')
+    expect(formats.locator('option')).to_have_count(3)
+    formats.select_option('JPG')
+    expect(files).to_have_count(1)
+    expect(files.locator('.file-type')).to_have_text('JPG')
+    check_columns(page.locator('#filesDialog'), ['Имя', 'Размер', 'Тип'])
+    expect(page.locator('.files-group')).to_have_count(0)
+    expect(page.locator('.files-selection')).to_be_hidden()
+    assert page.evaluate('document.querySelector("#filesDialog").scrollWidth <= innerWidth')
+    files.locator('.files-item__text').click()
+    expect(page.locator('.queue-item')).to_contain_text('Third.jpeg')
+    open_files(page)
+    expect(files).to_have_count(3)
+    page.locator('.files-scope').select_option('all')
+    formats.select_option('MP4')
+    expect(files).to_have_count(1)
+    expect(files).to_contain_text('Movie.mp4')
+    close_files(page)
+    open_files(page)
+    expect(files).to_have_count(3)
+    # Changing the filter clears the selection. Select all only applies to visible rows.
+    select_all = page.locator('#filesDialog .file-columns input')
+    select_all.check()
+    formats.select_option('PNG')
+    expect(page.locator('.files-selection')).to_be_hidden()
+    expect(select_all).not_to_be_checked()
+    select_all.check()
+    expect(page.locator('.files-selection')).to_contain_text('2 файла')
+    page.once('dialog', lambda dialog: dialog.accept())
+    page.locator('.files-selection .files-delete').click()
+    expect(files).to_have_count(1)
+    expect(files).to_contain_text('Third.jpeg')
+    page.locator('.files-scope').select_option('all')
+    expect(files).to_have_count(3)
+    expect(page.locator('#filesList')).to_contain_text('Movie.mp4')
+    expect(page.locator('#filesList')).to_contain_text('Notes.txt')
+    close_files(page)
+    page.goto(origin + '/')
+    open_files(page)
+    expect(files).to_have_count(3)
+    expect(page.locator('.files-scope')).to_be_hidden()
+    files.filter(has_text='Third.jpeg').locator('.files-item__text').click()
+    expect(page.locator('.files-targets')).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(page.locator('#filesDialog')).to_be_visible()
+    assert not errors, errors
+    context.close()
+
+
 def check_save_and_continue(browser, origin):
     context = browser.new_context(locale="ru-RU", viewport={"width": 1280, "height": 950})
     page = context.new_page()
@@ -69,15 +289,19 @@ def check_save_and_continue(browser, origin):
     expect(item).to_be_visible()
     name = item.locator(".files-item__text strong").inner_text()
     assert name == "Обложка.png", name
-    assert "Обрезать фото" in item.inner_text()
-    expect(page.locator(".files-item__actions .icon-button")).to_have_count(3)
+    expect(item).not_to_contain_text("Обрезать фото")
     item_id = item.get_attribute("data-id")
-    item.locator(".rename-file").click()
+    item.locator(".files-more").click()
+    expect(page.locator(".files-actions")).to_contain_text("Обрезать фото")
+    page.keyboard.press("Escape")
+    expect(page.locator(".files-actions")).to_be_hidden()
+    expect(page.locator("#filesDialog")).to_be_visible()
+    file_action(page, item, ".rename-file")
     field.fill("Отмена")
     field.press("Escape")
     expect(page.locator("#filesDialog")).to_be_visible()
     expect(item.locator("strong")).to_have_text(name)
-    item.locator(".rename-file").click()
+    file_action(page, item, ".rename-file")
     field.fill("Фото 2026")
     page.locator(".rename-dialog [type=submit]").click()
     expect(item.locator("strong")).to_have_text("Фото 2026.png")
@@ -85,13 +309,13 @@ def check_save_and_continue(browser, origin):
     open_files(page)
     expect(item).to_have_attribute("data-id", item_id)
     with page.expect_download() as saved:
-        item.get_by_role("button", name="Скачать Фото 2026.png").click()
+        file_action(page, item, ".files-download")
     assert saved.value.suggested_filename == "Фото 2026.png"
     assert Path(saved.value.path()).read_bytes() == original
 
     # A saved image travels into another tool without a download.
-    item.locator(".files-open__summary").click()
-    target = item.locator(".files-target", has_text="Фото в PDF")
+    file_action(page, item, ".files-open")
+    target = page.locator(".files-target", has_text="Фото в PDF")
     expect(target).to_be_visible()
     target.click()
     expect(page).to_have_url(origin + "/foto-v-pdf/")
@@ -101,7 +325,7 @@ def check_save_and_continue(browser, origin):
 
     # Single-item delete can be undone from the toast.
     open_files(page)
-    page.locator(".files-item__actions .icon-button--danger").first.click()
+    file_action(page, item, ".files-delete")
     expect(page.locator(".files-empty")).to_be_visible()
     expect(page.locator(".files-toast")).to_contain_text("Файл удалён")
     page.locator(".files-toast__action").click()
@@ -140,19 +364,24 @@ def check_group(browser, origin):
     page.locator(".save-to-files").click()
     expect(page.locator(".files-button__count")).to_have_text("2")
     open_files(page)
-    group = page.locator(".files-group")
-    expect(group).to_be_visible()
-    expect(group.locator(".files-group__text strong")).to_have_text("2 файла")
-    group.locator(".files-group__summary").click()
-    expect(group.locator(".files-item")).to_have_count(2)
-    group.locator(".rename-file").last.click()
+    rows = page.locator("#filesList .files-item")
+    expect(rows).to_have_count(2)
+    expect(page.locator(".files-group")).to_have_count(0)
+    file_action(page, rows.last, ".rename-file")
     fields.fill("Гамма")
     fields.press("Enter")
-    expect(group.locator(".files-item strong").last).to_have_text("Гамма" + extensions[1])
+    expect(rows.last.locator("strong")).to_have_text("Гамма" + extensions[1])
     assert page.evaluate("document.querySelector('#filesList').scrollWidth <= document.querySelector('#filesList').clientWidth")
-
+    rows.first.locator("input").check()
+    assert page.locator("#filesDialog .file-columns input").evaluate("el => el.indeterminate")
+    rows.last.locator("input").check()
+    expect(page.locator("#filesDialog .file-columns input")).to_be_checked()
+    page.locator(".files-selection .button--primary").click()
+    expect(page.locator(".files-target", has_text="Фото в PDF")).to_be_visible()
+    expect(page.locator(".files-target", has_text="Обрезать фото")).to_have_count(0)
+    page.keyboard.press("Escape")
     page.once("dialog", lambda dialog: dialog.accept())
-    group.locator(".files-group__actions .button").click()
+    page.locator(".files-selection .files-delete").click()
     expect(page.locator(".files-empty")).to_be_visible()
     context.close()
 
@@ -172,14 +401,14 @@ def check_pdf_transfer_status(browser, origin):
     page.locator(".save-to-files").click()
     open_files(page)
     item = page.locator(".files-item").first
-    item.locator(".files-open__summary").click()
-    item.locator(".files-target", has_text="Подписать PDF").click()
+    file_action(page, item, ".files-open")
+    page.locator(".files-target", has_text="Подписать PDF").click()
     expect(page).to_have_url(origin + "/podpisat-pdf/")
 
     open_files(page)
     item = page.locator(".files-item").first
-    item.locator(".files-open__summary").click()
-    item.locator(".files-target", has_text="Сжать PDF").click()
+    file_action(page, item, ".files-open")
+    page.locator(".files-target", has_text="Сжать PDF").click()
     expect(page).to_have_url(origin + "/szhat-pdf/")
     expect(page.locator("#fileStatus")).to_be_visible()
     expect(page.locator("#fileStatus")).to_contain_text("merge-a.pdf")
@@ -203,7 +432,8 @@ def check_locale_and_redirects(browser, origin):
     page.locator(".save-to-files").click()
     expect(page.locator(".files-button__count")).to_have_text("1")
     open_files(page)
-    page.get_by_role("button", name="Rename Portrait.png").click()
+    page.get_by_role("button", name="Actions for Portrait.png").click()
+    page.locator(".files-actions").get_by_role("button", name="Rename").click()
     page.locator(".rename-dialog input").fill("Cover")
     page.locator(".rename-dialog [type=submit]").click()
     expect(page.locator(".files-item strong")).to_have_text("Cover.png")
@@ -235,6 +465,7 @@ def main():
         cleanup.callback(server.shutdown)
         origin = f"http://127.0.0.1:{server.server_port}"
         browser = pw.chromium.launch(channel="chrome")
+        check_saved_picker(browser, origin)
         check_save_and_continue(browser, origin)
         check_group(browser, origin)
         check_pdf_transfer_status(browser, origin)

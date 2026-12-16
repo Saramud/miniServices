@@ -1,14 +1,41 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { TOOL_REGISTRY } from '../dist/shared/tool-registry.js';
 
 import {
   formatBytes,
   groupFiles,
+  matchesFileInput,
   normalizeKind,
   renamedFilename,
   splitFilename,
   toolAcceptsKind,
 } from '../dist/shared/files.js';
+
+test('multi-file destinations match the actual file inputs in both languages', () => {
+  for (const tool of TOOL_REGISTRY) {
+    for (const route of [tool.ru, tool.en]) {
+      const html = readFileSync(new URL(`../dist${route}index.html`, import.meta.url), 'utf8');
+      const input = html.match(/<input\b[^>]*\bid="fileInput"[^>]*>/i)?.[0];
+      assert.ok(input, route);
+      assert.equal(Boolean(tool.multiple), /\bmultiple\b/i.test(input), route);
+    }
+  }
+});
+
+test('saved files respect picker formats even when subtitles share the TXT MIME type', () => {
+  const captions = { filename: 'Film.RU.SRT', mime: 'text/plain' };
+  const notes = { filename: 'Notes.txt', mime: 'text/plain;charset=utf-8' };
+  const subtitles = '.srt,.vtt,text/plain';
+  const documents = 'application/pdf,.pdf,text/plain,.txt';
+  assert.ok(matchesFileInput(captions, subtitles));
+  assert.ok(!matchesFileInput(captions, documents));
+  assert.ok(!matchesFileInput(notes, subtitles));
+  assert.ok(matchesFileInput(notes, documents));
+  assert.ok(matchesFileInput({ filename: 'Film.mp4', mime: 'video/mp4' }, 'video/*'));
+  assert.ok(!matchesFileInput({ filename: 'Clip.gif', mime: 'image/gif' }, '.png,.jpg,image/jpeg'));
+});
 
 test('renaming preserves the file format, Unicode and inner dots', () => {
   assert.deepEqual(splitFilename('draft.v1.JPG'), { base: 'draft.v1', ext: '.JPG' });

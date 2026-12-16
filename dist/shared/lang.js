@@ -147,6 +147,8 @@ export function setupLanguageSuggestion({
     // their Escape handler must not swallow the key on the visible page.
     if (!box.isConnected) return;
     if (event.key === 'Escape' && !event.defaultPrevented && !box.hidden) {
+      // The active dialog owns Escape, including when focus is between rows.
+      if (documentRef.querySelector('dialog[open]')) return;
       event.preventDefault();
       dismiss();
     }
