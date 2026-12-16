@@ -74,8 +74,12 @@ def check_poster(browser, origin):
     expect(page.locator("#overlapMm")).to_be_visible()
     assert page.locator("#downloadBtn").is_visible()
 
+    page.locator(".rename-file").click()
+    page.locator(".rename-dialog input").fill("Плакат")
+    page.locator(".rename-dialog input").press("Enter")
     with page.expect_download(timeout=60000) as download:
         page.locator("#downloadBtn").click()
+    assert download.value.suggested_filename == "Плакат.pdf"
     path = download.value.path()
     assert path and Path(path).read_bytes()[:4] == b"%PDF", "poster must download a PDF"
     page.wait_for_function("document.body.dataset.toolState === 'success'")
@@ -248,6 +252,16 @@ def check_organize(browser, origin):
         expect(page.locator(".pdf-page")).to_have_count(2)
         page.locator("#undoBtn").click()
         expect(page.locator(".pdf-page")).to_have_count(3)
+
+        page.locator(".pdf-page__check input").first.check()
+        page.locator("#extractBtn").click()
+        expect(page.locator("#resultBody")).to_be_visible(timeout=60000)
+        page.locator(".rename-file").click()
+        page.locator(".rename-dialog input").fill("Извлечение")
+        page.locator(".rename-dialog input").press("Enter")
+        with page.expect_download() as extracted:
+            page.locator("#downloadBtn").click()
+        assert extracted.value.suggested_filename == "Извлечение.pdf"
 
         page.locator("#exportBtn").click()
         expect(page.locator("#resultBody")).to_be_visible(timeout=60000)

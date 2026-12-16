@@ -43,12 +43,15 @@ def check_release(root):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), loc.text
             assert page.evaluate("""() => {
                 const mark = document.querySelector('.brand__logo');
+                const ru = document.documentElement.lang === 'ru';
                 const icon = document.querySelector('link[rel="icon"]');
                 const lang = document.querySelector('.site-header .lang-switch');
                 const top = mark.getBoundingClientRect();
                 const switchBox = lang.getBoundingClientRect();
                 return mark.complete && mark.naturalWidth > 0
-                    && mark.src === new URL('miniServices.svg', icon.href).href
+                    && mark.src === new URL(ru ? 'miniServices.svg#ru' : 'miniServices.svg', icon.href).href
+                    && mark.alt === (ru ? 'миниСервисы' : 'miniServices')
+                    && mark.closest('a').getAttribute('aria-label').startsWith(mark.alt)
                     && top.height >= 28 && top.bottom > switchBox.top && top.top < switchBox.bottom;
             }"""), url
             assert no_js.goto(url).ok
@@ -68,6 +71,16 @@ def check_release(root):
             assert no_js.evaluate("document.documentElement.scrollWidth <= innerWidth"), url
         no_js.close()
 
+        # A cached view must restore its own wordmark even with motion disabled.
+        page.emulate_media(reduced_motion='reduce')
+        page.goto(origin + "/miniServices/")
+        mark = page.locator('.brand__logo')
+        for lang, fragment in [('en', '#still'), ('ru', '#ru-still')]:
+            page.locator('.lang-switch').tap()
+            page.wait_for_function("lang => document.documentElement.lang === lang", arg=lang)
+            assert fragment in mark.evaluate("img => getComputedStyle(img).content")
+            assert mark.get_attribute('alt') == ('миниСервисы' if lang == 'ru' else 'miniServices')
+        page.emulate_media(reduced_motion='no-preference')
         page.goto(origin + "/miniServices/")
         page.keyboard.press("Tab")
         assert page.locator(".skip-link").evaluate("link => link.matches(':focus-visible')")

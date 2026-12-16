@@ -1,27 +1,117 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" width="640" height="128">
+<svg xmlns="http://www.w3.org/2000/svg" id="still" viewBox="0 0 500 100" width="1000" height="200">
   <title>miniServices</title>
-  <defs>
-    <linearGradient id="ink" x1="0" y1="0" x2=".85" y2="1">
-      <stop stop-color="#1282ff"/>
-      <stop offset="1" stop-color="#1241cb"/>
-    </linearGradient>
-  </defs>
-  <path fill="url(#ink)" d="M18 0H43L64 21V46Q64 64 46 64H18Q0 64 0 46V18Q0 0 18 0Z"/>
-  <path fill="#66f4dc" d="M43 0v12q0 9 9 9h12Z"/>
-  <path fill="none" stroke="#fff" stroke-width="8.5" stroke-linecap="round"
-        d="M14 46V30a9 9 0 0 1 18 0v16M32 46v-9a9 9 0 0 1 18 0v9"/>
-  <g fill="none" stroke="#102143" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round">
+  <style>
+    #still:target *, #ru-still:target ~ g * { animation: none; }
+    #ru, #ru:target ~ #en, #ru-still:target ~ #en { display: none; }
+    #ru:target, #ru-still:target ~ #ru { display: inline; }
+    @media (prefers-reduced-motion: no-preference) {
+      .pdf { transform-origin: 180px 482px; animation: wave 7s ease-in-out infinite; }
+      .doc { transform-origin: 386px 472px; animation: nod 7s ease-in-out infinite; }
+      .eyes { transform-box: fill-box; transform-origin: center; animation: blink 7s linear infinite; }
+      .pupils { animation: look 7s ease-in-out infinite; }
+      @keyframes wave {
+        0%, 6%, 28%, 100% { transform: rotate(0); }
+        12%, 22% { transform: rotate(4deg); }
+        17% { transform: translate(5px, 9px) rotate(-2deg); }
+      }
+      @keyframes nod {
+        0%, 42%, 62%, 100% { transform: rotate(0); }
+        49% { transform: translate(6px, -5px) rotate(-3deg); }
+        56% { transform: rotate(4deg); }
+      }
+      @keyframes blink {
+        0%, 29%, 32%, 77%, 80%, 100% { transform: scaleY(1); }
+        30.5%, 78.5% { transform: scaleY(.07); }
+      }
+      @keyframes look {
+        0%, 3%, 31%, 100% { transform: translateX(0); }
+        8%, 26% { transform: translateX(-24px); }
+      }
+    }
+  </style>
+
+  <g id="ru-still"/>
+  <g transform="translate(0 -54) scale(.225)" fill="#9a37f7" stroke="#090935" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+    <!-- The arms pivot beneath the head, carrying the files with them. -->
+    <defs>
+      <g id="file">
+        <path d="M0 12Q0 0 12 0H98L144 46V144Q144 156 132 156H12Q0 156 0 144Z"/>
+        <path d="M98 0V46H144Z" fill="#fff" stroke-width="10"/>
+      </g>
+      <path id="letter-d" d="M0 0H15Q34 0 34 24V30Q34 54 15 54H0ZM13 12V42H15Q21 42 21 31V23Q21 12 15 12Z" fill-rule="evenodd"/>
+    </defs>
+    <g class="pdf">
+      <path d="M215 464Q111 447 116 377" fill="none" stroke-width="59"/>
+      <path d="M215 464Q111 447 116 377" fill="none" stroke="#9a37f7" stroke-width="29"/>
+      <g transform="translate(20 265) rotate(-8 72 78)">
+        <title>PDF</title>
+        <use href="#file" fill="#e52e42"/>
+        <g fill="#fff" stroke="none" transform="translate(16 72)">
+          <path fill-rule="evenodd" d="M0 0H16Q35 0 35 18T16 36H13V54H0ZM13 11V25H16Q22 25 22 18T16 11Z"/>
+          <use href="#letter-d" x="41"/>
+          <path d="M82 0H113V12H95V23H110V35H95V54H82Z"/>
+        </g>
+      </g>
+    </g>
+    <g class="doc">
+      <path d="M344 460Q450 472 452 410" fill="none" stroke-width="59"/>
+      <path d="M344 460Q450 472 452 410" fill="none" stroke="#9a37f7" stroke-width="29"/>
+      <g transform="translate(387 264) rotate(6 72 78)">
+        <title>DOC</title>
+        <use href="#file" fill="#2164dc"/>
+        <g fill="#fff" stroke="none" transform="translate(20 72) scale(.96 1)">
+          <use href="#letter-d"/>
+          <path fill-rule="evenodd" d="M58 -1Q77 -1 77 22V32Q77 55 58 55T39 32V22Q39 -1 58 -1ZM58 11Q52 11 52 22V32Q52 43 58 43T64 32V22Q64 11 58 11Z"/>
+          <path d="M115 3V16Q95 4 95 23V31Q95 50 115 38V51Q108 55 101 55Q82 55 82 32V22Q82 -1 101 -1Q109 -1 115 3Z"/>
+        </g>
+      </g>
+    </g>
+    <path d="M168 425C146 337 196 266 278 266S409 337 388 425
+      C380 457 385 499 447 486C497 474 509 533 455 546Q417 556 373 533
+      C441 602 382 676 327 647C282 624 309 569 342 599
+      Q338 575 308 581Q293 585 276 571Q261 585 243 581Q214 575 210 599
+      C243 569 270 624 225 647C170 676 111 602 179 533
+      Q133 556 95 546C41 533 53 474 103 486C165 499 176 457 168 425Z"/>
+    <g class="eyes">
+      <g fill="white" stroke-width="9">
+        <ellipse cx="236" cy="424" rx="38" ry="47"/>
+        <ellipse cx="335" cy="410" rx="38" ry="47"/>
+      </g>
+      <g class="pupils" fill="#090935" stroke="none">
+        <path id="pupil" d="M270 425a23 29 0 1 1-5-22l-15 11Z"/>
+        <use href="#pupil" x="99" y="-14"/>
+      </g>
+    </g>
+    <path d="M225 347l30 12m48-9 29-23M260 494q31 22 57-21" fill="none"/>
+  </g>
+
+  <g id="ru" transform="translate(133 42) scale(.96 1)" fill="none" stroke="#090935" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <title>миниСервисы</title>
+    <path d="M0 25 2 0h1l11 17L25 0h1l2 25"/>
+    <path id="i-ru" d="M41 0v25L61 0v25"/>
+    <path d="M74 0v25m0-13h20M94 0v25"/>
+    <use href="#i-ru" x="66"/>
+    <path d="M166 -7C154 -15 140 -7 140 7.5S154 30 166 22"/>
+    <path stroke-width="8.4" d="M177 12h22c0-16-22-16-22 0 0 12 11 16 20 10"/>
+    <path d="M212 0v36m0-23.5a11.5 12.5 0 1 0 23 0 11.5 12.5 0 1 0-23 0"/>
+    <path stroke-width="8.1" d="M248 0h11c12 0 12 12 0 12h-11m11 0c14 0 14 13 0 13h-11V0"/>
+    <use href="#i-ru" x="240"/>
+    <path d="M333 2a12.5 12.5 0 1 0 0 21"/>
+    <path stroke-width="8.5" d="M346 0v25h10c13 0 13-15 0-15h-10m31-10v25"/>
+  </g>
+
+  <g id="en" transform="translate(11 4) scale(1.455 1.5)" fill="none" stroke="#090935" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M81 43V25m0 7.5a7 7 0 0 1 14 0V43m0-10.5a7 7 0 0 1 14 0V43"/>
-    <path d="M118 25.5V43m9 0V25.5m0 8a7.5 8 0 0 1 15 0V43m9-17.5V43"/>
-    <path stroke-width="6.5" d="M118 17v.1M151 17v.1"/>
-    <g stroke="#1359cf" transform="translate(2.5)">
+    <path d="M118.5 25.5V43m9.5 0V25.5m0 8a7 8 0 0 1 14 0V43m9.5-17.5V43"/>
+    <path stroke-width="7.6" d="M118.5 15.5v.1M151.5 15.5v.1"/>
+    <g transform="translate(3.5)">
       <path d="M175 19.8C170 15 159.5 16 159.5 23c0 8.5 17 4.2 17 13.5 0 7.4-11.2 9.4-18 3.2"/>
-      <path id="e" d="M183.2 34H200c0-11.7-16.8-12-16.8.2 0 9 9 11.6 15.4 7.1"/>
-      <path d="M207 25.5V43m0-9c0-4.9 3.3-8.5 7.5-8.5M222.5 25.5l6.5 17.5h1l6.5-17.5M244 25.5V43"/>
-      <path stroke-width="6.5" d="M244 17v.1"/>
-      <path d="M265 27a9.3 9.3 0 1 0 0 14.6"/>
-      <use href="#e" x="87.5"/>
-      <path d="M308.8 27c-4.7-3.5-12-2-12 2.8 0 5.8 12.9 2.7 12.9 8.8 0 5.3-8 6.8-13.6 3"/>
+      <path id="e" stroke-width="6.4" d="M184.7 34H201c0-11.7-16.3-12-16.3.2 0 9 9 11.6 15 7.1"/>
+      <path d="M211 25.5V43m0-9c0-4.9 3.3-8.5 7.5-8.5M228 25.5l6.5 17.5h1l6.5-17.5M251 25.5V43"/>
+      <path stroke-width="7.6" d="M251 15.5v.1"/>
+      <path d="M276 27a9.3 9.3 0 1 0 0 14.6"/>
+      <use href="#e" x="101"/>
+      <path stroke-width="6.4" d="M323.8 27c-4.7-3.5-12-2-12 2.8 0 5.8 12.9 2.7 12.9 8.8 0 5.3-8 6.8-13.6 3"/>
     </g>
   </g>
 </svg>

@@ -88,7 +88,7 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, ([file]) => readF
 });
 
 const subtitleAI = mountSubtitleAI(el.downloadBtn.closest('.panel'), { en: IS_EN, getData: () =>
-  state.output && state.transformed ? { name: state.sourceName, parsed: { format: state.outputFormat, header: state.parsed.header, cues: state.transformed.cues } } : null });
+  state.output && state.transformed ? { name: state.sourceName, parsed: { ...state.parsed, format: state.outputFormat, cues: state.transformed.cues } } : null });
 init();
 
 function init() {
@@ -103,7 +103,12 @@ function init() {
       return readFile(files[0]);
     },
   });
-  registerResultAction(currentOutput);
+  registerResultAction(currentOutput, {
+    rename([filename]) {
+      state.customBase = filename.slice(0, filename.lastIndexOf('.'));
+      state.fileName = filename;
+    },
+  });
   initLanguage();
   bindAdvancedSettings(pageBody);
   $('clearAll').addEventListener('click', () => {
@@ -172,6 +177,7 @@ function loadText(text, name) {
     }
 
     state.sourceName = name || '';
+    state.customBase = '';
     state.previewOffset = 0;
     state.sourceFormat = parsed.format;
     state.parsed = parsed;
@@ -309,7 +315,7 @@ function recompute() {
   state.transformed = transformed;
   state.outputFormat = targetFormat;
   state.output = serializeSubtitles(
-    { format: state.sourceFormat, header: state.parsed.header, cues: transformed.cues },
+    { ...state.parsed, cues: transformed.cues },
     targetFormat,
   );
   state.fileName = buildFileName(targetFormat);
@@ -602,6 +608,7 @@ function updateFormatNote(targetFormat) {
 }
 
 function buildFileName(format) {
+  if (state.customBase) return state.customBase + '.' + format;
   const source = state.sourceName || t('subtitle', 'subtitles');
   const base = source
     .replace(/\.[^.]+$/, '')

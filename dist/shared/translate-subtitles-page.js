@@ -22,7 +22,12 @@ if (isActiveView(import.meta.url)) {
     try { return subtitleEditorExport(parsed, edits, $('exportFormat').value, { untranslated: t('[НЕ ПЕРЕВЕДЕНО]', '[NOT TRANSLATED]') }); }
     catch { return null; }
   }
-  function resultName() { const result = exportData(); return `${sanitizeFileBase(filename)}-${!edits.size ? 'original' : result?.partial ? 'partial' : $('targetLanguage').value}.${$('exportFormat').value}`; }
+  let customBase;
+  function resultName() {
+    if (customBase) return customBase + '.' + $('exportFormat').value;
+    const result = exportData();
+    return `${sanitizeFileBase(filename)}-${!edits.size ? 'original' : result?.partial ? 'partial' : $('targetLanguage').value}.${$('exportFormat').value}`;
+  }
   function render() {
     showSelected(Boolean(parsed)); setToolState($('dropzone'), { hasFile: Boolean(parsed), processing: Boolean(controller), success: Boolean(edits.size) });
     $('translateBtn').disabled = !parsed || !available || Boolean(controller || lease || reading); $('translateBtn').hidden = Boolean(controller); $('cancelBtn').hidden = !controller; $('processProgress').hidden = !controller;
@@ -64,25 +69,34 @@ if (isActiveView(import.meta.url)) {
       const bytes = new Uint8Array(await file.arrayBuffer()); if (generation !== token) return;
       const next = parseSubtitles(decodeSubtitleFile(bytes), { format: file.name.toLowerCase().endsWith('.vtt') ? 'vtt' : 'srt' });
       if (!next.cues.length || next.cues.length > MAX_TRANSLATION_CUES || next.cues.reduce((sum, cue) => sum + cue.text.length, 0) > MAX_AI_TEXT) throw new Error('file');
-      parsed = next; originalFile = file; filename = file.name; $('exportFormat').value = next.format; $('fileStatus').textContent = file.name; rows(); report(t('Можно перевести автоматически или редактировать текст вручную.', 'Translate automatically or edit the text manually.'));
+      customBase = ''; parsed = next; originalFile = file; filename = file.name; $('exportFormat').value = next.format; $('fileStatus').textContent = file.name; rows(); report(t('Можно перевести автоматически или редактировать текст вручную.', 'Translate automatically or edit the text manually.'));
     } catch { if (generation === token) report(t('Нужен корректный SRT/VTT до 2 МиБ, 1000 реплик и 120 000 символов.', 'Choose a valid SRT/VTT up to 2 MiB, 1000 cues and 120,000 characters.')); }
     finally { if (generation === token) reading = false; render(); }
   }
   function translate() {
     if (!parsed || controller || lease || !available) return;
     try { lease = acquireHeavyTask('subtitle-translation'); } catch { report(t('Во вкладке уже идёт тяжёлая обработка.', 'Another heavy task is running in this tab.')); return; }
+    $('processProgress').removeAttribute('value');
     stop(); edits.clear(); rows(); const generation = token, active = new AbortController(); controller = active; const unlock = lease; render(); report(t('Подготовка переводчика…', 'Preparing the translator…'));
     const timer = setTimeout(() => active.abort(new DOMException('timeout', 'TimeoutError')), 600000);
     // Called before any await, preserving browser user activation.
-    let task;
-    try { task = adapter.translateSubtitleCues(parsed, { ...config(), signal: active.signal, onCue: (index, cue) => {
+    let task, failed = false;
+    const onProgress = ({ progress }) => {
+      if (generation === token && !active.signal.aborted) $('processProgress').value = progress;
+    };
+    try { task = adapter.translateSubtitleCues(parsed, { ...config(), signal: active.signal, onProgress, onCue: (index, cue) => {
       if (generation !== token || active.signal.aborted) return; if (parsed.cues[index].text.trim()) edits.set(index, cue.text);
       $('translationRows').children[index].updateTranslation(cue.text); render(); report(t(`Переведено ${index + 1} из ${parsed.cues.length}…`, `Translated ${index + 1} of ${parsed.cues.length}…`));
     } }); } catch (error) { task = Promise.reject(error); }
     const aborted = new Promise((_, reject) => active.signal.addEventListener('abort', () => reject(active.signal.reason), { once: true }));
     Promise.race([task, aborted]).then(() => { if (generation === token) report(t('Перевод готов. Проверьте текст и читаемость.', 'Translation ready. Review the text and readability.')); })
-      .catch((error) => { if (generation === token) report(aiErrorMessage(error, en) + t(' Готовые реплики сохранены; непереведённые отмечены в частичном экспорте.', ' Completed cues are retained; unfinished cues are marked in partial exports.')); })
-      .finally(() => { clearTimeout(timer); unlock(); if (lease === unlock) lease = null; if (generation === token) controller = null; render(); });
+      .catch((error) => { failed = true; if (generation === token) report(aiErrorMessage(error, en) + t(' Готовые реплики сохранены; непереведённые отмечены в частичном экспорте.', ' Completed cues are retained; unfinished cues are marked in partial exports.')); })
+      .finally(() => {
+        clearTimeout(timer); unlock(); if (lease === unlock) lease = null;
+        if (generation === token) controller = null;
+        render();
+        if (generation === token && failed) body.dataset.toolState = edits.size ? 'partial-success' : 'error';
+      });
   }
   const showSelected = bindFilePicker($('fileInput'), $('dropzone'), (files) => { if (files.length === 1) void readFile(files[0]); else report(t('Выберите один SRT/VTT.', 'Choose one SRT/VTT file.')); });
   $('translateBtn').onclick = translate;
@@ -94,8 +108,11 @@ if (isActiveView(import.meta.url)) {
   $('downloadBtn').onclick = () => { const data = exportData(); if (data) triggerDownload(new Blob([data.text], { type: 'text/plain;charset=utf-8' }), resultName()); };
   $('downloadOriginal').onclick = () => { if (originalFile) triggerDownload(originalFile, originalFile.name); };
   const currentOutput = () => { const data = exportData(); return data ? [{ blob: new Blob([data.text], { type: 'text/plain;charset=utf-8' }), filename: resultName(), kind: 'text', mime: 'text/plain' }] : []; };
-  registerResultAction(currentOutput);
+  registerResultAction(currentOutput, {
+    rename([name]) { customBase = name.slice(0, name.lastIndexOf('.')); },
+  });
   bindOutputAction($('continueSync'), currentOutput, report);
   registerDestination(body, { hasInputs: () => Boolean(parsed), busy: () => Boolean(controller || lease || reading), report, acceptInputs: (files, { mode }) => { if (files.length !== 1 || (parsed && mode === 'add')) { report(t('Нужен один файл; при повторной передаче выберите замену.', 'One file is required; choose replacement when transferring again.')); return; } return readFile(files[0]); } });
-  window.addEventListener('pagehide', clear); document.addEventListener('miniservices:navigated', () => { if (document.body !== body && parsed) clear(); }); initLanguage(); render(); void checkAvailability();
+  window.addEventListener('pagehide', clear);
+  initLanguage(); render(); void checkAvailability();
 }

@@ -15,6 +15,7 @@ if (isActiveView(import.meta.url)) {
   const iconBase = body.querySelector('use')?.getAttribute('href')?.split('#')[0] || '../catalog-icons.svg';
   let pages = [], selected = 0, serial = 0, controller, lease, result, resultURL, preview, pointer, importing = false, drawToken = 0;
   let rectSource = null, rectPage = null, rectFrame = 0;
+  let resultName;
   const report = (message) => { $('processStatus').textContent = message; };
   function showFileErrors(messages) {
     const list = $('fileErrors');
@@ -82,10 +83,10 @@ if (isActiveView(import.meta.url)) {
     });
   }
   function invalidate() { serial++; controller?.abort(); controller = null; clearResult(); render(); }
-  function render() {
+  function render(failed = false) {
     showSelected(pages.length > 0);
     const busy = Boolean(controller || lease || importing);
-    setToolState($('dropzone'), { hasFile: pages.length > 0, processing: Boolean(controller), success: Boolean(result), error: !pages.length && !$('fileErrors').hidden });
+    setToolState($('dropzone'), { hasFile: pages.length > 0, processing: Boolean(controller || importing), success: Boolean(result), error: failed || (!pages.length && !$('fileErrors').hidden) });
     $('startBtn').disabled = !pages.length || busy; $('startBtn').hidden = Boolean(controller); $('cancelBtn').hidden = !controller;
     $('processProgress').hidden = !controller; $('resultEmpty').hidden = Boolean(result); $('resultBody').hidden = !result;
     $('startBtn').classList.toggle('button--primary', !result); $('startBtn').classList.toggle('button--ghost', Boolean(result));
@@ -224,6 +225,7 @@ if (isActiveView(import.meta.url)) {
     if (!pages.length || controller || lease || importing) return;
     try { pages.forEach((p) => validateCorners(p.corners)); lease = acquireHeavyTask('scanner'); }
     catch (error) { report(error.message === 'corners' ? t('Углы должны образовывать выпуклый лист без пересечений, внутри фото и по часовой стрелке.', 'Corners must form a convex page, clockwise, inside the photo and without crossings.') : t('Во вкладке уже идёт тяжёлая обработка.', 'Another heavy task is running in this tab.')); return; }
+    $('processProgress').removeAttribute('value');
     invalidate(); const token = serial, active = new AbortController(); controller = active; const unlock = lease; render();
     let ocr;
     const searchable = $('searchablePdf').checked;
@@ -238,17 +240,20 @@ if (isActiveView(import.meta.url)) {
           if (recognized.text.trim() && !recognized.words?.length) throw new Error('ocr-boxes');
           item.words = recognized.words || [];
         }
-        photos.push(item); first ||= item.blob; await nextFrame();
+        active.signal.throwIfAborted();
+        photos.push(item); first ||= item.blob;
+        $('processProgress').value = photos.length / pages.length;
+        await nextFrame();
       }
       active.signal.throwIfAborted();
       let output;
       if (searchable) { report(t('Встраиваем Unicode-шрифт и поисковый слой…', 'Embedding the Unicode font and searchable text layer…')); const { buildSearchablePhotoPdf } = await import('./searchable-pdf.js'); output = await buildSearchablePhotoPdf(photos, { signal: active.signal }); }
       else output = new Blob([buildPhotoPdf({ photos, title: 'miniServices scanned document' })], { type: 'application/pdf' });
-      if (token !== serial) return; result = output; resultURL = URL.createObjectURL(first); $('resultImage').src = resultURL;
+      if (token !== serial) return; result = output; resultName = 'scanned-document.pdf'; resultURL = URL.createObjectURL(first); $('resultImage').src = resultURL;
       const empty = searchable ? photos.filter((photo) => !photo.words.length).length : 0;
       $('resultMeta').textContent = t(`PDF A4 · ${photos.length} страниц · ${formatFileSize(result.size, 'ru')}. Ниже — первая страница. `, `A4 PDF · ${photos.length} pages · ${formatFileSize(result.size, 'en')}. First page preview below. `) + (searchable ? t(`Добавлен поисковый OCR-слой RU/EN. Страниц без распознанных слов: ${empty}. Проверьте найденный текст: возможны ошибки OCR.`, `A searchable RU/EN OCR layer was added. Pages without recognized words: ${empty}. Review the recognized text for OCR errors.`) : t('Текстовый слой не добавляется.', 'No searchable text layer is added.')); report(t('Готово. Проверьте PDF перед печатью или отправкой.', 'Ready. Review the PDF before printing or sharing.'));
     } catch (error) { if (token === serial) report(error.name === 'AbortError' ? t('Отменено.', 'Cancelled.') : t('Не удалось собрать PDF. Проверьте углы, локальные OCR/шрифт и попробуйте меньшие фотографии. Неполный поисковый слой не выдаётся за успех.', 'Could not create the PDF. Check the corners, local OCR/font assets and try smaller images. An incomplete searchable layer is not reported as success.')); }
-    finally { ocr?.dispose(); unlock(); if (lease === unlock) lease = null; if (token === serial) controller = null; render(); }
+    finally { ocr?.dispose(); unlock(); if (lease === unlock) lease = null; if (token === serial) controller = null; render(token === serial && !result); }
   }
   const showSelected = bindFilePicker($('fileInput'), $('dropzone'), (files) => { void addFiles(files); });
   $('cameraInput').onchange = () => { const files = [...$('cameraInput').files]; $('cameraInput').value = ''; void addFiles(files); };
@@ -281,10 +286,14 @@ if (isActiveView(import.meta.url)) {
   };
   canvas.onpointerup = canvas.onpointercancel = (event) => { pointer = undefined; canvas.classList.remove('is-dragging'); if (event) markCanvasCursor(event); };
   canvas.onpointerleave = () => { if (pointer === undefined) canvas.classList.remove('is-over-corner'); };
-  $('downloadBtn').onclick = () => { if (result) triggerDownload(result, 'scanned-document.pdf'); };
-  const currentOutput = () => result ? [{ blob: result, filename: 'scanned-document.pdf', kind: 'pdf', mime: 'application/pdf' }] : [];
-  registerResultAction(currentOutput);
+  $('downloadBtn').onclick = () => { if (result) triggerDownload(result, resultName); };
+  const currentOutput = () => result ? [{ blob: result, filename: resultName, kind: 'pdf', mime: 'application/pdf' }] : [];
+  registerResultAction(currentOutput, { rename([filename]) { resultName = filename; } });
   for (const id of ['continueCompress', 'continueOcr']) bindOutputAction($(id), currentOutput, report);
   registerDestination(body, { hasInputs: () => pages.length > 0, busy: () => Boolean(controller || lease || importing), report, acceptInputs: (files, { mode }) => addFiles(files, mode === 'replace') });
-  window.addEventListener('pagehide', clear); document.addEventListener('miniservices:navigated', () => { if (document.body !== body && pages.length) clear(); }); initLanguage(); render();
+  window.addEventListener('pagehide', clear);
+  body.addEventListener('miniservices:leave', () => {
+    if (!controller && !importing && pages.length) clear();
+  });
+  initLanguage(); render();
 }

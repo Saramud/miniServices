@@ -148,6 +148,10 @@ function parseCue(block, format) {
   }
 
   const textLines = lines.slice(timingIndex + 1);
+  const nestedTiming = textLines.findIndex((line) => TIMING_PATTERN.test(line));
+  if (nestedTiming !== -1) {
+    throw new SubtitleError('timing', { line: timingLineNumber + 1 + nestedTiming });
+  }
   while (textLines.length && textLines[textLines.length - 1].trim() === '') {
     textLines.pop();
   }
@@ -164,7 +168,7 @@ function parseCue(block, format) {
 
 /**
  * Parses SRT or VTT text. CRLF and a UTF-8 BOM are accepted.
- * @returns {{format: 'srt'|'vtt', header: string, cues: object[]}}
+ * @returns {{format: 'srt'|'vtt', header: string, cues: object[], vttBlocks: object[]}}
  */
 export function parseSubtitles(text, { format = '' } = {}) {
   const normalized = String(text || '')
@@ -183,6 +187,9 @@ export function parseSubtitles(text, { format = '' } = {}) {
     const headerLines = [];
     let index = 0;
     while (index < lines.length && lines[index].trim() !== '') {
+      if (TIMING_PATTERN.test(lines[index])) {
+        throw new SubtitleError('timing', { line: index + 1 });
+      }
       headerLines.push(lines[index]);
       index += 1;
     }
@@ -192,12 +199,14 @@ export function parseSubtitles(text, { format = '' } = {}) {
 
   const blocks = blocksWithLines(lines, startLine);
   const cues = [];
+  const vttBlocks = [];
   for (const block of blocks) {
     const cue = parseCue(block, resolvedFormat);
-    if (cue) cues.push({ ...cue, sourceIndex: cues.length });
+    if (cue) cues.push({ ...cue, format: resolvedFormat, sourceIndex: cues.length });
+    else vttBlocks.push({ before: cues.length, text: block.lines.join('\n') });
   }
 
-  return { format: resolvedFormat, header, cues };
+  return { format: resolvedFormat, header, cues, vttBlocks };
 }
 
 /**
@@ -261,19 +270,28 @@ export function transformSubtitles(cues, options = {}) {
   let excludedCount = 0;
 
   for (const cue of cues) {
-    const startMs = Math.round(cue.startMs * rate + offsetMs);
-    const endMs = Math.round(cue.endMs * rate + offsetMs);
+    const rawStart = Math.round(cue.startMs * rate + offsetMs);
+    const startMs = Math.max(0, rawStart);
+    const endMs = Math.max(rawStart + 1, Math.round(cue.endMs * rate + offsetMs));
 
     if (endMs <= 0) {
       excludedCount += 1;
       continue;
     }
 
-    transformed.push({
-      ...cue,
-      startMs: Math.max(0, startMs),
-      endMs,
-    });
+    const next = { ...cue, startMs, endMs };
+    // WebVTT karaoke timestamps are absolute, just like the cue boundaries.
+    if (cue.format === 'vtt' && (rate !== 1 || offsetMs !== 0)) {
+      let previous = startMs;
+      next.text = cue.text.replace(/<((?:\d{1,3}:)?[0-5]\d:[0-5]\d\.\d{3})>/g, (_, stamp) => {
+        const time = Math.round(parseTimestamp(stamp) * rate + offsetMs);
+        if (time <= previous || time >= endMs) return '';
+        previous = time;
+        return '<' + formatTimecode(time, 'vtt') + '>';
+      });
+      next.textLines = next.text.split('\n');
+    }
+    transformed.push(next);
   }
 
   return {
@@ -290,13 +308,21 @@ export function transformSubtitles(cues, options = {}) {
  * settings; SRT has numeric sequence numbers and comma-separated milliseconds.
  */
 export function serializeSubtitles(
-  { format = 'srt', header = '', cues = [] },
+  { format = 'srt', header = '', cues = [], vttBlocks = [] },
   targetFormat = format,
   { preserveIds = false } = {},
 ) {
   if (targetFormat === 'vtt') {
     const output = [header || 'WEBVTT', ''];
+    // Keep NOTE, STYLE and REGION in source order even after trimming cues.
+    let block = 0;
+    function writeBlocks(before) {
+      while (block < vttBlocks.length && vttBlocks[block].before <= before) {
+        output.push(vttBlocks[block++].text, '');
+      }
+    }
     for (const cue of cues) {
+      writeBlocks(cue.sourceIndex);
       if (cue.id) output.push(cue.id);
       const settings = cue.settings ? ` ${cue.settings}` : '';
       output.push(
@@ -308,6 +334,7 @@ export function serializeSubtitles(
       output.push(...(cue.textLines?.length ? cue.textLines : [cue.text || '']));
       output.push('');
     }
+    writeBlocks(Infinity);
     return `${output.join('\n').replace(/\n+$/, '')}\n`;
   }
 

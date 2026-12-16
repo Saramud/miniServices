@@ -75,13 +75,18 @@ def run():
         translate.click()
         expect(page.locator('.ai-text')).to_contain_text('translated:Hello world')
         assert page.evaluate('__aiCreates.every(item => item.active)')
+        page.get_by_role('button', name='Rename', exact=True).click()
+        page.locator('.rename-dialog input').fill('Translation')
+        page.locator('.rename-dialog input').press('Enter')
         with page.expect_download() as downloaded:
             page.get_by_role('button', name='Download TXT', exact=True).click()
+        assert downloaded.value.suggested_filename == 'Translation.txt'
         assert Path(downloaded.value.path()).read_text(encoding='utf-8').startswith('Page 1')
         page.screenshot(path='.playwright-mcp/ai-pdf-desktop.png', full_page=True)
 
         with page.expect_download() as downloaded:
             page.get_by_role('button', name='Download translated PDF', exact=True).click()
+        assert downloaded.value.suggested_filename == 'Translation.pdf'
         output = Path(tmp)/'translation.pdf'
         downloaded.value.save_as(output)
         pdf = PdfReader(output)

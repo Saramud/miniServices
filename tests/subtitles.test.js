@@ -165,6 +165,42 @@ test('VTT сохраняет заголовок, идентификатор и �
   assert.match(output, /\ncue-2\n00:00:05\.000 --> 00:00:06\.000\n/);
 });
 
+test('VTT keeps metadata in order and shifts word timestamps when trimming cues', () => {
+  const source = [
+    'WEBVTT', 'STYLE\n::cue(.green) {color:lime;}', 'REGION\nid:bottom\nwidth:80%',
+    'intro\n00:00:00.000 --> 00:00:01.000\nFirst',
+    'NOTE review this line',
+    'song\n00:00:02.000 --> 00:00:06.000 region:bottom\nOne <00:02.750>two <00:00:04.000>three',
+    'NOTE end',
+  ].join('\n\n') + '\n';
+  const parsed = parseSubtitles(source);
+  assert.equal(serializeSubtitles(parsed), source);
+  const { cues } = transformSubtitles(parsed.cues, { mode: 'shift', shiftSeconds: -3 });
+  assert.equal(cues.length, 1);
+  assert.equal(cues[0].text, 'One two <00:00:01.000>three');
+  const output = serializeSubtitles({ ...parsed, cues });
+  assert.equal(output, source.replace('intro\n00:00:00.000 --> 00:00:01.000\nFirst\n\n', '')
+    .replace('00:00:02.000 --> 00:00:06.000', '00:00:00.000 --> 00:00:03.000')
+    .replace('<00:02.750>', '').replace('<00:00:04.000>', '<00:00:01.000>'));
+  assert.doesNotMatch(serializeSubtitles(parsed, 'srt'), /STYLE|REGION|NOTE/);
+});
+
+test('two-point correction cannot round a short cue to zero duration', () => {
+  const parsed = parseSubtitles('1\n00:00:00,000 --> 00:00:00,001\nA\n\n2\n00:00:10,000 --> 00:00:10,001\nB');
+  const { cues } = transformSubtitles(parsed.cues, { mode: 'twoPoint', anchors: [
+    { index: 0, targetMs: 0 }, { index: 1, targetMs: 1000 },
+  ] });
+  assert.deepEqual(cues.map(({ startMs, endMs }) => [startMs, endMs]), [[0, 1], [1000, 1001]]);
+  assert.equal(parseSubtitles(serializeSubtitles({ ...parsed, cues })).cues.length, 2);
+});
+
+test('missing cue separators cannot hide timestamps in headers or translated dialogue', () => {
+  const line = '00:00:01.000 --> 00:00:02.000\nHello';
+  for (const input of ['WEBVTT\n' + line, line + '\n2\n' + line]) {
+    assert.throws(() => parseSubtitles(input), { code: 'timing' });
+  }
+});
+
 test('SRT-экспорт даёт последовательные номера, запятую и весь текст', () => {
   const parsed = parseSubtitles(SRT);
   const shifted = transformSubtitles(parsed.cues, {

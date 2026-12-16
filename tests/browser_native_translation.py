@@ -23,6 +23,39 @@ negation
 Do not approve the payment. We need to check the contract first.
 '''
 SOURCE_RU=SOURCE.replace('Hello, Anna. The meeting starts at ten.','Здравствуйте, Анна. Встреча начинается в десять.').replace('The document contains 12 pages and costs 250 rubles.','Документ содержит 12 страниц и стоит 250 рублей.').replace('Do not approve the payment. We need to check the contract first.','Не одобряйте оплату. Сначала нужно проверить договор.')
+
+def check_markup(page):
+    """Check the downloaded file independently of the site's own VTT parser."""
+    header = 'WEBVTT\n\nSTYLE\n::cue(.green) {color:lime;}\n\nREGION\nid:bottom\nwidth:80%\n\nNOTE editor\n\n'
+    timing = 'intro\n00:00:01.234 --> 00:00:06.567 region:bottom align:start\n'
+    second = 'tickets\n00:00:07.234 --> 00:00:13.567\n'
+    source = (header + timing + 'Please turn <i>off</i> the light.\nDo <b>not</b> share this link.\n\n'
+              + second + 'We need <b><i>two</i></b> tickets. See section ⟦0⟧.\n')
+    page.locator('#sourceLanguage').select_option('en')
+    page.locator('#targetLanguage').select_option('ru')
+    page.locator('#fileInput').set_input_files({'name': 'markup.vtt', 'mimeType': 'text/vtt', 'buffer': source.encode()})
+    expect(page.locator('[data-cue]')).to_have_count(2)
+    page.locator('#translateBtn').click()
+    expect(page.locator('#processStatus')).to_contain_text('Translation ready.', timeout=60000)
+
+    def download():
+        with page.expect_download() as result:
+            page.locator('#downloadBtn').click(no_wait_after=True)
+        return Path(result.value.path()).read_text(encoding='utf-8-sig')
+
+    output = download()
+    assert output.startswith(header + timing) and second in output, output
+    assert all(tag in output for tag in ['<i>', '</i>', '<b>', '</b>', '<b><i>', '</i></b>', '⟦0⟧']), output
+    assert '<b></b>' not in output and 'выключите <i>выключите' not in output.lower(), output
+    page.locator('#continueSync').click()
+    page.locator('#shiftSeconds').fill('1.5')
+    expect(page.locator('#tableBody li').first).to_contain_text('00:00:02.734')
+    shifted = output.replace('01.234 --> 00:00:06.567', '02.734 --> 00:00:08.067')
+    shifted = shifted.replace('07.234 --> 00:00:13.567', '08.734 --> 00:00:15.067')
+    assert download() == shifted
+    return output
+
+
 def run():
  Path('.playwright-mcp').mkdir(exist_ok=True)
  with ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory='dist')) as server,ExitStack() as cleanup,sync_playwright() as pw:
@@ -68,6 +101,8 @@ def run():
     target=Path('.playwright-mcp/native-translation-reverse.vtt');downloaded.value.save_as(target);assert structure(target.read_text(encoding='utf-8'))==structure(SOURCE_RU)
    else:reverse['outcome']='native-translation-failed'
    reverse['status']=page.locator('#processStatus').inner_text();report['reverse']=reverse
+   if reverse['outcome']=='translated':
+    report['markup_and_sync']=check_markup(page)
   assert not errors,errors;assert not external,external
   Path('.playwright-mcp/native-translation-evaluation.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(report,ensure_ascii=False,indent=2));context.close()
 if __name__=='__main__':run()

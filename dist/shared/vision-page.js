@@ -111,8 +111,10 @@ if (isActiveView(import.meta.url)) {
       const ranges = $('pageRange').value.trim();
       const pages = ranges ? parseRanges(ranges, pdf.pageCount).flatMap(({ start, end }) => Array.from({ length: end - start + 1 }, (_, i) => start + i)) : Array.from({ length: pdf.pageCount }, (_, i) => i + 1);
       const sections = []; let scanCount = 0, failures = 0, characters = 0;
-      for (const page of pages) {
-        signal.throwIfAborted(); progress(t(`Страница ${page} из ${pdf.pageCount}`, `Page ${page} of ${pdf.pageCount}`));
+      for (const [index, page] of pages.entries()) {
+        signal.throwIfAborted();
+        $('processProgress').value = index / pages.length;
+        progress(t(`Страница ${page} из ${pdf.pageCount}`, `Page ${page} of ${pdf.pageCount}`));
         try {
           let text = $('forceOcr').checked ? '' : await pdf.getText(page), source = t('текстовый слой', 'text layer');
           if (!text.trim()) {
@@ -139,13 +141,18 @@ if (isActiveView(import.meta.url)) {
     if (!file || controller || lease) return;
     try { lease = acquireHeavyTask(mode); } catch (error) { report(errorText(error)); return; }
     invalidate(); const current = token, abort = new AbortController(); controller = abort; const unlock = lease;
+    $('processProgress').removeAttribute('value');
     const signal = abort.signal; let session; render(); report(t('Подготовка…', 'Preparing…'));
     const progress = (message) => { if (current === token) report(message); };
     try {
       const base = sanitizeFileBase(file.name); let result, detail = '';
       if (mode === 'ocr') {
         const image = await prepareOcrImage(file, { rotation: Number($('rotation').value), grayscale: $('grayscale').checked, deskew: true }); signal.throwIfAborted();
-        session = new OCRSession({ language: $('ocrLanguage').value, signal, onProgress: (p) => progress(p.status === 'recognizing text' ? t('Распознавание текста…', 'Recognizing text…') : t('Загрузка локального OCR и выбранных языков…', 'Loading local OCR and selected languages…')) });
+        session = new OCRSession({ language: $('ocrLanguage').value, signal, onProgress: (p) => {
+          const reading = p.status === 'recognizing text';
+          if (current === token && reading && Number.isFinite(p.progress)) $('processProgress').value = p.progress;
+          progress(reading ? t('Распознавание текста…', 'Recognizing text…') : t('Загрузка локального OCR и выбранных языков…', 'Loading local OCR and selected languages…'));
+        } });
         result = await session.recognize(image.blob); detail = `${image.width} × ${image.height} px · OCR`;
         if (image.skewAngle) detail += t(` · Наклон исправлен на ${String(image.skewAngle).replace('.', ',')}°`, ` · Deskewed by ${image.skewAngle}°`);
         emptyOcr = !result.text.trim();
@@ -201,13 +208,21 @@ if (isActiveView(import.meta.url)) {
   canvas?.addEventListener('pointermove', (event) => { if (!drag) return; $('cropX').value = Math.round(drag.crop.x + (event.clientX - drag.x) / drag.scale); $('cropY').value = Math.round(drag.crop.y + (event.clientY - drag.y) / drag.scale); invalidate(); syncCrop(); });
   const endDrag = () => { drag = null; }; canvas?.addEventListener('pointerup', endDrag); canvas?.addEventListener('pointercancel', endDrag);
   const currentOutput = () => output ? [{ blob: output.blob, filename: output.name, kind: output.kind, mime: output.blob.type }] : [];
-  registerResultAction(currentOutput);
+  registerResultAction(currentOutput, {
+    names: () => [output, sheet].filter(Boolean).map(item => item.name),
+    rename([filename, sheetName]) {
+      output.name = filename;
+      if (sheet) sheet.name = sheetName;
+    },
+  });
   $('cropLink') && bindOutputAction($('cropLink'), () => file ? [{ blob: file, filename: file.name, kind: 'image', mime: file.type }] : [], report);
   $('scanLink') && bindOutputAction($('scanLink'), () => file ? [{ blob: file, filename: file.name, kind: 'image', mime: file.type }] : [], report);
   $('backgroundLink') && bindOutputAction($('backgroundLink'), () => file ? [{ blob: file, filename: file.name, kind: 'image', mime: file.type }] : [], report);
   $('continueLink') && bindOutputAction($('continueLink'), () => output ? [{ blob: output.blob, filename: output.name, kind: output.kind, mime: output.blob.type }] : [], report);
   registerDestination(body, { hasInputs: () => Boolean(file), busy: () => Boolean(controller || lease), report, acceptInputs: (files, { mode: transferMode }) => { if (files.length !== 1 || (file && transferMode === 'add')) { report(t('Нужен один файл. Выберите замену при повторной передаче.', 'One file is required. Choose replacement when transferring again.')); return; } void selectFile(files[0]); } });
   window.addEventListener('pagehide', () => { void selectFile(null); });
-  document.addEventListener('miniservices:navigated', () => { if (document.body !== body && file) void selectFile(null); });
+  body.addEventListener('miniservices:leave', () => {
+    if (!controller && file) void selectFile(null);
+  });
   render();
 }

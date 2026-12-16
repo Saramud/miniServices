@@ -27,7 +27,9 @@
 ### Команды
 
 ```bash
-npm test                                   # 218 тестов, включая SEO/release
+npm test                                   # 225 тестов, включая SEO/release
+python tests/browser_background_jobs.py     # Фоновые задачи, шапка, возврат к результатам
+python tests/browser_files.py               # Переименование и локальное хранение файлов
 python tests/browser_invalid_files.py       # Ошибки выбора файлов и повторная попытка RU/EN
 npm run serve                              # локальный просмотр dist
 npm run release:stage -- https://example.com --out release/site
@@ -40,7 +42,7 @@ node scripts/lighthouse-config.js          # конфиг Lighthouse CI
 | Путь | Назначение |
 |---|---|
 | `dist/**/index.html` | Контент и метаданные страниц |
-| `dist/miniServices.svg`, `dist/favicon.svg` | Векторный логотип и знак для вкладки браузера |
+| `dist/miniServices.svg`, `dist/favicon.svg` | Логотип miniServices (EN) и миниСервисы (RU, `#ru`), статичные версии `#still` и `#ru-still`, значок вкладки |
 | `dist/shared/catalog.css` | Стили каталога RU/EN, включая метки категорий |
 | `dist/refresh.css` | Стили, в том числе блок `.seo-faq` |
 | `scripts/stage-release.js` | Canonical, hreflang, JSON-LD, sitemap, robots, 404 |

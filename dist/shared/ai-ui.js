@@ -3,6 +3,7 @@ import { serializeSubtitles } from './subtitles.js';
 import { triggerDownload } from './image-tools.js';
 import { acquireHeavyTask } from './heavy-task.js';
 import { createSaveButton } from './files-action.js';
+import { createRenameButton } from './files-ui.js';
 
 export const AI_LANGUAGES = { ru: 'Русский', en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español', ja: '日本語' };
 export function element(tag, text = '', className = '') {
@@ -53,6 +54,7 @@ export function createAIBox(container, { en = false, title, experimental = false
   const buttons = [];
   function invalidate() {
     generation += 1;
+    delete root.dataset.toolState;
     controller?.abort(); controller = null; clearTimeout(timer);
     output.replaceChildren(); output.hidden = true;
     progress.hidden = true; cancel.hidden = true; status.textContent = '';
@@ -73,6 +75,7 @@ export function createAIBox(container, { en = false, title, experimental = false
     invalidate();
     const token = generation;
     const active = new AbortController(); controller = active;
+    root.dataset.toolState = 'processing';
     timer = setTimeout(() => active.abort(new DOMException('timeout', 'TimeoutError')), 10 * 60 * 1000);
     cancel.hidden = false; progress.hidden = false; progress.removeAttribute('value');
     status.textContent = t('Подготавливаем модель…', 'Preparing the model…');
@@ -90,9 +93,11 @@ export function createAIBox(container, { en = false, title, experimental = false
     Promise.race([task, aborted]).then((result) => {
       if (token !== generation || active.signal.aborted) return;
       render(result, output); output.hidden = false;
+      root.dataset.toolState = 'success';
       status.textContent = t('Готово. Проверьте результат.', 'Ready. Review the result.');
     }).catch((error) => {
       if (token !== generation) return;
+      root.dataset.toolState = 'error';
       status.textContent = aiErrorMessage(error, en);
     }).finally(() => {
       releaseHeavy();
@@ -149,11 +154,8 @@ export function mountSubtitleAI(container, { en = false, getData } = {}) {
     box.run((runtime) => box.adapter.translateSubtitles(data.parsed, { ...config, ...runtime }), (parsed, output) => {
       const text = serializeSubtitles(parsed);
       renderText(output, text, config.targetLanguage);
-      const download = element('button', t('Скачать перевод', 'Download translation'), 'button button--primary'); download.type = 'button';
       const fileName = `${safeBase(data.name)}-${config.targetLanguage}.${parsed.format}`;
-      download.addEventListener('click', () => triggerDownload(new Blob([text], { type: 'text/plain;charset=utf-8' }), fileName));
-      const save = createSaveButton(() => [{ blob: new Blob([text], { type: 'text/plain;charset=utf-8' }), filename: fileName, kind: 'text', mime: 'text/plain' }]);
-      output.append(download, save);
+      appendTextDownload(output, text, fileName, en, t('Скачать перевод', 'Download translation'));
     });
   });
   summary.addEventListener('click', () => {
@@ -182,6 +184,10 @@ export function renderEditableSummary(output, text, language, name, en) {
   const copy = element('button', en ? 'Copy summary' : 'Копировать конспект', 'button button--ghost'); copy.type = 'button';
   copy.onclick = async () => { try { await navigator.clipboard.writeText(editor.value); copy.textContent = en ? 'Copied' : 'Скопировано'; } catch { editor.focus(); editor.select(); copy.textContent = en ? 'Press Ctrl+C' : 'Нажмите Ctrl+C'; } }; output.append(copy);
   const save = createSaveButton(() => [{ blob: new Blob([editor.value], { type: 'text/plain;charset=utf-8' }), filename: `${name}.txt`, kind: 'text', mime: 'text/plain' }]);
+  output.append(createRenameButton(() => [name + '.txt'], ([filename]) => {
+    name = filename.slice(0, -4);
+    save.resetSaveState();
+  }));
   for (const extension of ['txt', 'md']) {
     const button = element('button', en ? `Download ${extension.toUpperCase()}` : `Скачать ${extension.toUpperCase()}`, 'button button--ghost'); button.type = 'button';
     button.onclick = () => triggerDownload(new Blob([editor.value], { type: 'text/plain;charset=utf-8' }), `${name}.${extension}`); output.append(button);
@@ -189,8 +195,16 @@ export function renderEditableSummary(output, text, language, name, en) {
   editor.addEventListener('input', () => save.resetSaveState?.());
   output.append(save);
 }
-export function appendTextDownload(output, text, name, en) {
-  const button = element('button', en ? 'Download TXT' : 'Скачать TXT', 'button button--ghost'); button.type = 'button';
-  button.addEventListener('click', () => triggerDownload(new Blob([text], { type: 'text/plain;charset=utf-8' }), name)); output.append(button);
-  output.append(createSaveButton(() => [{ blob: new Blob([text], { type: 'text/plain;charset=utf-8' }), filename: name, kind: 'text', mime: 'text/plain' }]));
+export function appendTextDownload(output, text, name, en, label = '') {
+  const button = element('button', label || (en ? 'Download TXT' : 'Скачать TXT'), label ? 'button button--primary' : 'button button--ghost');
+  button.type = 'button';
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  button.onclick = () => triggerDownload(blob, name);
+  const save = createSaveButton(() => [{ blob, filename: name, kind: 'text', mime: 'text/plain' }]);
+  const rename = createRenameButton(() => [name], ([filename]) => {
+    name = filename;
+    save.resetSaveState();
+  });
+  output.append(rename, button, save);
+  return () => name;
 }

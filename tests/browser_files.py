@@ -4,6 +4,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import threading
+from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -42,6 +43,19 @@ def check_save_and_continue(browser, origin):
     save = page.locator(".save-to-files")
     expect(save).to_be_visible()
     assert save.inner_text().strip() == "Сохранить в файлы"
+    page.locator(".rename-file").click()
+    field = page.locator(".rename-dialog input")
+    expect(page.locator(".rename-dialog .result-name__ext")).to_have_text(".png")
+    field.fill("...")
+    field.press("Enter")
+    expect(field).to_be_visible()
+    field.fill("Обложка.png")
+    field.press("Enter")
+    expect(page.locator("#resultName")).to_have_text("Обложка.png")
+    with page.expect_download() as download:
+        page.locator("#downloadBtn").click()
+    assert download.value.suggested_filename == "Обложка.png"
+    original = Path(download.value.path()).read_bytes()
     save.click()
     expect(page.locator(".files-button__count")).to_have_text("1")
     expect(page.locator(".files-toast")).to_contain_text("Сохранено в файлы")
@@ -54,9 +68,26 @@ def check_save_and_continue(browser, origin):
     item = page.locator(".files-item").first
     expect(item).to_be_visible()
     name = item.locator(".files-item__text strong").inner_text()
-    assert name.endswith(".png"), name
+    assert name == "Обложка.png", name
     assert "Обрезать фото" in item.inner_text()
-    expect(page.locator(".files-item__actions .icon-button")).to_have_count(2)
+    expect(page.locator(".files-item__actions .icon-button")).to_have_count(3)
+    item_id = item.get_attribute("data-id")
+    item.locator(".rename-file").click()
+    field.fill("Отмена")
+    field.press("Escape")
+    expect(page.locator("#filesDialog")).to_be_visible()
+    expect(item.locator("strong")).to_have_text(name)
+    item.locator(".rename-file").click()
+    field.fill("Фото 2026")
+    page.locator(".rename-dialog [type=submit]").click()
+    expect(item.locator("strong")).to_have_text("Фото 2026.png")
+    page.reload()
+    open_files(page)
+    expect(item).to_have_attribute("data-id", item_id)
+    with page.expect_download() as saved:
+        item.get_by_role("button", name="Скачать Фото 2026.png").click()
+    assert saved.value.suggested_filename == "Фото 2026.png"
+    assert Path(saved.value.path()).read_bytes() == original
 
     # A saved image travels into another tool without a download.
     item.locator(".files-open__summary").click()
@@ -65,7 +96,7 @@ def check_save_and_continue(browser, origin):
     target.click()
     expect(page).to_have_url(origin + "/foto-v-pdf/")
     expect(page.locator("body")).to_have_attribute("data-has-file", "true")
-    expect(page.locator(".queue-item").first).to_have_attribute("title", "photo-1000x500.png")
+    expect(page.locator(".queue-item").first).to_have_attribute("title", "Фото 2026.png")
     expect(page.locator("#filesDialog")).to_be_hidden()
 
     # Single-item delete can be undone from the toast.
@@ -82,7 +113,7 @@ def check_save_and_continue(browser, origin):
 
 
 def check_group(browser, origin):
-    context = browser.new_context(locale="ru-RU", viewport={"width": 1280, "height": 950})
+    context = browser.new_context(locale="ru-RU", viewport={"width": 320, "height": 740})
     page = context.new_page()
     page.set_default_timeout(15000)
     page.goto(origin + "/szhat-foto/")
@@ -93,6 +124,19 @@ def check_group(browser, origin):
     page.locator("#compressBtn:enabled").wait_for()
     page.locator("#compressBtn").click()
     expect(page.locator(".save-to-files")).to_be_visible()
+    expect(page.locator("#zipBtn")).to_be_enabled()
+    page.locator(".rename-file").click()
+    fields = page.locator(".rename-dialog input")
+    expect(fields).to_have_count(3)
+    extensions = page.locator(".rename-dialog .result-name__ext").all_text_contents()
+    for i, name in enumerate(["Альфа 1", "Бета", "Архив"]):
+        fields.nth(i).fill(name)
+    page.locator(".rename-dialog [type=submit]").click()
+    with page.expect_download() as result:
+        page.locator("#zipBtn").click()
+    assert result.value.suggested_filename == "Архив.zip"
+    with ZipFile(result.value.path()) as archive:
+        assert archive.namelist() == ["Альфа 1" + extensions[0], "Бета" + extensions[1]]
     page.locator(".save-to-files").click()
     expect(page.locator(".files-button__count")).to_have_text("2")
     open_files(page)
@@ -101,6 +145,11 @@ def check_group(browser, origin):
     expect(group.locator(".files-group__text strong")).to_have_text("2 файла")
     group.locator(".files-group__summary").click()
     expect(group.locator(".files-item")).to_have_count(2)
+    group.locator(".rename-file").last.click()
+    fields.fill("Гамма")
+    fields.press("Enter")
+    expect(group.locator(".files-item strong").last).to_have_text("Гамма" + extensions[1])
+    assert page.evaluate("document.querySelector('#filesList').scrollWidth <= document.querySelector('#filesList').clientWidth")
 
     page.once("dialog", lambda dialog: dialog.accept())
     group.locator(".files-group__actions .button").click()
@@ -145,6 +194,19 @@ def check_locale_and_redirects(browser, origin):
     open_files(page)
     expect(page.locator("#filesTitle")).to_have_text("Files")
     expect(page.locator("#filesDialog")).to_contain_text("Stored only in this browser")
+    close_files(page)
+    page.locator("#fileInput").set_input_files(FIXTURES / "photo-1000x500.png")
+    page.locator("#cropBtn").click()
+    page.get_by_role("button", name="Rename", exact=True).click()
+    page.get_by_role("textbox", name="File name").fill("Portrait")
+    page.get_by_role("button", name="Save", exact=True).click()
+    page.locator(".save-to-files").click()
+    expect(page.locator(".files-button__count")).to_have_text("1")
+    open_files(page)
+    page.get_by_role("button", name="Rename Portrait.png").click()
+    page.locator(".rename-dialog input").fill("Cover")
+    page.locator(".rename-dialog [type=submit]").click()
+    expect(page.locator(".files-item strong")).to_have_text("Cover.png")
     close_files(page)
 
     page.goto(origin + "/podgotovit-fotografii/")

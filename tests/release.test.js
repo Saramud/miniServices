@@ -209,7 +209,9 @@ test('sitemap and robots use the real origin and all clean URLs', () => {
 
 test('the generated 404 page is noindex and links both catalogues', () => {
   const html = build404(ORIGIN + '/miniServices');
-  assert.ok(html.includes('src="https://example.test/miniServices/miniServices.svg"'));
+  assert.ok(html.includes('src="https://example.test/miniServices/miniServices.svg#ru"'));
+  assert.ok(html.includes('alt="миниСервисы"'));
+  assert.ok(html.includes('url("https://example.test/miniServices/miniServices.svg#ru-still")'));
   assert.ok(html.includes('href="https://example.test/miniServices/favicon.svg"'));
   assert.match(html, /<meta name="robots" content="noindex">/);
   assert.match(html, /href="https:\/\/example\.test\/miniServices\/"/);

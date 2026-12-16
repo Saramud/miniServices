@@ -5,8 +5,21 @@ import {
   formatBytes,
   groupFiles,
   normalizeKind,
+  renamedFilename,
+  splitFilename,
   toolAcceptsKind,
 } from '../dist/shared/files.js';
+
+test('renaming preserves the file format, Unicode and inner dots', () => {
+  assert.deepEqual(splitFilename('draft.v1.JPG'), { base: 'draft.v1', ext: '.JPG' });
+  assert.equal(renamedFilename('draft.v1.JPG', 'Фото 2.0.jpg'), 'Фото 2.0.JPG');
+  assert.equal(renamedFilename('input.pdf', 'document.txt'), 'document.txt.pdf');
+  assert.equal(renamedFilename('input.pdf', ' ../Проект:  1 '), 'Проект- 1.pdf');
+  assert.equal(renamedFilename('notes', 'Report'), 'Report');
+  for (const invalid of [' ', '...', '.pdf', 'NUL', 'com1', 'я'.repeat(126)]) {
+    assert.equal(renamedFilename('input.pdf', invalid), '');
+  }
+});
 
 test('text and plain-text result kinds share one family', () => {
   assert.equal(normalizeKind('plain-text', 'text/plain'), 'text');

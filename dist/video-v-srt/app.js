@@ -53,6 +53,7 @@ import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 
 if (isActiveView(import.meta.url)) {
 
+const jobRoute = location.pathname + location.search;
 const IS_EN = String(document.documentElement.lang || 'ru')
   .toLowerCase()
   .startsWith('en');
@@ -173,7 +174,21 @@ init();
 function init() {
   registerDestination(el.dropzone.closest('body'), { hasInputs: () => state.queue.length > 0, busy: () => Boolean(state.busy || state.queueRun), report: showProcessError,
     acceptInputs: (files, { mode }) => { if (mode === 'replace') clearAll(); return addFiles(files); } });
-  registerResultAction(currentOutput);
+  registerResultAction(currentOutput, {
+    names() {
+      const names = currentOutput().map(item => item.filename);
+      if (!el.zipBtn.hidden && !state.queueRun) names.push(state.zipName || 'subtitles.zip');
+      return names;
+    },
+    rename(names) {
+      if (!el.zipBtn.hidden) state.zipName = names.pop();
+      if (names.length) {
+        const base = names[0].slice(0, names[0].lastIndexOf('.'));
+        state.result.name = base + (state.result.timingIncomplete ? '.txt' : '.srt');
+        renderResultInfo();
+      }
+    },
+  });
   initLanguage();
   resetStages();
   setLanguage(state.language);
@@ -411,8 +426,7 @@ async function start() {
   state.lastProgress = 0;
   state.jobId = startJob({
     tool: 'video-srt',
-    route: location.pathname,
-    detail: state.file.name,
+    route: jobRoute,
   });
   saveInput(state.file, 'video-srt');
   clearProcessError();
@@ -938,10 +952,11 @@ function downloadResult() {
 function downloadZip() {
   const results = state.queue.filter((entry) => entry.status === 'done' && entry.result?.bytes).map((entry) => entry.result);
   if (!results.length) return;
-  triggerDownload(new Blob([buildZip(results)], { type: 'application/zip' }), 'subtitles.zip');
+  triggerDownload(new Blob([buildZip(results)], { type: 'application/zip' }), state.zipName || 'subtitles.zip');
 }
 
 function clearAll() {
+  state.zipName = '';
   stopQueue();
   cancelActive({ silent: true });
   releaseFfmpeg();

@@ -157,7 +157,9 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files) => addFile(files, { replace: true }),
   });
-  registerResultAction(getOutputs);
+  registerResultAction(getOutputs, {
+    rename([filename]) { state.result.filename = filename; render(); },
+  });
   initLanguage();
   render();
 }

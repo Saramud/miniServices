@@ -288,7 +288,14 @@ function init() {
   el.previewInfo.hidden = true;
   el.previewNote.hidden = true;
   el.calibrationPreviewNote.hidden = true;
-  registerResultAction(getPdfOutputs);
+  registerResultAction(getPdfOutputs, {
+    names: () => state.image && state.layout && !state.settingsInvalid && !state.busy
+      ? [state.image.pdfName || buildPdfFileName(state.layout, state.image)] : [],
+    rename([filename]) {
+      state.image.pdfName = filename;
+      if (state.pdf) state.pdf.filename = filename;
+    },
+  });
   initLanguage();
 
   renderEmptyPreview('empty');
@@ -1468,7 +1475,7 @@ async function handleDownload() {
       ),
     });
     const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-    const filename = buildPdfFileName(layout, image);
+    const filename = image.pdfName || buildPdfFileName(layout, image);
 
     state.pdf = {
       blob,

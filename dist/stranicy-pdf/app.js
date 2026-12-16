@@ -118,7 +118,9 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files) => addFiles(files, { replace: true }),
   });
-  registerResultAction(getOutputs);
+  registerResultAction(getOutputs, {
+    rename([filename]) { state.result.filename = filename; updateResult(); },
+  });
   initLanguage();
   render();
 }
@@ -557,7 +559,6 @@ async function exportPlan(plan, { extract = false } = {}) {
       `PDF готов: ${result.pageCount} ${plural(result.pageCount, 'страница', 'страницы', 'страниц')}, ${formatPdfBytes(result.bytes.byteLength, false)}.`,
       `PDF ready: ${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'}, ${formatPdfBytes(result.bytes.byteLength, true)}.`,
     ), 'is-success');
-    if (extract) downloadPdfBytes(state.result.bytes, filename);
   } catch (error) {
     state.result = null;
     setStatus(el.processStatus, '');
@@ -565,7 +566,7 @@ async function exportPlan(plan, { extract = false } = {}) {
   } finally {
     state.busy = false;
     render();
-    if (!extract && state.result) el.downloadBtn.focus();
+    if (state.result) el.downloadBtn.focus();
   }
 }
 

@@ -37,7 +37,7 @@ export function normalizeZipName(name) {
     .replaceAll('\\', '-')
     .replaceAll('/', '-')
     .replace(/[\u0000-\u001f<>:"|?*]/g, '-')
-    .replace(/\s+/g, '-')
+    .replace(/\s+/g, ' ')
     .replace(/-+/g, '-')
     .replace(/^[.\s-]+|[.\s-]+$/g, '');
   return cleaned || 'file';

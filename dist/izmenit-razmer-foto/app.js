@@ -3,7 +3,7 @@ import { makeIcon } from '../shared/icons.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, photoQueueRow, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
-import { registerResultAction } from '../shared/files-action.js';
+import { registerImageResults } from '../shared/files-action.js';
 import {
   MAX_FILES,
   ImageToolError,
@@ -86,6 +86,8 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
   ),
 });
 
+const zipName = registerImageResults(getOutputs, state, renderResults,
+  t('miniServices-izmenennye-razmery.zip', 'miniServices-resized-photos.zip'));
 init();
 
 function init() {
@@ -98,7 +100,6 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files, { mode }) => addFiles(files, { replace: mode === 'replace' }),
   });
-  registerResultAction(getOutputs);
   initLanguage();
   el.clearAll.addEventListener('click', () => {
     clearAll();
@@ -572,7 +573,7 @@ async function downloadZip() {
   try {
     const archive = await buildBlobZip(entries);
     if (state.zipRun !== run) return;
-    triggerDownload(archive, t('miniServices-izmenennye-razmery.zip', 'miniServices-resized-photos.zip'));
+    triggerDownload(archive, zipName());
   } catch {
     showProcessError(t('Не удалось собрать ZIP. Скачайте файлы по одному.', 'The ZIP could not be built. Download the files one by one.'));
   } finally {

@@ -13,7 +13,7 @@
  * results and scroll position included.
  */
 
-import { initJobBadge, clearFinishedJob, getJob, clearJob } from './jobs.js';
+import { initJobBadge, clearFinishedJob, getJob, clearJob, trackBackgroundJob } from './jobs.js';
 import { cancelTransfer, stageTransfer, receiveTransfer } from './handoff.js';
 import { MAX_CACHED_VIEWS, canEvictView } from './nav-cache.js';
 import { markRecentTool, rememberToolPage } from './recent-tool.js';
@@ -343,6 +343,7 @@ export async function navigate(url, { push = true, outputs, sourceTool = '' } = 
 
   const outgoing = views.get(currentKey);
   if (outgoing) {
+    trackBackgroundJob(outgoing.body, currentKey);
     outgoing.scrollY = window.scrollY;
     outgoing.focused = document.activeElement?.matches(':focus-visible')
       ? document.activeElement
@@ -356,6 +357,9 @@ export async function navigate(url, { push = true, outputs, sourceTool = '' } = 
   closeFilesUI();
   applyView(view, styles);
   currentKey = targetKey;
+  // Only the view we just left may release idle inputs. A later navigation
+  // must not discard a background result before the user opens it.
+  outgoing?.body.dispatchEvent(new Event('miniservices:leave'));
   const cached = views.get(targetKey);
   if (cached) {
     views.delete(targetKey);

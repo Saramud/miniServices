@@ -36,6 +36,7 @@ import { registerResultAction } from '../shared/files-action.js';
 
 if (isActiveView(import.meta.url)) {
 
+const jobRoute = location.pathname + location.search;
 const IS_EN = String(document.documentElement.lang || 'ru')
   .toLowerCase()
   .startsWith('en');
@@ -122,7 +123,9 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
 init();
 
 function init() {
-  registerResultAction(getPdfOutputs);
+  registerResultAction(getPdfOutputs, {
+    rename([filename]) { state.result.filename = filename; render(); },
+  });
   initLanguage();
   el.clearAll.addEventListener('click', () => {
     clearAll();
@@ -802,8 +805,7 @@ async function runBuild(token) {
   clearPdfError();
   state.jobId = startJob({
     tool: 'photo-pdf',
-    route: location.pathname,
-    detail: t(`Фотографий: ${items.length}`, `${items.length} photos`),
+    route: jobRoute,
   });
   window.clearTimeout(state.queueSaveTimer);
   state.queueSaveTimer = 0;

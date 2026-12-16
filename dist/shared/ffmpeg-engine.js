@@ -21,7 +21,8 @@ export async function loadFFmpeg({ onLog = () => {}, onProgress = () => {}, onIn
 }
 
 export class FFmpegEngine {
-  constructor({ signal, onStage = () => {} } = {}) {
+  constructor({ signal, onStage = () => {}, onProgress = () => {} } = {}) {
+    this.onProgress = onProgress;
     this.signal = signal; this.onStage = onStage; this.logs = []; this.files = new Set();
     this.stop = () => { this.ffmpeg?.terminate(); this.ffmpeg = null; };
     signal?.addEventListener('abort', this.stop, { once: true });
@@ -37,6 +38,7 @@ export class FFmpegEngine {
     this.logs = [];
     await this.ffmpeg.exec(['-hide_banner', '-i', this.input.path]); // Missing output is intentional: read stream metadata only.
     this.signal?.throwIfAborted();
+    this.ffmpeg.on('progress', this.onProgress);
     return parseMediaProbe(this.logs);
   }
   async exec(args, output) {

@@ -7,7 +7,7 @@
  */
 
 import { LARGE_FILE_BYTES, saveFiles, FilesError } from './files.js';
-import { confirmLargeSave, openFilesDialog, showFilesToast } from './files-ui.js';
+import { confirmLargeSave, createRenameButton, openFilesDialog, showFilesToast } from './files-ui.js';
 import { toolByPath } from './tool-registry.js';
 import { currentSiteBase } from './site-path.js';
 
@@ -151,7 +151,7 @@ export function createSaveButton(getOutputs, options = {}) {
  * Insert the save action next to the main download button on this page.
  * Safe to call more than once; later calls only replace the result getter.
  */
-export function registerResultAction(getOutputs) {
+export function registerResultAction(getOutputs, { rename, names } = {}) {
   const body = document.body;
   if (!body) return null;
   const existing = entries.get(body);
@@ -162,15 +162,31 @@ export function registerResultAction(getOutputs) {
   }
   const anchor = body.querySelector(SELECTOR);
   if (!anchor) return null;
-  const action = makeButton(getOutputs);
+  const entry = { getOutputs };
+  const action = makeButton(() => entry.getOutputs());
   anchor.after(action.button);
+  const edit = rename && createRenameButton(
+    names || (() => safeOutputs(entry.getOutputs).map(output => output.filename)),
+    filenames => {
+      rename(filenames);
+      action.refresh();
+    },
+  );
+  if (edit) anchor.before(edit);
+  function refresh() {
+    action.refresh();
+    if (edit) {
+      edit.hidden = names ? !names().length : action.button.hidden;
+      edit.disabled = body.dataset.toolState === 'processing';
+    }
+  }
 
   let frame = 0;
   const schedule = () => {
     if (frame) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
-      action.refresh();
+      refresh();
     });
   };
   const observer = new MutationObserver(schedule);
@@ -185,14 +201,33 @@ export function registerResultAction(getOutputs) {
   body.addEventListener('input', schedule);
   body.addEventListener('change', schedule);
 
-  const entry = {
-    getOutputs,
-    button: action.button,
-    refresh: action.refresh,
-  };
+  entry.button = action.button;
+  entry.refresh = refresh;
   entries.set(body, entry);
-  schedule();
+  refresh();
   return action.button;
+}
+
+/** Keep row downloads, the ZIP entries and the shelf in the same queue order. */
+export function registerImageResults(getOutputs, state, renderResults, defaultZipName) {
+  const results = () => state.items.map(item => state.results.get(item.id))
+    .filter(result => result?.status === 'ok');
+  const zip = document.getElementById('zipBtn');
+  const zipName = () => results()[0]?.archiveName || defaultZipName;
+  registerResultAction(getOutputs, {
+    names() {
+      const names = results().map(result => result.finalName);
+      if (names.length && !zip.hidden) names.push(zipName());
+      return names;
+    },
+    rename(names) {
+      const items = results();
+      items.forEach((result, index) => { result.finalName = names[index]; });
+      if (names.length > items.length) items[0].archiveName = names.at(-1);
+      renderResults();
+    },
+  });
+  return zipName;
 }
 
 export { makeButton };

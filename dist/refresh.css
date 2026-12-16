@@ -174,10 +174,34 @@ legend,
   height: 16px;
 }
 
+.job-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.job-list:has(.job-badge + .job-badge) {
+  order: 1;
+  flex-basis: 100%;
+}
+
+@media (max-width: 760px) {
+  .job-list {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .job-badge { flex: 1 1 100%; }
+  .job-badge__arrow { margin-left: auto; }
+}
+
 .job-badge {
   display: inline-flex;
   max-width: 100%;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
   padding: 7px 10px;
@@ -187,9 +211,13 @@ legend,
 
 .job-badge__label {
   min-width: 0;
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
   word-break: normal;
 }
+
+.job-badge[data-status="partial"] .job-badge__dot { background: var(--warning); }
+.job-badge[data-status="done"] .job-badge__dot { background: var(--success); }
+.job-list .job-badge:focus-visible { outline-offset: -3px; }
 
 .job-badge__dot {
   width: 7px;
@@ -2666,6 +2694,12 @@ button:active,
   text-align: center;
 }
 
+.files-dialog,
+.files-confirm,
+.files-toast {
+  font-family: var(--font-sans);
+}
+
 .files-dialog {
   position: fixed;
   inset: 0 0 0 auto;
@@ -3068,7 +3102,10 @@ button:active,
 
 .files-toast__text {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
+
+.files-toast:not(:has(.files-toast__action)) { pointer-events: none; }
 
 .files-toast__action {
   flex: none;
@@ -3111,6 +3148,45 @@ button:active,
   justify-content: flex-end;
   gap: 8px;
   margin-top: 18px;
+}
+
+.rename-dialog {
+  width: min(460px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  padding: 18px;
+}
+
+.rename-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  max-height: 52dvh;
+  overflow-y: auto;
+  padding: 4px;
+  margin: 0 -4px;
+}
+
+.rename-dialog .files-confirm__actions .button {
+  width: auto;
+  min-width: 0;
+}
+
+.photo-result .rename-file {
+  margin-top: 12px;
+}
+
+@media (max-width: 480px) {
+  .rename-dialog .files-confirm__actions .button { padding-inline: 10px; }
+  .files-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  .files-item__icon { display: none; }
+  .files-item__text { grid-column: 1 / -1; }
+  .files-item__text strong { white-space: normal; overflow-wrap: anywhere; }
+  .files-item > .files-open { grid-column: 1; grid-row: 2; }
+  .files-item__actions { grid-column: 2; grid-row: 2; }
+  .files-item > .files-open[open] { grid-column: 1 / -1; grid-row: 3; }
 }
 
 html.files-dialog-open,

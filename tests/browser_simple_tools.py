@@ -117,9 +117,14 @@ def check_desktop(browser, origin):
         wait_result(page, case)
         expect(page.locator(case["download"])).to_be_visible()
         expect(page.locator(".save-to-files")).to_be_visible()
+        page.locator(".rename-file").click()
+        extension = page.locator(".rename-dialog .result-name__ext").last.inner_text()
+        page.locator(".rename-dialog input").last.fill("Версия 2")
+        page.locator(".rename-dialog [type=submit]").click()
+        with page.expect_download(timeout=30000) as download:
+            page.locator(case["download"]).click()
+        assert download.value.suggested_filename == "Версия 2" + extension, case["name"]
         if case["name"] == "merge":
-            with page.expect_download(timeout=30000) as download:
-                page.locator(case["download"]).click()
             assert Path(download.value.path()).read_bytes()[:4] == b"%PDF", "merge download"
         if case.get("build_hidden_after"):
             expect(page.locator(case["build"])).to_be_hidden()

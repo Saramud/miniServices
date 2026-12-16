@@ -100,7 +100,7 @@ function init() {
   el.downloadBtn.addEventListener('click', () => {
     if (state.result?.images.length) {
       const first = state.result.images[0];
-      triggerDownload(first.blob, pdfImageName(state.result.base, first.page, state.result.format, state.result.total));
+      triggerDownload(first.blob, first.filename);
     }
   });
   el.zipBtn.addEventListener('click', downloadZip);
@@ -115,7 +115,19 @@ function init() {
     report: (text) => setStatus(el.fileStatus, text, 'is-error'),
     acceptInputs: (files) => addFile(files, { replace: true }),
   });
-  registerResultAction(getOutputs);
+  registerResultAction(getOutputs, {
+    names() {
+      const names = getOutputs().map(item => item.filename);
+      if (names.length > 1) names.push(state.result.zipName);
+      return names;
+    },
+    rename(names) {
+      const { images } = state.result;
+      images.forEach((image, i) => { image.filename = names[i]; });
+      if (images.length > 1) state.result.zipName = names.at(-1);
+      render();
+    },
+  });
   initLanguage();
   render();
 }
@@ -124,7 +136,7 @@ function getOutputs() {
   if (!state.result) return [];
   return state.result.images.map((image) => ({
     blob: image.blob,
-    filename: pdfImageName(state.result.base, image.page, state.result.format, state.result.total),
+    filename: image.filename,
     kind: 'image',
     mime: image.blob.type,
     metadata: { width: image.width, height: image.height },
@@ -249,9 +261,9 @@ function render() {
     el.resultList.replaceChildren();
     return;
   }
-  const { images, base, format: outFormat, total } = state.result;
+  const { images } = state.result;
   el.resultName.textContent = images.length === 1
-    ? pdfImageName(base, images[0].page, outFormat, total)
+    ? images[0].filename
     : t(`Картинки из PDF: ${images.length}`, `Images from PDF: ${images.length}`);
   const bytes = images.reduce((sum, image) => sum + image.blob.size, 0);
   el.resultMeta.textContent = t(
@@ -265,16 +277,18 @@ function render() {
     const thumb = document.createElement('div');
     thumb.className = 'batch-row__thumb';
     const img = document.createElement('img');
-    const url = URL.createObjectURL(image.blob);
-    state.objectUrls = state.objectUrls || [];
-    state.objectUrls.push(url);
-    img.src = url;
+    if (!image.url) {
+      image.url = URL.createObjectURL(image.blob);
+      state.objectUrls ||= [];
+      state.objectUrls.push(image.url);
+    }
+    img.src = image.url;
     img.alt = '';
     thumb.append(img);
     const main = document.createElement('div');
     main.className = 'batch-row__main';
     const name = document.createElement('strong');
-    name.textContent = pdfImageName(base, image.page, outFormat, total);
+    name.textContent = image.filename;
     main.append(name);
     const meta = document.createElement('div');
     meta.className = 'batch-row__weights';
@@ -288,7 +302,7 @@ function render() {
     download.dataset.tip = t('Скачать', 'Download');
     download.setAttribute('aria-label', t(`Скачать страницу ${image.page}`, `Download page ${image.page}`));
     download.append(makeIcon('icon-download'));
-    download.addEventListener('click', () => triggerDownload(image.blob, pdfImageName(base, image.page, outFormat, total)));
+    download.addEventListener('click', () => triggerDownload(image.blob, image.filename));
     actions.append(download);
     row.append(thumb, main, actions);
     el.resultList.append(row);
@@ -336,10 +350,10 @@ async function startRender() {
     ));
     if (!result.images.length) throw new Error('empty');
     state.result = {
-      images: result.images,
-      base: state.file.name,
-      format: format(),
-      total: state.info.pageCount,
+      images: result.images.map(image => ({
+        ...image, filename: pdfImageName(state.file.name, image.page, format(), state.info.pageCount),
+      })),
+      zipName: t('miniServices-stranicy-pdf.zip', 'miniServices-pdf-pages.zip'),
     };
     const failed = result.errors.length
       ? t(` Не удалось отрендерить страниц: ${result.errors.length}.`, ` Pages that failed: ${result.errors.length}.`)
@@ -361,17 +375,17 @@ async function startRender() {
 
 async function downloadZip() {
   if (state.zipRun || !state.result) return;
-  const { images, base, format: outFormat, total } = state.result;
+  const { images } = state.result;
   const run = {};
   state.zipRun = run;
   render();
   try {
     const archive = await buildBlobZip(images.map((image) => ({
-      name: pdfImageName(base, image.page, outFormat, total),
+      name: image.filename,
       blob: image.blob,
     })));
     if (state.zipRun !== run) return;
-    triggerDownload(archive, t('miniServices-stranicy-pdf.zip', 'miniServices-pdf-pages.zip'));
+    triggerDownload(archive, state.result.zipName);
   } catch {
     showProcessError(t('Не удалось собрать ZIP. Скачайте страницы по одной.', 'The ZIP could not be built. Download pages one by one.'));
   } finally {

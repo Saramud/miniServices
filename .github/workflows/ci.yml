@@ -66,6 +66,8 @@ jobs:
           python tests/browser_release.py
           python tests/browser_invalid_files.py
           python tests/browser_ai.py
+          python tests/browser_background_jobs.py
+          python tests/browser_files.py
           python tests/browser_media.py
           python tests/browser_vision.py
           python tests/browser_stage3.py

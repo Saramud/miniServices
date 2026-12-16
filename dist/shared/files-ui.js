@@ -18,6 +18,9 @@ import {
   groupFiles,
   isFilesSupported,
   listFiles,
+  renameFile,
+  renamedFilename,
+  splitFilename,
   saveFiles,
   subscribe,
   toolAcceptsKind,
@@ -112,6 +115,8 @@ function pluralFiles(count) {
 function errorText(error) {
   const code = error instanceof FilesError ? error.code : '';
   const messages = {
+    name: t('Проверьте имя файла.', 'Check the file name.'),
+    changed: t('Файл уже изменён или удалён. Откройте список заново.', 'The file was changed or removed. Reopen Files.'),
     quota: t('В браузере не хватает места. Удалите файлы или скачайте результат.', 'The browser is out of space. Delete files or download the result.'),
     budget: t('Файлы не помещаются в лимит «Файлов». Удалите что-нибудь или скачайте результат.', 'The files do not fit in the Files limit. Delete something or download the result.'),
     full: t('В «Файлах» уже 100 файлов. Удалите лишние.', 'Files already holds 100 items. Delete some first.'),
@@ -391,6 +396,109 @@ function metaLine(item) {
   ].filter(Boolean).join(' · ');
 }
 
+function openRenameDialog(names, apply) {
+  const box = document.createElement('dialog');
+  box.className = 'files-confirm rename-dialog';
+  box.setAttribute('aria-labelledby', 'renameTitle');
+  const form = document.createElement('form');
+  const title = document.createElement('h2');
+  title.id = 'renameTitle';
+  title.textContent = names.length > 1 ? t('Переименовать файлы', 'Rename files') : t('Переименовать файл', 'Rename file');
+  const fields = document.createElement('div');
+  fields.className = 'rename-fields';
+  const inputs = names.map((name, index) => {
+    const { base, ext } = splitFilename(name);
+    const label = document.createElement('label');
+    label.className = 'result-name';
+    const input = document.createElement('input');
+    input.className = 'result-name__input';
+    input.type = 'text';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.value = base;
+    input.required = true;
+    input.autofocus = index === 0;
+    input.setAttribute('aria-label', t(`Имя файла ${name}`, `File name ${name}`));
+    input.addEventListener('input', () => input.setCustomValidity(''));
+    const suffix = document.createElement('span');
+    suffix.className = 'result-name__ext';
+    suffix.textContent = ext;
+    label.append(input, suffix);
+    if (names.length > 1 && ext.toLowerCase() === '.zip') {
+      const caption = document.createElement('strong');
+      caption.textContent = t('Имя архива', 'Archive name');
+      fields.append(caption);
+    }
+    fields.append(label);
+    return input;
+  });
+  const actions = document.createElement('div');
+  actions.className = 'files-confirm__actions';
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'button button--ghost';
+  cancel.textContent = t('Отмена', 'Cancel');
+  cancel.onclick = () => box.close();
+  const save = document.createElement('button');
+  save.type = 'submit';
+  save.className = 'button button--primary';
+  save.textContent = t('Сохранить', 'Save');
+  actions.append(cancel, save);
+  form.append(title, fields, actions);
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const filenames = inputs.map((input, i) => renamedFilename(names[i], input.value));
+    const invalid = filenames.indexOf('');
+    if (invalid >= 0) {
+      const input = inputs[invalid];
+      input.setCustomValidity(t('Укажите допустимое имя длиной до 255 байт.', 'Enter a valid name of up to 255 bytes.'));
+      input.reportValidity();
+      return;
+    }
+    if (filenames.some((name, i) => name !== names[i])) {
+      save.disabled = cancel.disabled = true;
+      try {
+        await apply(filenames);
+      } catch (error) {
+        showFilesToast(errorText(error));
+      }
+    }
+    box.close();
+  };
+  box.append(form);
+  box.addEventListener('close', () => box.remove(), { once: true });
+  document.documentElement.append(box);
+  box.showModal();
+  inputs[0].select();
+}
+
+export function createRenameButton(getNames, apply, itemName = '') {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = (itemName ? 'icon-button' : 'button button--ghost') + ' rename-file';
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.append(icon('icon-rename'));
+  const label = t('Переименовать', 'Rename');
+  if (itemName) {
+    button.setAttribute('aria-label', label + ' ' + itemName);
+    button.dataset.tip = label;
+  } else {
+    button.append(label);
+  }
+  button.onclick = () => {
+    const names = getNames();
+    if (names.length) openRenameDialog(names, async filenames => {
+      await apply(filenames);
+      if (!itemName) {
+        showFilesToast(filenames.length === 1
+          ? t(`Новое имя — ${filenames[0]}`, `Renamed to ${filenames[0]}`)
+          : t('Имена обновлены', 'File names updated'));
+      }
+    });
+  };
+  return button;
+}
+
 function itemRow(item) {
   const row = document.createElement('div');
   row.className = 'files-item';
@@ -425,7 +533,11 @@ function itemRow(item) {
   remove.setAttribute('data-tip', t('Удалить', 'Delete'));
   remove.append(icon('icon-trash'));
   remove.addEventListener('click', () => void removeItem(item));
-  actions.append(download, remove);
+  const rename = createRenameButton(() => [item.filename], async ([filename]) => {
+    await renameFile(item.id, item.filename, filename);
+    showFilesToast(t('Файл переименован', 'File renamed'));
+  }, item.filename);
+  actions.append(download, rename, remove);
 
   row.append(mark, text, actions);
   row.append(openTargets(itemTargets(item), item));
@@ -436,6 +548,7 @@ function groupRow(group) {
   if (group.items.length === 1) return itemRow(group.items[0]);
   const details = document.createElement('details');
   details.className = 'files-group';
+  details.dataset.batch = group.batchId;
   const summary = document.createElement('summary');
   summary.className = 'files-group__summary';
   const mark = document.createElement('span');
@@ -493,10 +606,15 @@ async function renderList() {
     const files = await listFiles();
     if (token !== renderToken) return;
     const groups = groupFiles(files);
+    const openGroups = new Set([...list.querySelectorAll('.files-group[open]')].map(row => row.dataset.batch));
     list.replaceChildren();
     list.classList.toggle('is-empty', !groups.length);
     if (!groups.length) list.append(emptyState());
-    else for (const group of groups) list.append(groupRow(group));
+    else for (const group of groups) {
+      const row = groupRow(group);
+      if (openGroups.has(group.batchId)) row.open = true;
+      list.append(row);
+    }
     const total = files.reduce((sum, item) => sum + (Number(item.size) || 0), 0);
     let budget = 0;
     try {

@@ -23,7 +23,7 @@ import { buildBlobZip } from '../shared/zip.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindAdvancedSettings, bindFilePicker, photoQueueRow, revealSettingError, setToolState } from '../shared/tool-ui.js';
 import { bindOutputAction, registerDestination } from '../shared/handoff.js';
-import { registerResultAction } from '../shared/files-action.js';
+import { registerImageResults } from '../shared/files-action.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -97,6 +97,8 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
   ),
 });
 
+const zipName = registerImageResults(getOutputs, state, renderResults,
+  t('miniServices-szhatye-foto.zip', 'miniServices-compressed-photos.zip'));
 init();
 
 function init() {
@@ -109,7 +111,6 @@ function init() {
     report: (text) => setFileStatus(text, 'is-error'),
     acceptInputs: (files, { mode }) => addFiles(files, { replace: mode === 'replace' }),
   });
-  registerResultAction(getOutputs);
   initLanguage();
   bindAdvancedSettings(pageBody);
   el.clearAll.addEventListener('click', () => {
@@ -878,7 +879,7 @@ async function downloadZip() {
   try {
     const archive = await buildBlobZip(entries);
     if (state.zipRun !== run) return;
-    triggerDownload(archive, t('miniServices-szhatye-foto.zip', 'miniServices-compressed-photos.zip'));
+    triggerDownload(archive, zipName());
   } catch {
     if (state.zipRun !== run) return;
     showProcessError(t(

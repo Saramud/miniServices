@@ -8,6 +8,7 @@ import { createAIBox, element, renderText, renderEditableSummary, addSummaryLeng
 import { exportTextPdf } from './ai-pdf-export.js';
 import { triggerDownload } from './image-tools.js';
 import { createSaveButton } from './files-action.js';
+import { createRenameButton } from './files-ui.js';
 
 if (isActiveView(import.meta.url)) {
   const body = document.body;
@@ -135,19 +136,26 @@ if (isActiveView(import.meta.url)) {
       ? box.adapter.summarize(snapshot.join('\n\n'), { ...config, ...runtime })
       : box.adapter.translateSegments(snapshot, { ...config, ...runtime }), (result, output) => {
       const text = Array.isArray(result) ? result.map((page, index) => `${t('Страница', 'Page')} ${index + 1}\n${page}`).join('\n\n') : result;
-      if (mode === 'summary') renderEditableSummary(output, text, config.targetLanguage, `${name}-summary-${config.targetLanguage}`, en);
-      else { renderText(output, text, config.targetLanguage); appendTextDownload(output, text, `${name}-${mode}-${config.targetLanguage}.txt`, en); }
-      if (mode !== 'summary') {
+      if (mode === 'summary') {
+        renderEditableSummary(output, text, config.targetLanguage, `${name}-summary-${config.targetLanguage}`, en);
+      } else {
+        renderText(output, text, config.targetLanguage);
+        const textName = appendTextDownload(output, text, `${name}-${mode}-${config.targetLanguage}.txt`, en);
         const pdf = element('button', t('Скачать PDF перевода', 'Download translated PDF'), 'button button--primary'); pdf.type = 'button';
         const note = element('p', t('PDF содержит заново набранные страницы как изображения. Исходная вёрстка, ссылки и выделяемый текст не сохраняются; для текста скачайте TXT.', 'The PDF contains reflowed pages as images. Original layout, links and selectable text are not preserved; download TXT for text.'), 'ai-note');
         const generationPages = [...result];
         pdf.addEventListener('click', () => {
           box.run((runtime) => exportTextPdf(generationPages, { ...runtime, title: name }), (blob, targetOutput) => {
             const retry = element('button', t('Скачать PDF', 'Download PDF'), 'button button--primary'); retry.type = 'button';
-            retry.addEventListener('click', () => triggerDownload(blob, `${name}-${config.targetLanguage}.pdf`)); targetOutput.append(retry);
-            targetOutput.append(createSaveButton(() => [{ blob, filename: `${name}-${config.targetLanguage}.pdf`, kind: 'pdf', mime: 'application/pdf' }]));
-            appendTextDownload(targetOutput, text, `${name}-${config.targetLanguage}.txt`, en);
-            triggerDownload(blob, `${name}-${config.targetLanguage}.pdf`);
+            let pdfName = textName().slice(0, -4) + '.pdf';
+            retry.onclick = () => triggerDownload(blob, pdfName);
+            const save = createSaveButton(() => [{ blob, filename: pdfName, kind: 'pdf', mime: 'application/pdf' }]);
+            targetOutput.append(createRenameButton(() => [pdfName], ([filename]) => {
+              pdfName = filename;
+              save.resetSaveState();
+            }), retry, save);
+            appendTextDownload(targetOutput, text, textName(), en);
+            triggerDownload(blob, pdfName);
           });
         });
         output.append(pdf, note);

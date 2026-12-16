@@ -40,6 +40,43 @@ test('missing markers fall back to balanced markup and proportional line breaks'
   assert.equal(clean, 'Привет');
 });
 
+test('literal marker text, voice names and leading ASS overrides survive restoration', () => {
+  const nested = prepareCueTranslation('We need <b><i>two</i></b> tickets.');
+  assert.equal(nested.masked, 'We need *two* tickets.');
+  assert.equal(restoreCueTranslation(nested, 'Нам нужны *два* билета.'), 'Нам нужны <b><i>два</i></b> билета.');
+  const reference = prepareCueTranslation('<i>See ⟦0⟧</i>.');
+  assert.equal(restoreCueTranslation(reference, '*См. ⟦1⟧*.'), '<i>См. ⟦0⟧</i>.');
+  const voice = prepareCueTranslation('<v Anna>Hello\nworld</v>');
+  assert.equal(restoreCueTranslation(voice, '*Привет*'), '<v Anna>Привет</v>');
+  assert.equal(restoreCueTranslation(prepareCueTranslation('Are\nyou?'), 'Ты?'), 'Ты?');
+  assert.equal(restoreCueTranslation(prepareCueTranslation('{\\an8}Goodbye'), 'Пока'), '{\\an8}Пока');
+});
+
+test('an emphasis echo is corrected only when the plain translation confirms it', async () => {
+  const responses = ['Выключите *выключите* свет. ⟦2⟧ Не ** не делитесь.', 'Выключите свет. ⟦2⟧ Не делитесь.',
+    'Очень *очень* важно.', 'Очень очень важно.'];
+  const adapter = new AIAdapter({ Translator: { create: () => ({
+    translate: async () => responses.shift(), destroy() {},
+  }) } });
+  const parsed = parseSubtitles('1\n00:00:01,000 --> 00:00:02,000\nTurn <i>off</i> the light.\nDo <b>not</b> share.\n\n2\n00:00:03,000 --> 00:00:04,000\nVery <i>very</i> important.');
+  const result = await adapter.translateSubtitles(parsed, { sourceLanguage: 'en', targetLanguage: 'ru' });
+  assert.equal(result.cues[0].text, '<i>Выключите</i> свет.\n<b>Не</b> делитесь.');
+  assert.equal(result.cues[1].text, 'Очень <i>очень</i> важно.');
+  assert.equal(responses.length, 0);
+});
+
+test('translation counts only cue text toward the 120,000 character limit', async () => {
+  const adapter = new AIAdapter({ Translator: { create: () => ({
+    translate: async (text) => text, destroy() {},
+  }) } });
+  const cues = Array.from({ length: 1000 }, () => ({ text: 'a'.repeat(120) }));
+  const options = { sourceLanguage: 'en', targetLanguage: 'ru' };
+  const result = await adapter.translateSubtitleCues({ cues }, options);
+  assert.equal(result.cues.length, 1000);
+  cues[0].text += 'a';
+  assert.throws(() => adapter.translateSubtitleCues({ cues }, options), { code: 'limit' });
+});
+
 test('a cue is translated once even when it has multiple lines and inline tags', async () => {
   const received = [];
   const adapter = new AIAdapter({

@@ -53,7 +53,7 @@ function requestResult(request) {
 function transactionDone(transaction) {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error);
+    transaction.onerror = (event) => reject(event.target.error || transaction.error);
     transaction.onabort = () => reject(transaction.error || new Error('aborted'));
   });
 }
@@ -111,6 +111,23 @@ function normalizeFilename(name, fallback = 'file') {
     .replace(/^[.\s-]+|[.\s-]+$/g, '')
     .trim();
   return clean || fallback;
+}
+
+export function splitFilename(filename) {
+  const ext = filename.match(/\.[a-z0-9]{1,12}$/i)?.[0] || '';
+  return { base: filename.slice(0, filename.length - ext.length), ext };
+}
+
+/** Only the stem is editable. Accept pasting the complete filename, too. */
+export function renamedFilename(original, value) {
+  const { base, ext } = splitFilename(original);
+  let stem = String(value).trim();
+  if (stem === base) return original;
+  if (ext && stem.toLowerCase().endsWith(ext.toLowerCase())) stem = stem.slice(0, -ext.length);
+  stem = normalizeFilename(stem, '');
+  if (!stem || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(stem)) return '';
+  const filename = stem + ext;
+  return new TextEncoder().encode(filename).length <= 255 ? filename : '';
 }
 
 function normalizeOutput(output, index) {
@@ -227,6 +244,7 @@ export async function getFileBlob(id) {
   const db = await openDb();
   const tx = db.transaction(BLOB_STORE, 'readonly');
   const record = await requestResult(tx.objectStore(BLOB_STORE).get(id));
+  if (record?.bytes instanceof ArrayBuffer) return new Blob([record.bytes], { type: record.mime });
   return record?.blob instanceof Blob ? record.blob : null;
 }
 
@@ -250,38 +268,67 @@ export async function saveFiles(outputs, {
   if (used + total > budget) throw new FilesError('budget');
 
   const db = await openDb();
-  const transaction = db.transaction([META_STORE, BLOB_STORE], 'readwrite');
-  const metaStore = transaction.objectStore(META_STORE);
-  const blobStore = transaction.objectStore(BLOB_STORE);
-  let saved;
+  const saved = items.map((item, order) => ({
+    id: makeId(), batchId, batchLabel, filename: item.filename,
+    size: item.blob.size, kind: item.kind, mime: item.mime,
+    sourceTool, createdAt, order, metadata: item.metadata,
+  }));
+  async function writeBatch(buffers) {
+    const tx = db.transaction([META_STORE, BLOB_STORE], 'readwrite');
+    const metaStore = tx.objectStore(META_STORE);
+    const blobStore = tx.objectStore(BLOB_STORE);
+    const put = (meta, i) => blobStore.put(buffers
+      ? { id: meta.id, bytes: buffers[i], mime: meta.mime }
+      : { id: meta.id, blob: items[i].blob });
+    // WebKit may stall the transaction if several unsupported Blob writes
+    // are pending at once. Check the first write before queueing the rest.
+    put(saved[0], 0).onsuccess = () => {
+      saved.forEach((meta, i) => {
+        if (i > 0) put(meta, i);
+        metaStore.put(meta);
+      });
+    };
+    await transactionDone(tx);
+  }
   try {
-    saved = items.map((item, index) => {
-      const id = makeId();
-      const meta = {
-        id,
-        batchId,
-        batchLabel,
-        filename: item.filename,
-        size: item.blob.size,
-        kind: item.kind,
-        mime: item.mime,
-        sourceTool,
-        createdAt,
-        order: index,
-        metadata: item.metadata,
-      };
-      metaStore.put(meta);
-      blobStore.put({ id, blob: item.blob });
-      return meta;
-    });
-    await transactionDone(transaction);
+    await writeBatch();
   } catch (error) {
-    const code = error?.name === 'QuotaExceededError' ? 'quota' : 'storage';
-    throw new FilesError(code, error?.message || '');
+    // Some WebKit stores reject Blob values but accept the same bytes.
+    // Only materialize the files after a failed Blob write, never on rename.
+    if (error?.name === 'UnknownError' && /blob/i.test(error.message)) {
+      try {
+        const buffers = [];
+        for (const item of items) buffers.push(await item.blob.arrayBuffer());
+        await writeBatch(buffers);
+      } catch (retryError) {
+        throw new FilesError(retryError?.name === 'QuotaExceededError' ? 'quota' : 'storage');
+      }
+    } else {
+      throw new FilesError(error?.name === 'QuotaExceededError' ? 'quota' : 'storage', error?.message);
+    }
   }
   void requestPersistence();
   broadcast();
   return { batchId, items: saved };
+}
+
+/** Update just the metadata, keeping the same blob, batch and ordering. */
+export async function renameFile(id, original, filename) {
+  if (!filename || renamedFilename(original, filename) !== filename) throw new FilesError('name');
+  const db = await openDb();
+  const tx = db.transaction(META_STORE, 'readwrite');
+  const store = tx.objectStore(META_STORE);
+  const request = store.get(id);
+  let updated = false;
+  request.onsuccess = () => {
+    const item = request.result;
+    if (!item || item.filename !== original) return;
+    store.put({ ...item, filename });
+    updated = true;
+  };
+  await transactionDone(tx);
+  if (!updated) throw new FilesError('changed');
+  broadcast();
 }
 
 export async function deleteFile(id) {

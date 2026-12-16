@@ -116,7 +116,8 @@ export class AIAdapter {
     return this.translateSubtitleCues(parsed, options);
   }
   translateSubtitleCues(parsed, options) {
-    checkedText(parsed.cues.map((cue) => cue.text).join('\n'));
+    // The editor counts only the text inside cues, including their own line breaks.
+    checkedText(parsed.cues.map((cue) => cue.text).join(''));
     if (options.sourceLanguage === options.targetLanguage) throw new AIError('same-language');
     return this.sessions('translate', options, async ([session]) => {
       const cues = [];
@@ -126,9 +127,18 @@ export class AIAdapter {
         const prepared = prepareCueTranslation(cue.text);
         let text = '';
         if (prepared.masked) {
-          // One request per cue keeps the full sentence together; markup and
-          // line breaks are protected as markers and restored afterwards.
-          const translated = await translateText(session, prepared.masked, options.signal);
+          // Keep the full sentence together, including its line markers.
+          let translated = await translateText(session, prepared.masked, options.signal);
+          if (prepared.tokens.some((token) => token.emphasis)) {
+            // Chrome sometimes echoes emphasized words ("word *word*" or
+            // "word ** word"). Only collapse a repeat if a second translation
+            // without emphasis independently confirms the entire sentence.
+            const candidate = translated.replace(/(?<![\p{L}\p{N}])(\p{L}+)\s+\*\s*(?:\*\s*\1|\1\s*\*)(?![\p{L}\p{N}])/giu, '*$1*');
+            if (candidate !== translated) {
+              const plain = await translateText(session, prepared.masked.replaceAll('*', ''), options.signal);
+              if (candidate.replaceAll('*', '').toLowerCase() === plain.toLowerCase()) translated = candidate;
+            }
+          }
           check(options.signal);
           text = restoreCueTranslation(prepared, translated);
         }

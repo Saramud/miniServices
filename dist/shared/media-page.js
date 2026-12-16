@@ -2,6 +2,7 @@ import { initLanguage } from './lang.js';
 import { isActiveView } from './nav-guard.js';
 import { bindFilePicker, setToolState } from './tool-ui.js';
 import { registerDestination, bindOutputAction } from './handoff.js';
+import { renamedFilename, splitFilename } from './files.js';
 import { registerResultAction } from './files-action.js';
 import { acquireHeavyTask } from './heavy-task.js';
 import { FFmpegEngine } from './ffmpeg-engine.js';
@@ -26,22 +27,8 @@ if (isActiveView(import.meta.url)) {
     engine: t('Загружаем движок…', 'Loading the engine…'), probe: t('Проверяем дорожки и длительность…', 'Checking streams and duration…'),
     process: t('Обрабатываем…', 'Processing…'), output: t('Подготавливаем результат…', 'Preparing the result…'),
   };
-  function splitResultName(name) {
-    const match = /^(.*?)(\.[a-z0-9]{1,12})$/i.exec(String(name || ''));
-    return match ? { base: match[1], ext: match[2] } : { base: String(name || 'file'), ext: '' };
-  }
-  function cleanResultBase(value, fallback) {
-    const base = String(value || '')
-      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-')
-      .replace(/\s+/g, ' ')
-      .replace(/-+/g, '-')
-      .trim()
-      .replace(/^[.\s-]+|[.\s-]+$/g, '')
-      .slice(0, 90);
-    return base || fallback;
-  }
   function resultDownloadName() {
-    return result ? `${cleanResultBase($('resultName').value, result.defaultBase)}${result.ext}` : '';
+    return result ? renamedFilename(result.name, $('resultName').value) || result.name : '';
   }
   function settings() {
     return mode === 'audio' ? { format: $('audioFormat').value, bitrate: Number($('audioBitrate').value) }
@@ -57,10 +44,10 @@ if (isActiveView(import.meta.url)) {
     if (outputUrl) URL.revokeObjectURL(outputUrl); outputUrl = null; result = null;
     for (const media of [$('resultAudio'), $('resultVideo'), $('resultGif')]) { if (media) { media.removeAttribute('src'); if (media.load) media.load(); media.hidden = true; } }
   }
-  function render() {
+  function render(failed = false) {
     updateEstimate();
     showSelected(Boolean(file));
-    setToolState($('dropzone'), { hasFile: Boolean(file), processing: Boolean(controller), success: Boolean(result) });
+    setToolState($('dropzone'), { hasFile: Boolean(file), processing: Boolean(controller), success: Boolean(result), error: failed });
     $('startBtn').disabled = !file || Boolean(controller) || Boolean(release);
     $('startBtn').classList.toggle('button--primary', !result);
     $('startBtn').classList.toggle('button--ghost', Boolean(result));
@@ -128,7 +115,15 @@ if (isActiveView(import.meta.url)) {
     clearResult();
     const current = ++token; const abort = new AbortController(); controller = abort;
     const unlock = release;
-    const engine = new FFmpegEngine({ signal: abort.signal, onStage: (stage) => { if (current === token) status.textContent = labels[stage]; } });
+    const bar = $('processProgress');
+    bar.removeAttribute('value');
+    const engine = new FFmpegEngine({
+      signal: abort.signal,
+      onStage: (stage) => { if (current === token) status.textContent = labels[stage]; },
+      onProgress: ({ progress }) => {
+        if (current === token && progress >= 0 && progress <= 1) bar.value = progress;
+      },
+    });
     render();
     try {
       const source = file;
@@ -157,6 +152,7 @@ if (isActiveView(import.meta.url)) {
         else {
           let previous;
           for (let attempt = 0; attempt < MEDIA_LIMITS.attempts; attempt += 1) {
+            bar.removeAttribute('value');
             const quality = config.method === 'quality';
             const budget = quality ? { video: 1500000, audio: 128000 } : compressionBudget(config.targetMB * 1_000_000, probe.duration, probe.hasAudio, attempt, previous);
             const resolution = compressionResolution(config.resolution, budget.video);
@@ -176,10 +172,10 @@ if (isActiveView(import.meta.url)) {
       if (blob.size > MEDIA_LIMITS.inputBytes && mode === 'audio') throw new MediaError('memory');
       outputUrl = URL.createObjectURL(blob);
       const name = mediaFilename(source.name, mode === 'compress' ? 'compressed' : mode === 'gif' ? 'clip' : 'audio', extension);
-      const parts = splitResultName(name);
-      result = { blob, name, base: parts.base, defaultBase: parts.base, ext: parts.ext };
-      $('resultName').value = result.base;
-      $('resultExt').textContent = result.ext;
+      const parts = splitFilename(name);
+      result = { blob, name };
+      $('resultName').value = parts.base;
+      $('resultExt').textContent = parts.ext;
       const dimensions = outputMeta?.width ? ` · ${outputMeta.width} × ${outputMeta.height} px` : '';
       $('resultMeta').textContent = `${formatMegabytes(source.size, en ? 'en' : 'ru')} → ${formatMegabytes(blob.size, en ? 'en' : 'ru')} · ${mode === 'gif' ? formatDuration(config.end - config.start) : formatDuration(outputMeta?.duration || probe.duration)}${dimensions} · ${detail}`;
       const player = mode === 'audio' ? $('resultAudio') : mode === 'gif' ? $('resultGif') : $('resultVideo');
@@ -190,7 +186,7 @@ if (isActiveView(import.meta.url)) {
       await engine.dispose(); unlock();
       if (release === unlock) release = null;
       if (current === token) controller = null;
-      render();
+      render(current === token && !result);
     }
   }
   const showSelected = bindFilePicker($('fileInput'), $('dropzone'), (files) => {
@@ -202,11 +198,9 @@ if (isActiveView(import.meta.url)) {
   $('cancelBtn').addEventListener('click', () => stop(t('Операция отменена.', 'Operation cancelled.')));
   $('clearAll').addEventListener('click', () => { selectFile(null); $('fileStatus').textContent = ''; $('fileInput').focus(); });
   $('downloadBtn').addEventListener('click', () => { if (result) triggerDownload(result.blob, resultDownloadName()); });
-  $('resultName').addEventListener('input', () => { if (result) result.base = $('resultName').value; });
   $('resultName').addEventListener('blur', () => {
     if (!result) return;
-    const clean = cleanResultBase($('resultName').value, result.defaultBase);
-    $('resultName').value = clean; result.base = clean;
+    $('resultName').value = splitFilename(resultDownloadName()).base;
   });
   $('resultName').addEventListener('keydown', (event) => {
     if (event.key !== 'Enter') return;

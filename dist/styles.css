@@ -196,6 +196,12 @@ svg {
   height: auto;
 }
 
+/* Embedded SVG images can have different motion settings from the page. */
+@media (prefers-reduced-motion: reduce) {
+  .brand__logo { content: url("./miniServices.svg#still"); }
+  .brand__logo:lang(ru) { content: url("./miniServices.svg#ru-still"); }
+}
+
 .header-identity {
   display: flex;
   min-width: 0;

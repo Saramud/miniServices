@@ -136,7 +136,9 @@ function init() {
       addFile(files, { replace: true });
     },
   });
-  registerResultAction(getOutputs);
+  registerResultAction(getOutputs, {
+    rename([filename]) { state.result.filename = filename; render(); },
+  });
   initLanguage();
   render();
 }

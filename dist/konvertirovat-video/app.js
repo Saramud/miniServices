@@ -32,6 +32,7 @@ import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 
 if (isActiveView(import.meta.url)) {
 
+const jobRoute = location.pathname + location.search;
 const IS_EN = String(document.documentElement.lang || 'ru')
   .toLowerCase()
   .startsWith('en');
@@ -123,7 +124,9 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, selectFiles, {
 init();
 
 function init() {
-  registerResultAction(currentOutput);
+  registerResultAction(currentOutput, {
+    rename([filename]) { state.result.name = filename; renderResult(); },
+  });
   initLanguage();
 
 
@@ -354,8 +357,7 @@ async function convert() {
   const file = state.file;
   state.jobId = startJob({
     tool: 'video-convert',
-    route: location.pathname,
-    detail: file.name,
+    route: jobRoute,
   });
   saveInput(file, 'video-convert');
   const inputName = `input-${token}.${fileExtension(file.name) || 'video'}`;

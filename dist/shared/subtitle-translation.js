@@ -7,7 +7,7 @@
  * restores the exact formatting around the translated text.
  */
 
-const TOKEN_PATTERN = /(<[^>]*>|\{\\[^}]*\}|&(?:#\d+|#x[\da-f]+|[a-z]+);|\r\n|\r|\n)/gi;
+const TOKEN_PATTERN = /(<[^>]*>|\{\\[^}]*\}|&(?:#\d+|#x[\da-f]+|[a-z]+);|⟦[ \t]*\d+[ \t]*⟧|\r\n|\r|\n)/gi;
 const MARKER_PATTERN = /⟦\s*(\d+)\s*⟧/g;
 const EMPHASIS_TAG = /^<\/?(?:b|i|u|s|em|strong|small|big|font|span|ruby|rt|rp|v|c|lang)(?:\s[^>]*)?>$/i;
 
@@ -20,6 +20,7 @@ function isLineBreak(value) {
 }
 
 function tokenKind(value) {
+  if (value.startsWith('⟦')) return 'literal';
   if (isLineBreak(value)) return 'break';
   if (value.startsWith('&')) return 'entity';
   if (value.startsWith('{\\')) return 'ass';
@@ -32,7 +33,7 @@ function visibleLength(value) {
 
 /**
  * @param {string} text Cue text (may contain tags, ASS overrides, entities and line breaks).
- * @returns {{masked:string, tokens:Array<{kind:string,value:string,offset:number}>, lineCount:number, sourceLineLengths:number[]}}
+ * @returns {{masked:string, tokens:object[], sourceLength:number, lineCount:number, sourceLineLengths:number[]}}
  */
 export function prepareCueTranslation(text) {
   const source = String(text ?? '').replace(/\r\n?/g, '\n');
@@ -54,9 +55,14 @@ export function prepareCueTranslation(text) {
       emphasis: canEmphasize && tokenKind(value) === 'tag' && EMPHASIS_TAG.test(value),
     };
     const index = tokens.length;
+    const previous = tokens[index - 1];
+    // Nested tags around the same words need only one emphasis delimiter.
+    // Sending **two** instead of *two* can change the translated numeral.
+    token.nested = token.emphasis && previous?.emphasis && cursor === match.index
+      && previous.value.startsWith('</') === value.startsWith('</');
     tokens.push(token);
     masked += token.emphasis
-      ? '*'
+      ? (token.nested ? '' : '*')
       : token.kind === 'break' ? ` ${marker(index)} ` : marker(index);
     cursor = match.index + value.length;
   }
@@ -72,6 +78,7 @@ export function prepareCueTranslation(text) {
 
   return {
     masked: masked.replace(/[ \t]+/g, ' ').trim(),
+    sourceLength: source.length,
     tokens,
     lineCount,
     sourceLineLengths,
@@ -102,7 +109,7 @@ function insertMarkerAtRatio(text, value, ratio) {
     if (!part || /^\s+$/.test(part)) continue;
     const size = visibleLength(part);
     if (!size) continue;
-    boundaries.push({ before: visible, atStart: start, atEnd: offset });
+    boundaries.push({ before: visible, after: visible + size, atStart: start, atEnd: offset });
     visible += size;
   }
   if (!boundaries.length) return text + value;
@@ -123,7 +130,8 @@ function splitProportional(text, sourceLineLengths) {
   if (count <= 1) return clean;
   if (!clean) return Array(count).fill('').join('\n');
 
-  const words = clean.split(' ').filter(Boolean);
+  // Spaces inside voice labels and tag attributes are not line boundaries.
+  const words = clean.match(/(?:<[^>]*>|\{\\[^}]*\}|\S)+/g) || [];
   if (words.length >= count) {
     const totalWeight = sourceLineLengths.reduce((sum, value) => sum + value, 0) || count;
     const lengths = words.map((word) => [...word].length);
@@ -157,24 +165,14 @@ function splitProportional(text, sourceLineLengths) {
     return lines.join('\n');
   }
 
-  const chars = [...clean];
-  const totalWeight = sourceLineLengths.reduce((sum, value) => sum + value, 0) || count;
-  const lines = [];
-  let cursor = 0;
-  for (let line = 0; line < count; line += 1) {
-    if (line === count - 1) { lines.push(chars.slice(cursor).join('').trim()); break; }
-    const remaining = count - line - 1;
-    const take = Math.max(1, Math.min(chars.length - cursor - remaining, Math.round(chars.length * sourceLineLengths[line] / totalWeight)));
-    lines.push(chars.slice(cursor, cursor + take).join('').trim());
-    cursor += take;
-  }
-  return lines.join('\n');
+  // A shorter translation cannot fill every line without splitting words.
+  return words.join('\n');
 }
 
 /**
  * Restore original tags, entities, ASS overrides and line breaks in a
  * translated cue. Missing markers fall back to deterministic restoration so
- * the result is always safe subtitle text with the original line count.
+ * the result keeps the original line count where word boundaries allow it.
  *
  * @param {ReturnType<typeof prepareCueTranslation>} prepared
  * @param {string} translated
@@ -182,22 +180,22 @@ function splitProportional(text, sourceLineLengths) {
  */
 export function restoreCueTranslation(prepared, translated) {
   const tokens = prepared.tokens || [];
-  const sourceLength = tokens.reduce((max, token) => Math.max(max, token.offset + token.value.length), 0) || 1;
+  const sourceLength = prepared.sourceLength;
   let text = String(translated ?? '').replace(/\r\n?/g, '\n').trim();
   if (!text) return '';
 
   // Emphasis tags were sent as asterisks. Map each asterisk back to the next
   // such token; extras introduced by a model are dropped, missing ones are
   // restored by the normal missing-marker fallback below.
-  const emphasisTokens = tokens.map((token, index) => ({ ...token, index })).filter((token) => token.emphasis);
-  if (emphasisTokens.length) {
+  const emphasisGroups = [];
+  tokens.forEach((token, index) => {
+    if (!token.emphasis) return;
+    if (token.nested) emphasisGroups[emphasisGroups.length - 1] += marker(index);
+    else emphasisGroups.push(marker(index));
+  });
+  if (emphasisGroups.length) {
     let star = 0;
-    text = text.replace(/\*/g, () => {
-      if (star >= emphasisTokens.length) return '';
-      const index = emphasisTokens[star].index;
-      star += 1;
-      return marker(index);
-    });
+    text = text.replace(/\*/g, () => emphasisGroups[star++] || '');
   }
 
   const occurrences = [];
@@ -234,8 +232,7 @@ export function restoreCueTranslation(prepared, translated) {
     }
     const missingInline = inlineTokens.filter((token) => !seen.has(token.index));
     for (const token of missingInline) {
-      if (token.value.startsWith('</') || token.value.startsWith('{\\')) {
-        // Closing tags and ASS overrides naturally close at the end of the cue.
+      if (token.value.startsWith('</')) {
         text += marker(token.index);
       } else if (token.value.startsWith('<') && !token.value.startsWith('</')) {
         const ratio = tokenInsertionRatio(token, sourceLength);
@@ -256,7 +253,7 @@ export function restoreCueTranslation(prepared, translated) {
       if (token.value.startsWith('<') && !token.value.startsWith('</')) {
         const ratio = tokenInsertionRatio(token, sourceLength);
         text = ratio <= 0 ? marker(index) + text : insertMarkerAtRatio(text, marker(index), ratio);
-      } else if (token.value.startsWith('</') || token.value.startsWith('{\\')) {
+      } else if (token.value.startsWith('</')) {
         text += marker(index);
       } else {
         text = insertMarkerAtRatio(text, marker(index), tokenInsertionRatio(token, sourceLength));
@@ -287,7 +284,7 @@ export function restoreCueTranslation(prepared, translated) {
     }
     if (token) {
       if (!token.spaceBefore) chunk = chunk.replace(/[ \t]+$/, '');
-      else if (!chunk && restored && !/\s$/.test(restored)) restored += ' ';
+      else if ((chunk || restored) && !/\s$/.test(chunk || restored)) chunk += ' ';
       restored += chunk + token.value;
       last = match.index + match[0].length;
       if (!token.spaceAfter) {
@@ -303,7 +300,7 @@ export function restoreCueTranslation(prepared, translated) {
   let tail = text.slice(last);
   if (pendingSpace && tail && !/^\s/.test(tail) && !/^[.,!?;:…»)”"']/.test(tail)) restored += ' ';
   restored += tail;
-  text = restored.replace(/⟦\s*\d+\s*⟧/g, '');
+  text = restored;
 
   if (useLineMarkers) {
     // Line-break markers are real newlines again. Clean spaces around them and
