@@ -18,8 +18,9 @@
     <link rel="stylesheet" href="../../pechat-na-a4/style.css">
     <link rel="stylesheet" href="../../tools.css">
     <link rel="stylesheet" href="../../refresh.css">
+    <link rel="stylesheet" href="../../shared/simple-tool.css">
   </head>
-  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+  <body class="tool-page simple-tool" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="site-header">
@@ -79,45 +80,50 @@
             <div class="inline-actions">
               <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Clear" aria-label="Clear">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-trash"></use></svg>
-              </button>
+              <span class="clear-label">Clear</span></button>
             </div>
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
             <div class="queue" id="queue" aria-live="polite"></div>
           </div>
           <div class="controls__section" data-file-ready>
-            <div class="section-head"><h3>Size</h3></div>
+            <span class="quick-title">Longest side</span>
             <div class="tool-presets" role="group" aria-label="Quick long-side presets">
-              <button class="button button--ghost" type="button" data-resize-preset="1920" aria-pressed="false">1920 px</button>
-              <button class="button button--ghost" type="button" data-resize-preset="1280" aria-pressed="true">1280 px</button>
               <button class="button button--ghost" type="button" data-resize-preset="800" aria-pressed="false">800 px</button>
+              <button class="button button--ghost" type="button" data-resize-preset="1280" aria-pressed="true">1280 px</button>
+              <button class="button button--ghost" type="button" data-resize-preset="1920" aria-pressed="false">1920 px</button>
             </div>
-            <fieldset class="field field--fieldset">
-              <legend>How to set the size</legend>
-              <div class="segmented segmented--stack">
-                <label><input type="radio" name="resizeMode" value="long-side" checked><span>By long side</span></label>
-                <label><input type="radio" name="resizeMode" value="exact"><span>Exact width and height</span></label>
+            <details class="advanced">
+              <summary><span>Custom size and proportions</span><span class="advanced__value"></span></summary>
+              <div class="advanced__body">
+                <fieldset class="field field--fieldset">
+                  <legend>How to set the size</legend>
+                  <div class="segmented segmented--stack">
+                    <label><input type="radio" name="resizeMode" value="long-side" checked><span>By long side</span></label>
+                    <label><input type="radio" name="resizeMode" value="exact"><span>Exact width and height</span></label>
+                  </div>
+                </fieldset>
+                <div class="field" id="longSideField">
+                  <label for="longSide">Long side, px</label>
+                  <input id="longSide" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="1280" aria-describedby="longSideHelp longSideError">
+                  <p class="help" id="longSideHelp">64–12,000 px. Upscaling is off by default.</p>
+                  <p class="field-error" id="longSideError" hidden></p>
+                </div>
+                <div class="pdf-toolbar" id="exactFields" hidden>
+                  <div class="field">
+                    <label for="targetWidth">Width, px</label>
+                    <input id="targetWidth" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="For example 1200">
+                  </div>
+                  <div class="field">
+                    <label for="targetHeight">Height, px</label>
+                    <input id="targetHeight" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="For example 800">
+                  </div>
+                </div>
+                <p class="field-error" id="exactError" hidden></p>
+                <label class="check-row"><input id="lockAspect" type="checkbox" checked>Keep proportions</label>
+                <label class="check-row"><input id="allowUpscale" type="checkbox">Allow upscaling</label>
               </div>
-            </fieldset>
-            <div class="field" id="longSideField">
-              <label for="longSide">Long side, px</label>
-              <input id="longSide" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="1280" aria-describedby="longSideHelp longSideError">
-              <p class="help" id="longSideHelp">64–12,000 px. Upscaling is off by default.</p>
-              <p class="field-error" id="longSideError" hidden></p>
-            </div>
-            <div class="pdf-toolbar" id="exactFields" hidden>
-              <div class="field">
-                <label for="targetWidth">Width, px</label>
-                <input id="targetWidth" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="For example 1200">
-              </div>
-              <div class="field">
-                <label for="targetHeight">Height, px</label>
-                <input id="targetHeight" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="For example 800">
-              </div>
-            </div>
-            <p class="field-error" id="exactError" hidden></p>
-            <label class="check-row"><input id="lockAspect" type="checkbox" checked>Keep proportions</label>
-            <label class="check-row"><input id="allowUpscale" type="checkbox">Allow upscaling</label>
+            </details>
             <p class="notice" id="resizeNotice" hidden></p>
             <div class="tool-actions"><button class="button button--primary" id="resizeBtn" type="button" disabled>Resize photos</button></div>
             <progress class="tool-progress" id="resizeProgress" aria-label="Photo resize" hidden></progress>

@@ -141,30 +141,47 @@
           </div>
 
           <div class="controls__section" data-file-ready>
-            <div class="section-head"><h3>File size</h3></div>
-            <div class="tool-presets" role="group" aria-label="File size presets">
-              <button class="button button--ghost" type="button" data-photo-preset="0.5" aria-pressed="false">500 KB</button>
-              <button class="button button--ghost" type="button" data-photo-preset="1" aria-pressed="true">1 MB</button>
-              <button class="button button--ghost" type="button" data-photo-preset="2" aria-pressed="false">2 MB</button>
-              <button class="button button--ghost" type="button" data-photo-preset="custom" aria-pressed="false" aria-controls="fieldLimit">Custom…</button>
+            <div id="photoMethod">
+              <label for="compressionMethod">Compression mode</label>
+              <select id="compressionMethod" data-choices>
+                <option value="limit">Target size</option>
+                <option value="quality">Quality</option>
+              </select>
             </div>
-            <div class="field" id="fieldLimit" hidden>
-                <label for="limitMb">Maximum size per file (MB)</label>
-                <input
-                  id="limitMb"
-                  type="text"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  spellcheck="false"
-                  value="1"
-                  aria-describedby="limitHelp limitError"
-                >
-                <p class="help" id="limitHelp">1 MB = 1,000,000 bytes</p>
-                <p class="field-error" id="limitError" hidden></p>
+            <div id="photoLimit">
+              <span class="quick-title">Size per photo</span>
+              <div class="tool-presets" role="group" aria-label="File size presets">
+                <button class="button button--ghost" type="button" data-photo-preset="0.5" aria-pressed="false">500 KB</button>
+                <button class="button button--ghost" type="button" data-photo-preset="1" aria-pressed="true">1 MB</button>
+                <button class="button button--ghost" type="button" data-photo-preset="2" aria-pressed="false">2 MB</button>
+                <button class="button button--ghost" type="button" data-photo-preset="custom" aria-pressed="false" aria-controls="fieldLimit">Custom…</button>
+              </div>
+              <p class="help">A larger limit can preserve more detail.</p>
+              <div class="field" id="fieldLimit" hidden>
+                  <label for="limitMb">Maximum size per file (MB)</label>
+                  <input
+                    id="limitMb"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    spellcheck="false"
+                    value="1"
+                    aria-describedby="limitHelp limitError"
+                  >
+                  <p class="help" id="limitHelp">1 MB = 1,000,000 bytes</p>
+                  <p class="field-error" id="limitError" hidden></p>
+              </div>
+            </div>
+            <div id="photoQuality" hidden>
+              <p class="help">No size limit. Quality applies to JPG and WebP only.</p>
             </div>
             <details class="advanced" id="compressionAdvanced">
               <summary><span>Advanced settings</span><span class="advanced__value" id="compressionSummary"></span></summary>
               <div class="advanced__body">
+                <div class="field" id="qualitySlider" hidden>
+                  <label for="quality">JPG and WebP quality <output for="quality"></output></label>
+                  <input type="range" id="quality" min="30" max="100" value="90" data-values="65 90 98" data-levels="Quality" data-level-target="photoQuality">
+                </div>
                 <div class="field" id="fieldWidth">
                   <label for="maxWidth">Maximum width, pixels</label>
                   <input
@@ -184,7 +201,7 @@
                   <div class="segmented">
                     <label>
                       <input type="radio" name="format" value="keep" checked>
-                      <span>Keep original format</span>
+                      <span>Original</span>
                     </label>
                     <label>
                       <input type="radio" name="format" value="jpeg">

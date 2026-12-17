@@ -330,9 +330,17 @@ function render() {
       [...state.results.values()].some((r) => r.status === 'error'),
     error: state.errors.length > 0 || !el.processError.hidden,
   });
+  const settings = readSettings();
+  const summary = el.longSide.closest('details').querySelector('.advanced__value');
+  const customSide = Number.isFinite(settings.longSide) &&
+    !Array.from(el.presets).some(p => Number(p.dataset.resizePreset) === settings.longSide);
+  summary.textContent = settings.mode === 'exact'
+    ? `${settings.width || '…'} × ${settings.height || '…'} px`
+    : (customSide ? `${settings.longSide} px` : '');
+  el.lockAspect.closest('label').hidden = settings.mode !== 'exact';
   for (const preset of el.presets) {
     preset.setAttribute('aria-pressed', String(
-      mode() === 'long-side' && Number(preset.dataset.resizePreset) === readSettings().longSide,
+      settings.mode === 'long-side' && Number(preset.dataset.resizePreset) === settings.longSide,
     ));
   }
 }
@@ -383,7 +391,7 @@ function renderResults() {
     .map((item) => state.results.get(item.id))
     .filter((result) => result?.status === 'ok');
   el.resultEmpty.hidden = state.items.length > 0;
-  el.resultBody.hidden = state.items.length === 0;
+  el.resultBody.hidden = !state.busy && state.results.size === 0;
   el.resultList.hidden = state.items.length === 0;
   el.resultBadge.textContent = state.busy
     ? t('Обрабатываем', 'Processing')

@@ -18,8 +18,9 @@
     <link rel="stylesheet" href="../pechat-na-a4/style.css">
     <link rel="stylesheet" href="../tools.css">
     <link rel="stylesheet" href="../refresh.css">
+    <link rel="stylesheet" href="../shared/simple-tool.css">
   </head>
-  <body class="tool-page" data-has-file="false" data-tool-state="empty">
+  <body class="tool-page simple-tool" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">К содержимому</a>
 
     <header class="site-header">
@@ -79,45 +80,50 @@
             <div class="inline-actions">
               <button class="icon-button icon-button--danger" id="clearAll" type="button" data-tip="Очистить" aria-label="Очистить">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-trash"></use></svg>
-              </button>
+              <span class="clear-label">Очистить</span></button>
             </div>
             <p class="status status--file" id="fileStatus" role="status" aria-live="polite"></p>
             <ul class="file-error-list" id="fileErrors" role="alert" hidden></ul>
             <div class="queue" id="queue" aria-live="polite"></div>
           </div>
           <div class="controls__section" data-file-ready>
-            <div class="section-head"><h3>Размер</h3></div>
+            <span class="quick-title">Длинная сторона</span>
             <div class="tool-presets" role="group" aria-label="Быстрый выбор длинной стороны">
-              <button class="button button--ghost" type="button" data-resize-preset="1920" aria-pressed="false">1920 px</button>
-              <button class="button button--ghost" type="button" data-resize-preset="1280" aria-pressed="true">1280 px</button>
               <button class="button button--ghost" type="button" data-resize-preset="800" aria-pressed="false">800 px</button>
+              <button class="button button--ghost" type="button" data-resize-preset="1280" aria-pressed="true">1280 px</button>
+              <button class="button button--ghost" type="button" data-resize-preset="1920" aria-pressed="false">1920 px</button>
             </div>
-            <fieldset class="field field--fieldset">
-              <legend>Как задать размер</legend>
-              <div class="segmented segmented--stack">
-                <label><input type="radio" name="resizeMode" value="long-side" checked><span>По длинной стороне</span></label>
-                <label><input type="radio" name="resizeMode" value="exact"><span>Точная ширина и высота</span></label>
+            <details class="advanced">
+              <summary><span>Свой размер и пропорции</span><span class="advanced__value"></span></summary>
+              <div class="advanced__body">
+                <fieldset class="field field--fieldset">
+                  <legend>Как задать размер</legend>
+                  <div class="segmented segmented--stack">
+                    <label><input type="radio" name="resizeMode" value="long-side" checked><span>По длинной стороне</span></label>
+                    <label><input type="radio" name="resizeMode" value="exact"><span>Точная ширина и высота</span></label>
+                  </div>
+                </fieldset>
+                <div class="field" id="longSideField">
+                  <label for="longSide">Длинная сторона, px</label>
+                  <input id="longSide" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="1280" aria-describedby="longSideHelp longSideError">
+                  <p class="help" id="longSideHelp">64–12 000 px. Увеличение выключено по умолчанию.</p>
+                  <p class="field-error" id="longSideError" hidden></p>
+                </div>
+                <div class="pdf-toolbar" id="exactFields" hidden>
+                  <div class="field">
+                    <label for="targetWidth">Ширина, px</label>
+                    <input id="targetWidth" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Например, 1200">
+                  </div>
+                  <div class="field">
+                    <label for="targetHeight">Высота, px</label>
+                    <input id="targetHeight" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Например, 800">
+                  </div>
+                </div>
+                <p class="field-error" id="exactError" hidden></p>
+                <label class="check-row"><input id="lockAspect" type="checkbox" checked>Сохранять пропорции</label>
+                <label class="check-row"><input id="allowUpscale" type="checkbox">Разрешить увеличение</label>
               </div>
-            </fieldset>
-            <div class="field" id="longSideField">
-              <label for="longSide">Длинная сторона, px</label>
-              <input id="longSide" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="1280" aria-describedby="longSideHelp longSideError">
-              <p class="help" id="longSideHelp">64–12 000 px. Увеличение выключено по умолчанию.</p>
-              <p class="field-error" id="longSideError" hidden></p>
-            </div>
-            <div class="pdf-toolbar" id="exactFields" hidden>
-              <div class="field">
-                <label for="targetWidth">Ширина, px</label>
-                <input id="targetWidth" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Например, 1200">
-              </div>
-              <div class="field">
-                <label for="targetHeight">Высота, px</label>
-                <input id="targetHeight" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Например, 800">
-              </div>
-            </div>
-            <p class="field-error" id="exactError" hidden></p>
-            <label class="check-row"><input id="lockAspect" type="checkbox" checked>Сохранять пропорции</label>
-            <label class="check-row"><input id="allowUpscale" type="checkbox">Разрешить увеличение</label>
+            </details>
             <p class="notice" id="resizeNotice" hidden></p>
             <div class="tool-actions"><button class="button button--primary" id="resizeBtn" type="button" disabled>Изменить размер</button></div>
             <progress class="tool-progress" id="resizeProgress" aria-label="Изменение размера фотографий" hidden></progress>

@@ -200,6 +200,7 @@ def run():
 
         page.goto(origin+'/en/image-converter/')
         page.locator('#fileInput').set_input_files('tests/fixtures/photo-1000x500.png')
+        page.locator('details:has(.ai-box) > summary').click()
         describe = page.get_by_role('button', name='Create description', exact=True)
         expect(describe).to_be_enabled(); describe.click()
         expect(page.locator('.ai-text')).to_have_text('A blue square on a white background.')

@@ -1,3 +1,4 @@
+import { bindQuickSettings } from '../shared/quick-settings.js';
 import { mountImageDescription } from '../shared/ai-experiments.js';
 import { initLanguage } from '../shared/lang.js';
 import { makeIcon } from '../shared/icons.js';
@@ -25,6 +26,7 @@ import { convertHeif, MAX_HEIF_FILES, heifErrorMessage } from '../shared/heif.js
 import { acquireHeavyTask } from '../shared/heavy-task.js';
 
 if (isActiveView(import.meta.url)) {
+  bindQuickSettings(document.body);
 
 const IS_EN = String(document.documentElement.lang || 'ru').toLowerCase().startsWith('en');
 const t = (ru, en) => (IS_EN ? en : ru);
@@ -190,7 +192,7 @@ function validate(settings = readSettings()) {
   el.qualityError.hidden = true;
   el.quality.removeAttribute('aria-invalid');
   let valid = true;
-  if (settings.format !== 'png' &&
+  if (!el.fieldQuality.hidden &&
       (!Number.isInteger(settings.quality) || settings.quality < 30 || settings.quality > 100)) {
     el.qualityError.textContent = t(
       'Введите целое число от 30 до 100.',
@@ -301,13 +303,15 @@ function invalidateResults() {
 
 function render() {
   cancelHeif.hidden = !state.controller;
-  if (imageAI.root) imageAI.root.hidden = state.items.length === 0;
+  if (imageAI.root) imageAI.root.hidden = !state.items.some(item => !item.heif);
   imageAI.update();
   showSelected(state.items.length > 0);
   renderQueue();
   renderResults();
   const settings = readSettings();
-  if (el.fieldQuality) el.fieldQuality.hidden = settings.format === 'png';
+  el.fieldQuality.hidden = settings.format === 'png' ||
+    !state.items.some(item => item.heif || item.sourceType !== mimeForFormat(settings.format));
+  if (!HEIF_ONLY) pageBody.querySelector('#heicHelp').hidden = !state.items.some(item => item.heif);
   if (el.fieldAnimated) {
     el.fieldAnimated.hidden = !state.items.some((item) => item.animated);
   }

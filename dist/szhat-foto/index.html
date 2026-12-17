@@ -140,30 +140,47 @@
           </div>
 
           <div class="controls__section" data-file-ready>
-            <div class="section-head"><h3>Размер файла</h3></div>
-            <div class="tool-presets" role="group" aria-label="Быстрый выбор размера">
-              <button class="button button--ghost" type="button" data-photo-preset="0.5" aria-pressed="false">500 КБ</button>
-              <button class="button button--ghost" type="button" data-photo-preset="1" aria-pressed="true">1 МБ</button>
-              <button class="button button--ghost" type="button" data-photo-preset="2" aria-pressed="false">2 МБ</button>
-              <button class="button button--ghost" type="button" data-photo-preset="custom" aria-pressed="false" aria-controls="fieldLimit">Другой…</button>
+            <div id="photoMethod">
+              <label for="compressionMethod">Как сжать</label>
+              <select id="compressionMethod" data-choices>
+                <option value="limit">По размеру</option>
+                <option value="quality">По качеству</option>
+              </select>
             </div>
-            <div class="field" id="fieldLimit" hidden>
-                <label for="limitMb">Размер каждого файла, не больше (МБ)</label>
-                <input
-                  id="limitMb"
-                  type="text"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  spellcheck="false"
-                  value="1"
-                  aria-describedby="limitHelp limitError"
-                >
-                <p class="help" id="limitHelp">1 МБ = 1 000 000 байт</p>
-                <p class="field-error" id="limitError" hidden></p>
+            <div id="photoLimit">
+              <span class="quick-title">Размер каждого фото</span>
+              <div class="tool-presets" role="group" aria-label="Быстрый выбор размера">
+                <button class="button button--ghost" type="button" data-photo-preset="0.5" aria-pressed="false">500 КБ</button>
+                <button class="button button--ghost" type="button" data-photo-preset="1" aria-pressed="true">1 МБ</button>
+                <button class="button button--ghost" type="button" data-photo-preset="2" aria-pressed="false">2 МБ</button>
+                <button class="button button--ghost" type="button" data-photo-preset="custom" aria-pressed="false" aria-controls="fieldLimit">Другой…</button>
+              </div>
+              <p class="help">Чем больше лимит, тем больше деталей можно сохранить.</p>
+              <div class="field" id="fieldLimit" hidden>
+                  <label for="limitMb">Размер каждого файла, не больше (МБ)</label>
+                  <input
+                    id="limitMb"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    spellcheck="false"
+                    value="1"
+                    aria-describedby="limitHelp limitError"
+                  >
+                  <p class="help" id="limitHelp">1 МБ = 1 000 000 байт</p>
+                  <p class="field-error" id="limitError" hidden></p>
+              </div>
+            </div>
+            <div id="photoQuality" hidden>
+              <p class="help">Без лимита на размер файла. Качество меняется только у JPG и WebP.</p>
             </div>
             <details class="advanced" id="compressionAdvanced">
               <summary><span>Дополнительные настройки</span><span class="advanced__value" id="compressionSummary"></span></summary>
               <div class="advanced__body">
+                <div class="field" id="qualitySlider" hidden>
+                  <label for="quality">Качество JPG и WebP <output for="quality"></output></label>
+                  <input type="range" id="quality" min="30" max="100" value="90" data-values="65 90 98" data-levels="Качество" data-level-target="photoQuality">
+                </div>
                 <div class="field" id="fieldWidth">
                   <label for="maxWidth">Максимальная ширина, пиксели</label>
                   <input
@@ -183,7 +200,7 @@
                   <div class="segmented">
                     <label>
                       <input type="radio" name="format" value="keep" checked>
-                      <span>Сохранить исходный формат</span>
+                      <span>Как есть</span>
                     </label>
                     <label>
                       <input type="radio" name="format" value="jpeg">

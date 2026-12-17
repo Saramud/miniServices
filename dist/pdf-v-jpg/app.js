@@ -1,3 +1,4 @@
+import { bindQuickSettings } from '../shared/quick-settings.js';
 import { initLanguage } from '../shared/lang.js';
 import { makeIcon } from '../shared/icons.js';
 import { isActiveView } from '../shared/nav-guard.js';
@@ -21,6 +22,7 @@ import { buildBlobZip } from '../shared/zip.js';
 import { triggerDownload } from '../shared/image-tools.js';
 
 if (isActiveView(import.meta.url)) {
+  bindQuickSettings(document.body);
 
 const IS_EN = String(document.documentElement.lang || 'ru').toLowerCase().startsWith('en');
 const t = (ru, en) => (IS_EN ? en : ru);

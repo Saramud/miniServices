@@ -50,7 +50,33 @@
 <p class="help" id="fileHelp">One video up to 200 MiB and 10 minutes. MOV, MP4, WebM, MKV or AVI, subject to decoder support. Processing stays on this device. The engine is downloaded on first use.</p><details class="device-size"><summary>File limit: 200 MiB</summary><p>This file is processed in browser memory: close other tabs or pick a smaller file if it does not fit.</p></details></div>
 <button id="clearAll" type="button" class="button button--ghost">Clear</button><p class="status" id="fileStatus" role="status" aria-live="polite"></p>
 <video class="media-source" id="sourceVideo" controls muted playsinline preload="metadata" aria-label="Source preview"></video></div>
-<div class="controls__section" data-file-ready><div class="media-fields"><label for="targetMB">Target size, MB</label><input id="targetMB" type="text" inputmode="decimal" value="10" data-media-setting><div class="media-presets"><button type="button" data-target-mb="5" data-media-setting>5 MB</button><button type="button" data-target-mb="10" data-media-setting>10 MB</button><button type="button" data-target-mb="25" data-media-setting>25 MB</button><button type="button" data-target-mb="50" data-media-setting>50 MB</button></div><p class="help">1 MB = 1,000,000 bytes. Re-encoding can reduce quality.</p><details class="advanced"><summary>More settings</summary><label for="compressionMethod">Mode</label><select id="compressionMethod" data-media-setting><option value="limit">Fit size limit</option><option value="quality">Balanced quality (no size guarantee)</option></select><label for="resolution">Resolution, no upscaling</label><select id="resolution" data-media-setting><option value="auto">Auto</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></details></div><div class="media-actions"><button id="startBtn" type="button" class="button button--primary" disabled>Compress video</button><button id="cancelBtn" type="button" class="button button--ghost" hidden>Cancel</button></div><progress id="processProgress" class="process-progress" aria-label="Processing" hidden></progress><p id="processStatus" role="status" aria-live="polite"></p></div></section>
+<div class="controls__section" data-file-ready><div class="media-fields">
+  <label for="compressionMethod">Compression mode</label>
+  <select id="compressionMethod" data-choices data-media-setting>
+    <option value="limit">Target size</option>
+    <option value="quality">Quality</option>
+  </select>
+  <div id="videoLimit" class="media-fields">
+    <div class="quick-options" role="group" aria-label="Size limit"><button type="button" data-target-mb="5" data-media-setting>5 MB</button><button type="button" data-target-mb="10" data-media-setting>10 MB</button><button type="button" data-target-mb="25" data-media-setting>25 MB</button><button type="button" data-target-mb="50" data-media-setting>50 MB</button></div>
+    <button type="button" class="custom-limit" id="customTarget" aria-controls="customLimit" aria-expanded="false" data-media-setting>Custom size…</button>
+    <div id="customLimit" class="media-fields" hidden>
+      <label for="targetMB">Custom limit, MB</label>
+      <input id="targetMB" type="text" inputmode="decimal" value="10" data-media-setting>
+    </div>
+    <p class="help">A smaller limit may reduce quality.</p>
+  </div>
+  <div id="videoQuality" hidden>
+    <p class="help">This mode has no file size limit.</p>
+  </div>
+  <details class="advanced">
+    <summary><span>Advanced settings</span><span class="advanced__value" id="videoSummary"></span></summary>
+    <div class="media-fields" id="crfSettings" hidden>
+      <label for="crf">Lower CRF gives higher quality. <output for="crf"></output></label>
+      <input type="range" id="crf" min="16" max="35" value="23" data-levels="Video quality" data-values="29 23 18" data-level-target="videoQuality" data-media-setting>
+    </div>
+    <div class="media-fields"><label for="resolution">Resolution, no upscaling</label><select id="resolution" data-media-setting><option value="auto">Auto</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></div>
+  </details>
+</div><div class="media-actions"><button id="startBtn" type="button" class="button button--primary" disabled>Compress video</button><button id="cancelBtn" type="button" class="button button--ghost" hidden>Cancel</button></div><progress id="processProgress" class="process-progress" aria-label="Processing" hidden></progress><p id="processStatus" role="status" aria-live="polite"></p></div></section>
 <section class="panel result-panel" aria-labelledby="result-title"><div class="panel__head"><h2 id="result-title" tabindex="-1">Result</h2></div><div class="media-result"><p id="resultEmpty">The result will appear here after processing.</p><div id="resultBody" hidden><label class="result-name"><span class="sr-only">File name</span><input id="resultName" class="result-name__input" type="text" autocomplete="off" spellcheck="false" maxlength="90" aria-describedby="resultNameHint"><span class="result-name__ext" id="resultExt" aria-hidden="true"></span></label><p class="help result-name__hint" id="resultNameHint">You can change the name before downloading.</p><p id="resultMeta"></p><audio id="resultAudio" controls preload="metadata" hidden></audio><video id="resultVideo" controls playsinline preload="metadata" hidden></video><img id="resultGif" alt="Animated GIF preview" hidden><div class="media-actions"><button id="downloadBtn" type="button" class="button button--primary" disabled>Download</button><a id="continueSpeech" class="button button--ghost" href="../video-to-srt/" hidden>Transcribe speech</a></div></div></div></section></div>
 <details class="guide" id="guide"><summary>Help and limits</summary><div class="guide__body"><p>If processing fails, try a smaller file or another codec. Cancel stops the worker. Source files are not changed or saved automatically.</p><p><a href="../../konvertirovat-video/vendor/NOTICE.txt">FFmpeg.wasm · MIT / GPL-2.0-or-later</a></p></div></details>
       <p class="related-tools">For a short silent loop, <a href="../video-to-gif/">make a GIF</a>. If your player cannot open the original, <a href="../video-converter/">convert the video to MP4</a>.</p>

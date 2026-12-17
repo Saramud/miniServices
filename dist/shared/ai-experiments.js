@@ -5,7 +5,12 @@ import { readHiddenToolIds } from './hidden-tools.js';
 
 export function mountImageDescription(container, { en, getImages }) {
   const t = (ru, english) => en ? english : ru;
-  const box = createAIBox(container, { en, experimental: true, title: t('Описание изображения', 'Image description') });
+  const title = t('Описание изображения', 'Image description');
+  const details = element('details', '', 'advanced');
+  details.append(element('summary', title));
+  container.append(details);
+  const box = createAIBox(details, { en, experimental: true, title });
+  box.root.querySelector('h3').remove();
   const label = element('label', t('Изображение', 'Image'));
   const select = element('select'); label.append(select); box.controls.append(label);
   box.controls.append(element('p', t('Краткий ALT-текст на английском. Выберите одно изображение из списка.', 'Concise English alt text. Choose one image from the list.'), 'ai-note'));
@@ -29,7 +34,7 @@ export function mountImageDescription(container, { en, getImages }) {
       renderText(output, text, 'en'); appendTextDownload(output, text, `${safeBase(signature)}-alt.txt`, en);
     });
   });
-  refresh(); return { update, root: box.root };
+  refresh(); return { update, root: details };
 }
 
 if (typeof document !== 'undefined' && isActiveView(import.meta.url) && document.getElementById('aiPlanner')) {

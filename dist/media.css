@@ -3,8 +3,11 @@
 .media-fields { display: grid; gap: 16px; }
 .media-fields label { display: grid; gap: 6px; color: var(--ink); font-size: .9rem; }
 .media-fields input, .media-fields select { width: 100%; min-width: 0; padding: 10px; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
-.media-presets, .media-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
-.media-presets button { min-height: 40px; padding: 8px 12px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+.media-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+[data-media-mode="compress"] .media-actions .button { width: 100%; min-height: 48px; }
+.media-fields .advanced { margin-top: 0; }
+.media-fields .advanced .media-fields { gap: 6px; margin-bottom: 12px; }
+.media-fields #videoLimit { gap: 8px; }
 .media-result { padding: 20px; overflow-wrap: anywhere; }
 .media-result video, .media-result audio, .media-result img { display: block; width: 100%; max-height: 420px; object-fit: contain; margin: 16px 0; }
 .media-result [hidden] { display: none; }
@@ -15,3 +18,15 @@ body[data-media-mode]:not([data-has-file="true"]) .tool-main .dropzone { backgro
 body[data-media-mode] .tool-main .dropzone__title { color: var(--on-accent); }
 body[data-media-mode][data-has-file="true"] .tool-main .dropzone__title { color: var(--accent-strong); }
 @media (max-width: 480px) { .media-actions button, .media-actions a { width: 100%; } .media-result { padding: 16px; } }
+
+.media-fields .custom-limit {
+  justify-self: start;
+  padding: 0;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-strong);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+}
+.media-fields .custom-limit[aria-expanded="true"] { display: none; }

@@ -524,21 +524,205 @@ input:disabled {
   background: var(--surface);
 }
 
-.advanced summary::before {
-  width: 8px;
-  height: 8px;
-  margin-inline: 4px;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  border-radius: 0;
-  background: transparent;
-  content: "";
-  transform: rotate(-45deg);
+.tool-page .advanced > summary {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 44px;
+  gap: 9px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
 }
 
-.advanced[open] summary::before {
+.advanced > summary::-webkit-details-marker { display: none; }
+
+.tool-page .advanced > summary::before {
   content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  color: var(--accent-strong);
+  background: currentColor;
+  mask: url("./shared/gear.svg") center / contain no-repeat;
+  transform: none;
+}
+
+.tool-page .advanced > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 5px 4px auto;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
   transform: rotate(45deg);
+}
+
+.tool-page .advanced[open] > summary::after {
+  margin-block: 4px 0;
+  transform: rotate(225deg);
+}
+
+.advanced > summary .advanced__value {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.advanced > summary:has(.advanced__value)::after { margin-left: 0; }
+
+#photoMethod { margin-bottom: 16px; }
+.tool-page .advanced input[type="range"] {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.tool-page .advanced label:has(output) {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tool-page .advanced output { font-weight: 650; color: var(--accent-strong); }
+.tool-page .advanced:has(.field-error:not([hidden])) > summary { color: var(--danger); }
+.tool-page .advanced:not([open]):has(.field-error:not([hidden])) .advanced__value {
+  display: none;
+}
+.quick-setting { min-width: 0; }
+.quick-setting + .quick-setting { margin-top: 6px; }
+.photo-settings .quick-setting { margin: 15px 0; }
+
+.quick-title {
+  display: block;
+  margin: 0 0 7px;
+  color: var(--ink);
+  font: 650 14px/1.4 var(--font-sans);
+}
+
+.quick-options,
+body.simple-tool .tool-presets {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+}
+
+.quick-options button,
+body.simple-tool .tool-presets .button {
+  min-height: 44px;
+  min-width: 0;
+  padding: 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font: 600 14px/1.3 var(--font-sans);
+  white-space: normal;
+  text-wrap: balance;
+  cursor: pointer;
+}
+
+.quick-options button:hover:not(:disabled),
+body.simple-tool .tool-presets .button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.quick-options button[aria-pressed="true"],
+body.simple-tool .tool-presets .button[aria-pressed="true"] {
+  color: var(--accent-strong);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.quick-options button:disabled { opacity: .6; cursor: default; }
+.quick-options button:focus-visible,
+.advanced > summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.quality-bars {
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  height: 18px;
+  gap: 3px;
+  margin-bottom: 6px;
+}
+.quality-bars i {
+  width: 5px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.quality-bars i:nth-child(2) { height: 12px; }
+.quality-bars i:nth-child(3) { height: 17px; }
+.quality-bars .filled { background: currentColor; }
+.quick-options button:has(.quality-bars) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 12px;
+}
+
+.tool-page :is(.check-row, .checkbox, .scan-checkbox, .poster-check__toggle) {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.tool-page :is(.check-row, .checkbox, .scan-checkbox, .poster-check__toggle) input[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--muted);
+  cursor: pointer;
+}
+
+.tool-page :is(.check-row, .checkbox, .scan-checkbox, .poster-check__toggle) input[type="checkbox"]::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.tool-page :is(.check-row, .checkbox, .scan-checkbox, .poster-check__toggle) input[type="checkbox"]:checked {
+  background: var(--accent);
+}
+.tool-page :is(.check-row, .checkbox, .scan-checkbox, .poster-check__toggle) input[type="checkbox"]:checked::before {
+  transform: translateX(16px);
+}
+
+@media (forced-colors: active) {
+  .quick-options button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+  .tool-page :is(.check-row, .checkbox, .scan-checkbox, .poster-check__toggle) input[type="checkbox"] {
+    appearance: auto;
+  }
+}
+
+@media (max-width: 540px) {
+  .quick-options button,
+  body.simple-tool .tool-presets .button { font-size: 13px; }
+  .quick-options:has(button:nth-child(4)),
+  body.simple-tool .tool-presets:has(button:nth-child(4)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .check input,

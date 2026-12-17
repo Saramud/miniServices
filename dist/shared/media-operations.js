@@ -64,10 +64,12 @@ export function buildAudioArgs(input, output, { format = 'mp3', bitrate = 192 } 
   } else base[base.indexOf('-b:a') + 1] = `${bitrate}k`;
   return base;
 }
-export function buildCompressionArgs(input, output, { budget, resolution, quality = false }) {
+export function buildCompressionArgs(input, output, { budget, resolution, quality = false, crf = 23 }) {
   const args = buildVideoArgs(input, output);
   args[args.indexOf('-vf') + 1] = scaleForResolution(resolution);
-  if (!quality) {
+  if (quality) {
+    args[args.indexOf('-crf') + 1] = String(crf);
+  } else {
     const index = args.indexOf('-crf'); args.splice(index, 2, '-b:v', String(budget.video));
   }
   args[args.indexOf('-b:a') + 1] = String(budget.audio || 128000);

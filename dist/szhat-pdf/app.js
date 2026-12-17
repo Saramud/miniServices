@@ -1,3 +1,4 @@
+import { bindQuickSettings } from '../shared/quick-settings.js';
 import { initLanguage } from '../shared/lang.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
@@ -19,6 +20,7 @@ import { formatPdfBytes, pdfErrorMessage, plural, setStatus } from '../shared/pd
 import { triggerDownload } from '../shared/image-tools.js';
 
 if (isActiveView(import.meta.url)) {
+  bindQuickSettings(document.body);
 
 const IS_EN = String(document.documentElement.lang || 'ru').toLowerCase().startsWith('en');
 const t = (ru, en) => (IS_EN ? en : ru);

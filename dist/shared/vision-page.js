@@ -1,3 +1,4 @@
+import { bindQuickSettings } from './quick-settings.js';
 import { initLanguage } from './lang.js';
 import { isActiveView } from './nav-guard.js';
 import { bindFilePicker, setToolState } from './tool-ui.js';
@@ -12,6 +13,7 @@ import { removeBackground, compositeBackground } from './background.js';
 import { idPhotoSize, buildIdSheet } from './id-photo.js';
 
 if (isActiveView(import.meta.url)) {
+  bindQuickSettings(document.body);
   const body = document.body, en = document.documentElement.lang === 'en';
   const t = (ru, english) => en ? english : ru, $ = (id) => body.querySelector(`#${id}`), mode = body.dataset.visionMode;
   let file, decoded, crop, preview, output, sheet, mask, controller, lease, inputURL, outputURL, token = 0;
@@ -220,7 +222,15 @@ if (isActiveView(import.meta.url)) {
   $('copyBtn')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText($('textResult').value); report(t('Текст скопирован.', 'Text copied.')); } catch { $('textResult').focus(); $('textResult').select(); report(t('Нажмите Ctrl+C, чтобы скопировать выделенный текст.', 'Press Ctrl+C to copy the selected text.')); } });
   $('textResult')?.addEventListener('input', () => { if (output) output.blob = new Blob([$('textResult').value], { type: 'text/plain;charset=utf-8' }); });
   for (const field of fields) field.addEventListener('change', () => { invalidate(); report(''); syncCrop(['rotation', 'widthMM', 'heightMM', 'sizePreset'].includes(field.id)); });
-  $('sizePreset')?.addEventListener('change', () => { if ($('sizePreset').value !== 'custom') { const [w, h] = $('sizePreset').value.split('x'); $('widthMM').value = w; $('heightMM').value = h; syncCrop(true); } });
+  $('sizePreset')?.addEventListener('change', () => {
+    const preset = $('sizePreset').value;
+    $('customSize').hidden = preset !== 'custom';
+    if (preset === 'custom') return;
+    const [w, h] = preset.split('x');
+    $('widthMM').value = w;
+    $('heightMM').value = h;
+    syncCrop(true);
+  });
   for (const id of ['widthMM', 'heightMM']) $(id)?.addEventListener('input', () => { $('sizePreset').value = 'custom'; invalidate(); syncCrop(true); });
   $('resetCrop')?.addEventListener('click', () => { invalidate(); syncCrop(true); });
   const canvas = $('cropCanvas'); let drag;

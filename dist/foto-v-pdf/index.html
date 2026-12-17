@@ -147,7 +147,7 @@
         <div class="photo-settings" role="group" aria-label="Настройки PDF">
           <label class="photo-row" for="paperSelect">
             <span>Формат страницы</span>
-            <select id="paperSelect" name="paper">
+            <select id="paperSelect" data-choices name="paper">
               <option value="a4" selected>A4</option>
               <option value="a3">A3</option>
               <option value="letter">US Letter</option>
@@ -156,7 +156,7 @@
 
           <label class="photo-row" for="weightSelect">
             <span>Размер файла</span>
-            <select id="weightSelect" name="weightMode">
+            <select id="weightSelect" data-choices name="weightMode">
               <option value="none" selected>Без лимита</option>
               <option value="preset">До 2 МБ</option>
               <option value="limit">Свой размер</option>

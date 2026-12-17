@@ -79,13 +79,18 @@
               </div>
             </fieldset>
             <div class="field" id="qualityField">
-              <label for="quality">JPEG quality, 30–100</label>
-              <input id="quality" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="90" aria-describedby="qualityError">
-              <p class="field-error" id="qualityError" hidden></p>
+              <details class="advanced">
+                <summary><span>Exact quality</span><span class="advanced__value"></span></summary>
+                <div class="advanced__body">
+                  <label for="quality">JPEG quality, 30–100</label>
+                  <input id="quality" data-levels="Quality" data-values="65 90 98" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="90" aria-describedby="qualityError">
+                  <p class="field-error" id="qualityError" hidden></p>
+                </div>
+              </details>
             </div>
             <div class="field">
               <label for="renderMode">Image size</label>
-              <select id="renderMode">
+              <select id="renderMode" data-choices>
                 <option value="normal">Normal, up to 1600 px</option>
                 <option value="print">For print, up to 2400 px</option>
               </select>

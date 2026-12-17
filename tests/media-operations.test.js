@@ -46,6 +46,11 @@ test('new commands select real MP3/WAV, bounded bitrate H.264 and palette GIF wi
   assert.ok(wav.includes('pcm_s16le')); assert.equal(wav.includes('-b:a'), false); assert.ok(wav.includes('wav'));
   const compressed = buildCompressionArgs('in.mov', 'out.mp4', { budget: { video: 500000, audio: 96000 }, resolution: 720 });
   assert.equal(compressed.includes('-crf'), false); assert.ok(compressed.includes('500000')); assert.ok(compressed.includes('libx264')); assert.ok(compressed.includes('yuv420p')); assert.ok(compressed.includes('+faststart'));
+  for (const crf of [29, 23, 18]) {
+    const args = buildCompressionArgs('in.mp4', 'out.mp4', { budget: { audio: 128000 }, resolution: 1080, quality: true, crf });
+    assert.equal(args[args.indexOf('-crf') + 1], String(crf));
+    assert.equal(args.includes('-b:v'), false);
+  }
   const gif = buildGifArgs('in.mp4', 'out.gif', { start: 1, end: 3, side: 320, fps: 12 });
   assert.ok(gif.includes('-an')); assert.ok(gif.includes('0')); assert.match(gif[gif.indexOf('-filter_complex') + 1], /palettegen.*paletteuse/);
 });

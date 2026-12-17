@@ -93,12 +93,17 @@
               </select>
             </div>
 
-            <div class="crop-fields">
-              <div class="field"><label for="cropX">X, px</label><input id="cropX" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="0"></div>
-              <div class="field"><label for="cropY">Y, px</label><input id="cropY" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="0"></div>
-              <div class="field"><label for="cropW">Ширина, px</label><input id="cropW" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
-              <div class="field"><label for="cropH">Высота, px</label><input id="cropH" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
-            </div>
+            <details class="advanced">
+              <summary><span>Точные координаты</span></summary>
+              <div class="advanced__body">
+                <div class="crop-fields">
+                  <div class="field"><label for="cropX">X, px</label><input id="cropX" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="0"></div>
+                  <div class="field"><label for="cropY">Y, px</label><input id="cropY" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="0"></div>
+                  <div class="field"><label for="cropW">Ширина, px</label><input id="cropW" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+                  <div class="field"><label for="cropH">Высота, px</label><input id="cropH" type="text" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+                </div>
+              </div>
+            </details>
             <p class="field-error" id="cropError" hidden></p>
             <p class="help" id="cropHelp">Обрезка измеряется после поворота. Выделите область на предпросмотре или измените числа.</p>
 

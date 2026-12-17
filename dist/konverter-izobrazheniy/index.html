@@ -98,14 +98,19 @@
               </div>
             </fieldset>
             <div class="field" id="fieldQuality">
-              <label for="quality">Качество JPEG/WebP, 30–100</label>
-              <input id="quality" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="90" aria-describedby="qualityHelp qualityError">
-              <p class="help" id="qualityHelp">Действует только при смене формата. PNG сохраняется без потерь.</p>
-              <p class="field-error" id="qualityError" hidden></p>
+              <details class="advanced">
+                <summary><span>Точное качество</span><span class="advanced__value"></span></summary>
+                <div class="advanced__body">
+                  <label for="quality">Качество JPEG/WebP, 30–100</label>
+                  <input id="quality" data-levels="Качество" data-values="65 90 98" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="90" aria-describedby="qualityHelp qualityError">
+                  <p class="help" id="qualityHelp">Действует только при смене формата. PNG сохраняется без потерь.</p>
+                  <p class="field-error" id="qualityError" hidden></p>
+                </div>
+              </details>
             </div>
             <label class="check-row" id="fieldAnimated"><input id="allowAnimated" type="checkbox">Сохранить первый кадр анимированных PNG/WebP</label>
             <p class="notice" id="formatNotice" hidden></p>
-            <p class="help">HEIC/HEIF: сохраняется основное изображение; HDR, профиль, дополнительные кадры могут быть потеряны. Предпросмотр — после конвертации.</p><div class="tool-actions"><button class="button button--primary" id="convertBtn" type="button" disabled>Конвертировать фото</button></div>
+            <p class="help" id="heicHelp" hidden>HEIC/HEIF: сохраняется основное изображение; HDR, профиль, дополнительные кадры могут быть потеряны. Предпросмотр — после конвертации.</p><div class="tool-actions"><button class="button button--primary" id="convertBtn" type="button" disabled>Конвертировать фото</button></div>
             <progress class="tool-progress" id="convertProgress" aria-label="Конвертация фотографий" hidden></progress>
             <p class="status" id="processStatus" role="status" aria-live="polite"></p>
             <p class="error-text" id="processError" role="alert" hidden></p>

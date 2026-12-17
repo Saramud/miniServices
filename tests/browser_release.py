@@ -229,6 +229,7 @@ def check_release(root):
             "document.querySelector('#cropCanvas').width > 0 && document.body.dataset.hasFile === 'true'"
         )
         page.locator("#rotateRight").click()
+        page.locator('details:has(#cropX) > summary').click()
         for field, value in [("#cropX", "10"), ("#cropY", "20"), ("#cropW", "200"), ("#cropH", "300")]:
             page.locator(field).fill(value)
             page.locator(field).press("Enter")

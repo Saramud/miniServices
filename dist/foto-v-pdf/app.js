@@ -1,3 +1,4 @@
+import { bindQuickSettings } from '../shared/quick-settings.js';
 import { initLanguage } from '../shared/lang.js';
 import { makeIcon } from '../shared/icons.js';
 import {
@@ -37,6 +38,7 @@ import { registerDestination, bindOutputAction } from '../shared/handoff.js';
 import { registerResultAction } from '../shared/files-action.js';
 
 if (isActiveView(import.meta.url)) {
+  bindQuickSettings(document.body);
 
 const jobRoute = location.pathname + location.search;
 const IS_EN = String(document.documentElement.lang || 'ru')

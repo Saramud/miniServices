@@ -68,7 +68,9 @@ def run():
         audio=Path(tmp)/'audio.mp3';downloaded.value.save_as(audio); info=probe(audio)
         assert [stream['codec_type'] for stream in info['streams']]==['audio']
         assert info['streams'][0]['codec_name']=='mp3';assert abs(float(info['format']['duration'])-3)<.15
-        page.locator('#audioFormat').select_option('wav');process('wav-warm')
+        page.locator('[data-setting="audioFormat"] button[value="wav"]').click()
+        expect(page.locator('#mp3Settings')).to_be_hidden()
+        process('wav-warm')
         expect(page.locator('#resultName')).to_have_value('with-audio-audio')
         assert page.locator('#resultExt').inner_text()=='.wav'
         wav=download('audio.wav')
@@ -90,6 +92,14 @@ def run():
 
         open_tool('/en/compress-video/','with-audio.mp4');process('compress-unchanged')
         assert download('original.mp4').read_bytes()==(FIXTURES/'with-audio.mp4').read_bytes()
+        page.locator('[data-setting="compressionMethod"] button[value="quality"]').click()
+        expect(page.locator('#targetMB')).to_be_hidden()
+        page.locator('[data-setting="crf"] button[value="18"]').click()
+        expect(page.locator('#crf')).to_have_value('18')
+        process('compress-quality')
+        assert probe(download('quality.mp4'))['streams'][0]['codec_name']=='h264'
+        page.locator('[data-setting="compressionMethod"] button[value="limit"]').click()
+        page.locator('#customTarget').click()
         page.locator('#targetMB').fill('0.05');process('compress-size')
         compressed=download('compressed.mp4');assert compressed.stat().st_size<=50000
         info=probe(compressed);video=next(stream for stream in info['streams'] if stream['codec_type']=='video')
@@ -100,13 +110,14 @@ def run():
         expect(page.locator('#processStatus')).to_contain_text('could not fit',timeout=120000)
         expect(page.locator('#resultBody')).to_be_hidden()
         for file in ['silent-portrait.mp4','vfr.mp4']:
-            open_tool('/en/compress-video/',file);page.locator('#targetMB').fill('0.04');process('compress-'+file)
+            open_tool('/en/compress-video/',file);page.locator('#customTarget').click();page.locator('#targetMB').fill('0.04');process('compress-'+file)
             out=download('portrait.mp4');assert out.stat().st_size<=40000
             data=probe(out);assert all(stream['codec_type']!='audio' for stream in data['streams'])
         print('PASS: real target bytes, faststart/H.264/yuv420p, unchanged original, VFR and silent portrait')
 
         open_tool('/en/video-to-gif/','with-audio.mp4')
-        page.locator('#gifStart').fill('1');page.locator('#gifEnd').fill('2.5');page.locator('#gifSide').select_option('320')
+        page.locator('#gifStart').fill('1');page.locator('#gifEnd').fill('2.5');page.locator('[data-setting="gifSide"] button[value="320"]').click()
+        expect(page.locator('#gifFps')).to_have_value('8')
         process('gif');out=download('clip.gif');data=out.read_bytes();assert data[:6] in [b'GIF87a',b'GIF89a']
         with Image.open(out) as im:
             assert im.size==(256,144);assert im.n_frames>1;assert im.info.get('loop')==0

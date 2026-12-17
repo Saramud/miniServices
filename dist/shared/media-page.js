@@ -1,3 +1,4 @@
+import { bindQuickSettings } from './quick-settings.js';
 import { initLanguage } from './lang.js';
 import { isActiveView } from './nav-guard.js';
 import { bindFilePicker, setToolState } from './tool-ui.js';
@@ -13,6 +14,7 @@ import { MEDIA_LIMITS, MediaError, validateMediaOptions, compressionBudget, comp
   buildAudioArgs, buildCompressionArgs, buildGifArgs, mediaFilename, estimateGifSize } from './media-operations.js';
 
 if (isActiveView(import.meta.url)) {
+  bindQuickSettings(document.body);
   const body = document.body;
   const en = document.documentElement.lang === 'en';
   const t = (ru, english) => en ? english : ru;
@@ -32,7 +34,7 @@ if (isActiveView(import.meta.url)) {
   }
   function settings() {
     return mode === 'audio' ? { format: $('audioFormat').value, bitrate: Number($('audioBitrate').value) }
-      : mode === 'compress' ? { targetMB: Number($('targetMB').value.replace(',', '.')), method: $('compressionMethod').value, resolution: $('resolution').value }
+      : mode === 'compress' ? { targetMB: Number($('targetMB').value.replace(',', '.')), method: $('compressionMethod').value, crf: Number($('crf').value), resolution: $('resolution').value }
       : { start: Number($('gifStart').value.replace(',', '.')), end: Number($('gifEnd').value.replace(',', '.')), side: Number($('gifSide').value), fps: Number($('gifFps').value) };
   }
   function stop(message = '') {
@@ -46,6 +48,23 @@ if (isActiveView(import.meta.url)) {
   }
   function render(failed = false) {
     updateEstimate();
+    if (mode === 'audio') $('mp3Settings').hidden = $('audioFormat').value !== 'mp3';
+    if (mode === 'compress') {
+      const config = settings();
+      const bySize = config.method === 'limit';
+      $('videoLimit').hidden = !bySize;
+      $('videoQuality').hidden = bySize;
+      $('crfSettings').hidden = bySize;
+      const custom = !$('customLimit').hidden;
+      $('customTarget').setAttribute('aria-expanded', String(custom));
+      for (const preset of body.querySelectorAll('[data-target-mb]')) {
+        preset.setAttribute('aria-pressed', String(!custom && Number(preset.dataset.targetMb) === config.targetMB));
+      }
+      $('videoSummary').textContent = [
+        !bySize && !$('videoQuality').querySelector('[aria-pressed="true"]') ? `CRF ${config.crf}` : '',
+        config.resolution !== 'auto' ? `${config.resolution}p` : '',
+      ].filter(Boolean).join(' · ');
+    }
     showSelected(Boolean(file));
     setToolState($('dropzone'), { hasFile: Boolean(file), processing: Boolean(controller), success: Boolean(result), error: failed });
     $('startBtn').disabled = !file || Boolean(controller) || Boolean(release);
@@ -157,7 +176,7 @@ if (isActiveView(import.meta.url)) {
             const budget = quality ? { video: 1500000, audio: 128000 } : compressionBudget(config.targetMB * 1_000_000, probe.duration, probe.hasAudio, attempt, previous);
             const resolution = compressionResolution(config.resolution, budget.video);
             status.textContent = t(`Кодируем: попытка ${attempt + 1} из ${quality ? 1 : MEDIA_LIMITS.attempts}…`, `Encoding: attempt ${attempt + 1} of ${quality ? 1 : MEDIA_LIMITS.attempts}…`);
-            const bytes = await engine.exec(buildCompressionArgs(engine.input.path, 'output.mp4', { budget, resolution, quality }), 'output.mp4');
+            const bytes = await engine.exec(buildCompressionArgs(engine.input.path, 'output.mp4', { budget, resolution, quality, crf: config.crf }), 'output.mp4');
             abort.signal.throwIfAborted();
             if (quality || bytes.length <= config.targetMB * 1_000_000) { blob = new Blob([bytes], { type: 'video/mp4' }); break; }
             previous = { video: budget.video, bytes: bytes.length };
@@ -209,7 +228,18 @@ if (isActiveView(import.meta.url)) {
   for (const field of body.querySelectorAll('[data-media-setting]')) field.addEventListener(field.matches('input') ? 'input' : 'change', () => stop());
   if (mode === 'gif') for (const field of body.querySelectorAll('[data-media-setting]')) field.addEventListener('input', updateEstimate);
   if (mode === 'gif') for (const id of ['gifStart', 'gifEnd']) $(id).addEventListener('input', () => { defaultGifRange = false; });
-  for (const preset of body.querySelectorAll('[data-target-mb]')) preset.addEventListener('click', () => { stop(); $('targetMB').value = preset.dataset.targetMb; });
+  $('customTarget')?.addEventListener('click', () => {
+    $('customLimit').hidden = false;
+    $('customTarget').setAttribute('aria-expanded', 'true');
+    for (const preset of body.querySelectorAll('[data-target-mb]')) preset.setAttribute('aria-pressed', 'false');
+    $('targetMB').focus();
+    $('targetMB').select();
+  });
+  for (const preset of body.querySelectorAll('[data-target-mb]')) preset.addEventListener('click', () => {
+    $('customLimit').hidden = true;
+    $('targetMB').value = preset.dataset.targetMb;
+    stop();
+  });
   const getOutputs = () => result ? [{ blob: result.blob, filename: resultDownloadName(), kind: mode === 'audio' ? 'audio' : mode === 'gif' ? 'gif' : 'video', mime: result.blob.type }] : [];
   registerResultAction(getOutputs);
   bindOutputAction($('continueSpeech'), getOutputs, (message) => { status.textContent = message; });

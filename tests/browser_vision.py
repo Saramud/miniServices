@@ -36,8 +36,8 @@ def run():
    path=Path(tmp)/name;downloaded.value.save_as(path);return path
   expected=json.loads((FIXTURES/'expected.json').read_text(encoding='utf-8'))
   for name,language in [('english','eng'),('russian','rus'),('mixed','rus+eng'),('long-word','eng'),('low-contrast','rus+eng'),('rotated','rus'),('blank','rus+eng')]:
-   open_tool('/en/image-to-text/',name+'.png');page.locator('#ocrLanguage').select_option(language)
-   if name=='rotated':page.locator('#rotation').select_option('90')
+   open_tool('/en/image-to-text/',name+'.png');page.locator(f'[data-setting="ocrLanguage"] button[value="{language}"]').click()
+   if name=='rotated':page.locator('[data-setting="rotation"] button[value="90"]').click()
    process('ocr-'+name);text=page.locator('#textResult').input_value()
    # Whitespace-normalized metrics avoid counting the engine's blank paragraph lines as character errors.
    normalized=' '.join(text.split());reference=' '.join(expected[name].split())
@@ -64,7 +64,7 @@ def run():
   # Compare BOTH actual models on each fixed image, inspect alpha and dimensions.
   for name,mask_name in [('product','product-mask.png'),('grace-hopper','portrait-mask.png')]:
    for model in ['u2netp','modnet']:
-    open_tool('/en/remove-background/',name+('.jpg' if name=='grace-hopper' else '.png'));page.locator('#backgroundMode').select_option(model);process(name+'-'+model)
+    open_tool('/en/remove-background/',name+('.jpg' if name=='grace-hopper' else '.png'));page.locator(f'[data-setting="backgroundMode"] button[value="{model}"]').click();process(name+'-'+model)
     output=download(name+'-'+model+'.png');im=Image.open(output);assert im.mode=='RGBA';assert im.size==Image.open(FIXTURES/(name+('.jpg' if name=='grace-hopper' else '.png'))).size
     alpha=im.getchannel('A');assert alpha.getextrema()[0]<10 and alpha.getextrema()[1]>245
     actual=alpha.point(lambda x:255 if x>=128 else 0);reference=Image.open(FIXTURES/mask_name);intersection=sum(ImageChops.multiply(actual,reference).get_flattened_data())/255;union=sum(ImageChops.lighter(actual,reference).get_flattened_data())/255
@@ -87,7 +87,7 @@ def run():
   for w,h,x,y in placements:assert abs(float(w)-35*72/25.4)<.002 and abs(float(h)-45*72/25.4)<.002
   assert '28.346 28.346 28.346 28.346 re S' in content
   assert len(list(p.images))==1;assert list(p.images)[0].image.size==(413,531)
-  page.locator('#sizePreset').select_option('50x50');page.locator('#dpi').select_option('600');page.locator('#cropWidth').fill('200');page.locator('#cropWidth').dispatch_event('change');process('id-square');assert Image.open(download('square.jpg')).size==(1181,1181)
+  page.locator('[data-setting="sizePreset"] button[value="50x50"]').click();page.locator('details:has(#dpi) summary').click();page.locator('#dpi').select_option('600');page.locator('details:has(#cropWidth) summary').click();page.locator('#cropWidth').fill('200');page.locator('#cropWidth').dispatch_event('change');process('id-square');assert Image.open(download('square.jpg')).size==(1181,1181)
   # Pointer and numeric crop change the same frame; rotation works on a landscape image.
   before=page.locator('#cropX').input_value()
   canvas=page.locator('#cropCanvas')
@@ -98,7 +98,7 @@ def run():
   page.mouse.move(box['x']+box['width']/2+20,box['y']+box['height']/2)
   page.mouse.up()
   assert page.locator('#cropX').input_value()!=before
-  page.locator('#rotation').select_option('90');process('id-rotated');assert Image.open(download('rotated-id.jpg')).size==(1181,1181)
+  page.locator('[data-setting="rotation"] button[value="90"]').click();process('id-rotated');assert Image.open(download('rotated-id.jpg')).size==(1181,1181)
   # Live same-tab handoff binds the shared entry module on each real route.
   open_tool('/en/image-to-text/','english.png');page.locator('#cropLink').click();expect(page).to_have_url(origin+'/en/crop-image/');expect(page.locator('#fileStatus')).to_contain_text('1400 × 600')
   open_tool('/en/remove-background/','grace-hopper.jpg');process('background-for-handoff');page.locator('#continueLink').click();expect(page).to_have_url(origin+'/en/id-photo-maker/');expect(page.locator('#fileStatus')).to_contain_text('cutout.png');process('id-from-background')

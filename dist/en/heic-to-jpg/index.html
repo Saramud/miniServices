@@ -97,10 +97,15 @@
               </div>
             </fieldset>
             <div class="field" id="fieldQuality">
-              <label for="quality">JPEG quality, 30–100</label>
-              <input id="quality" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="90" aria-describedby="qualityHelp qualityError">
-              <p class="help" id="qualityHelp">Used only when the format changes. PNG stays lossless.</p>
-              <p class="field-error" id="qualityError" hidden></p>
+              <details class="advanced">
+                <summary><span>Exact quality</span><span class="advanced__value"></span></summary>
+                <div class="advanced__body">
+                  <label for="quality">JPEG quality, 30–100</label>
+                  <input id="quality" data-levels="Quality" data-values="65 90 98" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value="90" aria-describedby="qualityHelp qualityError">
+                  <p class="help" id="qualityHelp">Used only when the format changes. PNG stays lossless.</p>
+                  <p class="field-error" id="qualityError" hidden></p>
+                </div>
+              </details>
             </div>
             <label class="check-row" id="fieldAnimated" hidden><input id="allowAnimated" type="checkbox">Keep the first frame of animated PNG/WebP</label>
             <p class="notice" id="formatNotice" hidden></p>

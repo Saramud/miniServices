@@ -1,4 +1,5 @@
 import { initLanguage } from '../shared/lang.js';
+import { bindQuickSettings } from '../shared/quick-settings.js';
 import { makeIcon } from '../shared/icons.js';
 import {
   MAX_FILE_BYTES,
@@ -44,6 +45,12 @@ const el = {
   fileErrors: $('fileErrors'),
   queue: $('queue'),
   limitMb: $('limitMb'),
+  method: $('compressionMethod'),
+  methodGroup: $('photoMethod'),
+  sizeGroup: $('photoLimit'),
+  qualityGroup: $('photoQuality'),
+  quality: $('quality'),
+  qualitySlider: $('qualitySlider'),
   customLimit: $('fieldLimit'),
   presets: document.querySelectorAll('[data-photo-preset]'),
   advancedSummary: $('compressionSummary'),
@@ -112,6 +119,7 @@ function init() {
     acceptInputs: (files, { mode }) => addFiles(files, { replace: mode === 'replace' }),
   });
   initLanguage();
+  bindQuickSettings(pageBody);
   bindAdvancedSettings(pageBody);
   el.clearAll.addEventListener('click', () => {
     clearAll();
@@ -144,6 +152,8 @@ function init() {
   el.queue.addEventListener('click', onQueueAction);
 
   el.limitMb.addEventListener('input', markReady);
+  el.method.addEventListener('change', markReady);
+  el.quality.addEventListener('input', markReady);
   el.maxWidth.addEventListener('input', markReady);
   for (const preset of el.presets) {
     preset.addEventListener('click', () => {
@@ -414,12 +424,14 @@ function renderResults() {
           ? t('Обрабатываем…', 'Processing…')
           : t('Ожидает обработки', 'Waiting to be processed');
     } else if (result.status === 'ok') {
-      const base = result.unchanged
-        ? t(
-            'Укладывается в заданный размер. Исходник не изменился.',
-            'Meets the size limit. The original is unchanged.',
-          )
-        : t('Укладывается в заданный размер.', 'Meets the size limit.');
+      let base;
+      if (result.qualityMode) {
+        base = result.unchanged ? t('Сохранён оригинал.', 'Original kept.') : t('Готово.', 'Done.');
+      } else {
+        base = result.unchanged
+          ? t('Укладывается в заданный размер. Исходник не изменился.', 'Meets the size limit. The original is unchanged.')
+          : t('Укладывается в заданный размер.', 'Meets the size limit.');
+      }
       status.textContent =
         result.unchanged || !item.animated
           ? base
@@ -544,14 +556,18 @@ function readSettings() {
     if (input.checked) format = input.value;
   }
 
-  return { limitMb, maxWidth, format };
+  const canChooseQuality = format === 'keep'
+    ? state.items.some(item => item.sourceType !== 'image/png')
+    : format !== 'png';
+  const quality = canChooseQuality && el.method.value === 'quality' ? Number(el.quality.value) : null;
+  return { limitMb, maxWidth, format, canChooseQuality, quality };
 }
 
 function validate(settings = readSettings()) {
   clearSettingsErrors();
   let valid = true;
 
-  if (!Number.isFinite(settings.limitMb) || settings.limitMb <= 0) {
+  if (!settings.quality && (!Number.isFinite(settings.limitMb) || settings.limitMb <= 0)) {
     el.limitError.textContent = t(
       'Введите предел больше нуля, например 1 (МБ).',
       'Enter a limit above zero, for example 1 (MB).',
@@ -559,7 +575,7 @@ function validate(settings = readSettings()) {
     el.limitError.hidden = false;
     el.limitMb.setAttribute('aria-invalid', 'true');
     valid = false;
-  } else if (settings.limitMb > 25) {
+  } else if (!settings.quality && settings.limitMb > 25) {
     el.limitError.textContent = t(
       'Предел не может быть больше 25 МБ.',
       'The limit cannot be above 25 MB.',
@@ -590,10 +606,9 @@ function validate(settings = readSettings()) {
 
 function settingsValid() {
   const settings = readSettings();
+  const validLimit = Number.isFinite(settings.limitMb) && settings.limitMb > 0 && settings.limitMb <= 25;
   return (
-    Number.isFinite(settings.limitMb) &&
-    settings.limitMb > 0 &&
-    settings.limitMb <= 25 &&
+    (settings.quality !== null || validLimit) &&
     (settings.maxWidth === null ||
       (Number.isFinite(settings.maxWidth) &&
         settings.maxWidth >= 64 &&
@@ -711,12 +726,8 @@ async function processItem(item, settings, token) {
       ? Math.min(item.widthPx, Math.round(settings.maxWidth))
       : item.widthPx;
 
-  const alreadyFits =
-    settings.format === 'keep' &&
-    item.sizeBytes <= limitBytes &&
-    (settings.maxWidth === null || item.widthPx <= settings.maxWidth);
-
-  if (alreadyFits) {
+  const canKeepOriginal = settings.format === 'keep' && widthCap === item.widthPx;
+  function original() {
     const sourceExt = extensionForType(item.sourceType);
     const nameExt = (
       String(item.name).match(/\.([^.]+)$/)?.[1] || ''
@@ -725,6 +736,7 @@ async function processItem(item, settings, token) {
       nameExt === sourceExt || (sourceExt === 'jpg' && nameExt === 'jpeg');
     return {
       status: 'ok',
+      qualityMode: settings.quality !== null,
       unchanged: true,
       finalBlob:
         item.blob.type === item.sourceType
@@ -734,6 +746,10 @@ async function processItem(item, settings, token) {
       originalBytes: item.sizeBytes,
       finalName: extensionMatches ? item.name : `${base}.${sourceExt}`,
     };
+  }
+
+  if (canKeepOriginal && (settings.quality ? format === 'png' : item.sizeBytes <= limitBytes)) {
+    return original();
   }
 
   const finalName = `${base}.${extensionForType(mime)}`;
@@ -748,6 +764,17 @@ async function processItem(item, settings, token) {
         'Этот браузер не умеет сохранять WebP. Выберите JPEG или PNG.',
         'This browser cannot save WebP. Choose JPEG or PNG.',
       ),
+    };
+  }
+
+  if (settings.quality) {
+    const rendered = await renderImageBlob(item.blob, {
+      maxWidth: widthCap, format, quality: settings.quality / 100, allowWebp: true,
+    });
+    if (canKeepOriginal && rendered.blob.size >= item.sizeBytes) return original();
+    return {
+      status: 'ok', qualityMode: true, unchanged: false, originalBytes: item.sizeBytes,
+      finalBlob: rendered.blob, finalBytes: rendered.blob.size, finalName,
     };
   }
 
@@ -838,6 +865,9 @@ function updateButtons() {
   el.zipBtn.dataset.tip = el.zipLabel.textContent;
 
   const settings = readSettings();
+  el.methodGroup.hidden = !settings.canChooseQuality;
+  el.sizeGroup.hidden = settings.quality !== null;
+  el.qualityGroup.hidden = el.qualitySlider.hidden = settings.quality === null;
   for (const preset of el.presets) {
     const selected = el.customLimit.hidden
       ? Number(preset.dataset.photoPreset) === settings.limitMb
@@ -845,12 +875,14 @@ function updateButtons() {
     preset.setAttribute('aria-pressed', String(selected));
   }
   el.advancedSummary.textContent = [
+    settings.quality && !el.qualityGroup.querySelector('[aria-pressed="true"]')
+      ? t(`Качество ${settings.quality}`, `Quality ${settings.quality}`) : '',
     settings.maxWidth > 0 ? t(`Ширина до ${settings.maxWidth} пкс`, `Up to ${settings.maxWidth} px wide`) : '',
     settings.format !== 'keep' ? (settings.format === 'webp' ? 'WebP' : settings.format.toUpperCase()) : '',
   ].filter(Boolean).join(' · ');
   const warnings = [];
   if (state.items.some((item) => item.animated && (settings.format !== 'keep' ||
-    item.sizeBytes > Math.round(settings.limitMb * 1_000_000) ||
+    (settings.quality ? item.sourceType !== 'image/png' : item.sizeBytes > Math.round(settings.limitMb * 1_000_000)) ||
     (settings.maxWidth !== null && item.widthPx > settings.maxWidth)))) {
     warnings.push(t('У анимированных файлов, которые нужно сжать или преобразовать, останется первый кадр.', 'Animated files that need compression or conversion will keep only the first frame.'));
   }

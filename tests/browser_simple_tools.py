@@ -143,10 +143,50 @@ def check_converter_fields(browser, origin):
     page.locator("#fileInput").set_input_files(str(FIX / "photo-1000x500.png"))
     page.wait_for_function("document.body.dataset.hasFile === 'true'")
     expect(page.locator("#fieldQuality")).to_be_visible()
+    levels = page.locator('[data-setting="quality"] button')
+    expect(levels.nth(1)).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#quality")).to_be_hidden()
+    levels.first.click()
+    expect(page.locator("#quality")).to_have_value("65")
+    page.locator("#convertBtn").click()
+    expect(page.locator("#downloadBtn")).to_be_visible()
+    levels.last.click()
+    expect(page.locator("#quality")).to_have_value("98")
+    expect(page.locator("#downloadBtn")).to_be_hidden()
+    page.locator("#fieldQuality summary").click()
+    page.locator("#quality").fill("77")
+    expect(page.locator('[data-setting="quality"] [aria-pressed="true"]')).to_have_count(0)
+    expect(page.locator("#fieldQuality summary")).to_contain_text("77")
     page.locator('input[name="format"][value="png"]').check()
     expect(page.locator("#fieldQuality")).to_be_hidden()
     page.locator('input[name="format"][value="jpeg"]').check()
     expect(page.locator("#fieldQuality")).to_be_visible()
+    page.close()
+
+
+def check_photo_quality(browser, origin):
+    page = browser.new_page(locale="ru-RU", viewport={"width": 320, "height": 740})
+    page.goto(origin + "/szhat-foto/")
+    page.locator("#fileInput").set_input_files(FIX / "vision" / "grace-hopper.jpg")
+    page.locator('[data-setting="compressionMethod"] button[value="quality"]').click()
+    expect(page.locator("#photoLimit")).to_be_hidden()
+    expect(page.locator("#quality")).to_be_hidden()
+    page.locator('[data-setting="quality"] button[value="65"]').click()
+    expect(page.locator("#quality")).to_have_value("65")
+    page.locator("#compressionAdvanced summary").click()
+    page.locator("#quality").press("ArrowRight")
+    expect(page.locator("#quality")).to_have_value("66")
+    expect(page.locator("#compressionSummary")).to_contain_text("66")
+    page.locator("#compressionAdvanced summary").click()
+    page.locator("#compressBtn").click()
+    with page.expect_download() as download:
+        page.locator("#downloadPhotoBtn").click()
+    original = FIX / "vision" / "grace-hopper.jpg"
+    with Image.open(download.value.path()) as result, Image.open(original) as source:
+        assert result.format == "JPEG"
+        assert result.size == source.size
+        assert download.value.path().stat().st_size < original.stat().st_size
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.close()
 
 
@@ -175,6 +215,8 @@ def check_resize_and_split(browser, origin):
     page.locator("#fileInput").set_input_files(FIX / "photo-1000x500.png")
     side = page.locator("#longSide")
     resize = page.locator("#resizeBtn")
+    expect(side).to_be_hidden()
+    page.locator("details.advanced summary").click()
     side.fill("63")
     expect(resize).to_be_disabled()
     expect(page.locator("#longSideError")).to_be_visible()
@@ -233,6 +275,7 @@ def main():
         browser = pw.chromium.launch(channel="chrome")
         check_desktop(browser, origin)
         check_converter_fields(browser, origin)
+        check_photo_quality(browser, origin)
         check_mobile(browser, origin)
         check_resize_and_split(browser, origin)
         check_start_over(browser, origin)

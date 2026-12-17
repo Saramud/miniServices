@@ -672,6 +672,7 @@ svg {
    the last button push the layout 33px wider at 768/900. Anchor the tip to the
    button's right edge instead. */
 .files-item__actions [data-tip]::after,
+.batch-row__actions [data-tip]::after,
 .queue-item__actions [data-tip]::after {
   left: auto;
   right: 0;
@@ -679,6 +680,7 @@ svg {
 }
 
 .files-item__actions [data-tip]:is(:hover, :focus-visible)::after,
+.batch-row__actions [data-tip]:is(:hover, :focus-visible)::after,
 .queue-item__actions [data-tip]:hover::after,
 .queue-item__actions [data-tip]:focus-visible::after {
   transform: translateY(0);

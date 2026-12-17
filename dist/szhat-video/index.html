@@ -50,7 +50,33 @@
 <p class="help" id="fileHelp">Один ролик до 200 МиБ и 10 минут. MOV, MP4, WebM, MKV или AVI при поддержке декодера. Обработка на устройстве. Движок загружается при первом запуске.</p><details class="device-size"><summary>Лимит файла: 200 МиБ</summary><p>Файл обрабатывается в памяти браузера: если её не хватает, закройте другие вкладки или возьмите файл поменьше.</p></details></div>
 <button id="clearAll" type="button" class="button button--ghost">Очистить</button><p class="status" id="fileStatus" role="status" aria-live="polite"></p>
 <video class="media-source" id="sourceVideo" controls muted playsinline preload="metadata" aria-label="Предпросмотр исходника"></video></div>
-<div class="controls__section" data-file-ready><div class="media-fields"><label for="targetMB">Лимит, МБ</label><input id="targetMB" type="text" inputmode="decimal" value="10" data-media-setting><div class="media-presets"><button type="button" data-target-mb="5" data-media-setting>5 МБ</button><button type="button" data-target-mb="10" data-media-setting>10 МБ</button><button type="button" data-target-mb="25" data-media-setting>25 МБ</button><button type="button" data-target-mb="50" data-media-setting>50 МБ</button></div><p class="help">1 МБ = 1 000 000 байт. При перекодировании качество может снизиться.</p><details class="advanced"><summary>Дополнительные настройки</summary><label for="compressionMethod">Режим</label><select id="compressionMethod" data-media-setting><option value="limit">До указанного размера</option><option value="quality">Сбалансированное качество (без гарантии размера)</option></select><label for="resolution">Разрешение без увеличения</label><select id="resolution" data-media-setting><option value="auto">Авто</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></details></div><div class="media-actions"><button id="startBtn" type="button" class="button button--primary" disabled>Сжать видео</button><button id="cancelBtn" type="button" class="button button--ghost" hidden>Отменить</button></div><progress id="processProgress" class="process-progress" aria-label="Обработка" hidden></progress><p id="processStatus" role="status" aria-live="polite"></p></div></section>
+<div class="controls__section" data-file-ready><div class="media-fields">
+  <label for="compressionMethod">Как сжать</label>
+  <select id="compressionMethod" data-choices data-media-setting>
+    <option value="limit">По размеру</option>
+    <option value="quality">По качеству</option>
+  </select>
+  <div id="videoLimit" class="media-fields">
+    <div class="quick-options" role="group" aria-label="Лимит"><button type="button" data-target-mb="5" data-media-setting>5 МБ</button><button type="button" data-target-mb="10" data-media-setting>10 МБ</button><button type="button" data-target-mb="25" data-media-setting>25 МБ</button><button type="button" data-target-mb="50" data-media-setting>50 МБ</button></div>
+    <button type="button" class="custom-limit" id="customTarget" aria-controls="customLimit" aria-expanded="false" data-media-setting>Другой размер…</button>
+    <div id="customLimit" class="media-fields" hidden>
+      <label for="targetMB">Свой лимит, МБ</label>
+      <input id="targetMB" type="text" inputmode="decimal" value="10" data-media-setting>
+    </div>
+    <p class="help">Чем меньше лимит, тем сильнее может снизиться качество.</p>
+  </div>
+  <div id="videoQuality" hidden>
+    <p class="help">В этом режиме нет лимита на размер файла.</p>
+  </div>
+  <details class="advanced">
+    <summary><span>Дополнительные настройки</span><span class="advanced__value" id="videoSummary"></span></summary>
+    <div class="media-fields" id="crfSettings" hidden>
+      <label for="crf">Чем меньше CRF, тем выше качество. <output for="crf"></output></label>
+      <input type="range" id="crf" min="16" max="35" value="23" data-levels="Качество видео" data-values="29 23 18" data-level-target="videoQuality" data-media-setting>
+    </div>
+    <div class="media-fields"><label for="resolution">Разрешение без увеличения</label><select id="resolution" data-media-setting><option value="auto">Авто</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></div>
+  </details>
+</div><div class="media-actions"><button id="startBtn" type="button" class="button button--primary" disabled>Сжать видео</button><button id="cancelBtn" type="button" class="button button--ghost" hidden>Отменить</button></div><progress id="processProgress" class="process-progress" aria-label="Обработка" hidden></progress><p id="processStatus" role="status" aria-live="polite"></p></div></section>
 <section class="panel result-panel" aria-labelledby="result-title"><div class="panel__head"><h2 id="result-title" tabindex="-1">Результат</h2></div><div class="media-result"><p id="resultEmpty">Результат появится здесь после обработки.</p><div id="resultBody" hidden><label class="result-name"><span class="sr-only">Имя файла</span><input id="resultName" class="result-name__input" type="text" autocomplete="off" spellcheck="false" maxlength="90" aria-describedby="resultNameHint"><span class="result-name__ext" id="resultExt" aria-hidden="true"></span></label><p class="help result-name__hint" id="resultNameHint">Имя можно изменить перед скачиванием.</p><p id="resultMeta"></p><audio id="resultAudio" controls preload="metadata" hidden></audio><video id="resultVideo" controls playsinline preload="metadata" hidden></video><img id="resultGif" alt="Предпросмотр анимированного GIF" hidden><div class="media-actions"><button id="downloadBtn" type="button" class="button button--primary" disabled>Скачать</button><a id="continueSpeech" class="button button--ghost" href="../video-v-srt/" hidden>Распознать речь</a></div></div></div></section></div>
 <details class="guide" id="guide"><summary>Помощь и ограничения</summary><div class="guide__body"><p>Если обработка не удалась, попробуйте меньший файл или другой кодек. Отмена останавливает worker. Исходные файлы не меняются и не сохраняются автоматически.</p><p><a href="../konvertirovat-video/vendor/NOTICE.txt">FFmpeg.wasm · MIT / GPL-2.0-or-later</a></p></div></details>
       <p class="related-tools">Для короткого фрагмента без звука можно <a href="../video-v-gif/">сделать GIF</a>. Если плеер не открывает исходный файл, <a href="../konvertirovat-video/">преобразуйте видео в MP4</a>.</p>
