@@ -136,6 +136,16 @@ function writeJob(job) {
   broadcast();
 }
 
+export function getActiveJobs() {
+  const jobs = new Map();
+  for (const [route, job] of backgroundJobs) jobs.set(route, job);
+  const stored = getJob();
+  if (stored && !jobs.has(stored.route)) jobs.set(stored.route, stored);
+  return [...jobs.values()].map((job) => (
+    job.page ? job : { ...job, page: pageForRoute(job.route) }
+  ));
+}
+
 export function startJob({ tool, route }) {
   const now = Date.now();
   const id = `${tool}-${now.toString(36)}-${Math.random()
@@ -554,8 +564,9 @@ export function trackBackgroundJob(body, route) {
   const observer = new MutationObserver(() => {
     const previous = badgeText(job);
     sync();
-    if (!backgroundJobs.has(route) || previous !== badgeText(job)) renderBadge();
-    renderTabTitle();
+    const changed = !backgroundJobs.has(route) || previous !== badgeText(job);
+    if (changed) notify();
+    else renderTabTitle();
   });
   job.observer = observer;
   observer.observe(owner, { attributeFilter: ['data-tool-state'] });

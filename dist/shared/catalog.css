@@ -434,6 +434,58 @@
   line-height: 1.4;
 }
 
+/* A tool that keeps working while the catalog is open. */
+.catalog-page .catalog-card.is-running {
+  border-color: var(--accent);
+}
+
+.catalog-page .catalog-card__status {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.catalog-page .catalog-card__status[hidden] {
+  display: none;
+}
+
+.catalog-page .catalog-card__status-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: catalog-job-pulse 1.3s ease-in-out infinite;
+}
+
+@keyframes catalog-job-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catalog-page .catalog-card__status-dot {
+    animation: none;
+  }
+}
+
 /* When filtering, the selected segment already identifies the category. */
 .catalog-page .catalog:has(.catalog-filters button:not([data-category="all"])[aria-pressed="true"]) .catalog-card::after {
   display: none;

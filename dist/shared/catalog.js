@@ -13,6 +13,7 @@ import {
   writeHiddenToolIds,
   onHiddenToolIdsChange,
 } from './hidden-tools.js';
+import { getActiveJobs, subscribe as subscribeJobs } from './jobs.js';
 
 const STOP_WORDS = new Set([
   'в', 'во', 'на', 'и', 'или', 'для', 'с', 'со', 'по', 'из', 'к', 'the', 'a', 'an', 'to', 'for', 'of', 'and', 'or', 'in', 'on', 'with',
@@ -98,6 +99,7 @@ export function initCatalog(root = document) {
   const cardIds = idsByCard(cards);
   const knownIds = new Set(cardIds.values());
   let hidden = new Set(readHiddenToolIds().filter((id) => knownIds.has(id)));
+  const cardStatuses = new Map();
 
   // In edit mode every card shows its action: crossed eye hides, open eye restores.
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -117,6 +119,51 @@ export function initCatalog(root = document) {
     svg.append(use);
     eye.append(svg);
     card.append(eye);
+
+    const status = document.createElement('span');
+    status.className = 'catalog-card__status';
+    status.hidden = true;
+    const dot = document.createElement('span');
+    dot.className = 'catalog-card__status-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    text.className = 'catalog-card__status-text';
+    status.append(dot, text);
+    (card.querySelector('.catalog-card__text') || card).append(status);
+    cardStatuses.set(card, { status, text });
+  }
+
+  function renderRunningJobs() {
+    const running = new Map();
+    for (const job of getActiveJobs()) {
+      if (job?.status !== 'running') continue;
+      const id = job.page?.id || job.tool;
+      if (!id || !knownIds.has(id)) continue;
+      const percent = typeof job.progress === 'number' && job.progress > 0 && job.progress <= 1
+        ? Math.round(job.progress * 100)
+        : null;
+      const previous = running.get(id);
+      if (!previous || (previous.percent === null && percent !== null)) {
+        running.set(id, { percent });
+      }
+    }
+    for (const card of cards) {
+      const info = cardStatuses.get(card);
+      if (!info) continue;
+      const job = running.get(cardIds.get(card));
+      card.classList.toggle('is-running', Boolean(job));
+      if (job) {
+        card.dataset.running = job.percent === null ? 'true' : String(job.percent);
+        info.status.hidden = false;
+        info.text.textContent = en
+          ? `Running${job.percent === null ? '…' : ` · ${job.percent}%`}`
+          : `Выполняется${job.percent === null ? '…' : ` · ${job.percent}%`}`;
+      } else {
+        delete card.dataset.running;
+        info.status.hidden = true;
+        info.text.textContent = '';
+      }
+    }
   }
 
   function cardTitle(card) {
@@ -485,7 +532,10 @@ export function initCatalog(root = document) {
     apply();
   });
 
+  subscribeJobs(() => renderRunningJobs());
+
   apply();
+  renderRunningJobs();
   return { apply };
 }
 
