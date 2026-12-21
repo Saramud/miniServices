@@ -137,10 +137,13 @@ export function isSupportedVideoName(name) {
 /**
  * Returns an error code or null. Callers localize the code.
  */
-export function validateVideoFile({ name, size } = {}) {
+export function validateVideoFile(
+  { name, size } = {},
+  { maxBytes = MAX_INPUT_BYTES } = {},
+) {
   if (!isSupportedVideoName(name)) return 'format';
   if (!Number.isFinite(size) || size <= 0) return 'empty';
-  if (size > MAX_INPUT_BYTES) return 'size';
+  if (size > maxBytes) return 'size';
   return null;
 }
 
@@ -279,9 +282,12 @@ export function audioDurationSeconds(sampleCount, sampleRate = SAMPLE_RATE) {
  * Returns 'no-audio', 'too-long' or null. The tolerance only absorbs WAV
  * container rounding, not extra speech.
  */
-export function validateAudioDuration(seconds) {
+export function validateAudioDuration(
+  seconds,
+  maxDurationSeconds = MAX_DURATION_SECONDS,
+) {
   if (!Number.isFinite(seconds) || seconds <= 0) return 'no-audio';
-  if (exceedsDurationLimit(seconds)) return 'too-long';
+  if (exceedsDurationLimit(seconds, maxDurationSeconds)) return 'too-long';
   return null;
 }
 
@@ -290,10 +296,13 @@ export function validateAudioDuration(seconds) {
  * (N/A in a container, or a browser that cannot preview the video) are not
  * treated as too long; the extraction stage checks them separately.
  */
-export function exceedsDurationLimit(seconds) {
+export function exceedsDurationLimit(
+  seconds,
+  maxDurationSeconds = MAX_DURATION_SECONDS,
+) {
   return (
     Number.isFinite(seconds) &&
-    seconds > MAX_DURATION_SECONDS + DURATION_TOLERANCE_SECONDS
+    seconds > maxDurationSeconds + DURATION_TOLERANCE_SECONDS
   );
 }
 

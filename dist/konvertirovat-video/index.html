@@ -6,16 +6,16 @@
     <title>Видео в MP4 и звук в MP3 онлайн — miniServices</title>
     <meta
       name="description"
-      content="MOV, WebM, MKV, AVI или MP4 в совместимый MP4 с H.264 и AAC либо звук в MP3. Один файл до 200 МиБ, без загрузки на сервер и без CDN."
+      content="MOV, WebM, MKV, AVI или MP4 в совместимый MP4 с H.264 и AAC либо звук в MP3. Лимит размера зависит от памяти устройства, без загрузки на сервер и без CDN."
     >
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="miniServices">
     <meta property="og:locale" content="ru_RU">
     <meta property="og:title" content="Видео в MP4 и звук в MP3 онлайн — miniServices">
-    <meta property="og:description" content="MOV, WebM, MKV, AVI или MP4 в совместимый MP4 с H.264 и AAC либо звук в MP3. Один файл до 200 МиБ, без загрузки на сервер и без CDN.">
+    <meta property="og:description" content="MOV, WebM, MKV, AVI или MP4 в совместимый MP4 с H.264 и AAC либо звук в MP3. Лимит размера зависит от памяти устройства, без загрузки на сервер и без CDN.">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Видео в MP4 и звук в MP3 онлайн — miniServices">
-    <meta name="twitter:description" content="MOV, WebM, MKV, AVI или MP4 в совместимый MP4 с H.264 и AAC либо звук в MP3. Один файл до 200 МиБ, без загрузки на сервер и без CDN.">
+    <meta name="twitter:description" content="MOV, WebM, MKV, AVI или MP4 в совместимый MP4 с H.264 и AAC либо звук в MP3. Лимит размера зависит от памяти устройства, без загрузки на сервер и без CDN.">
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../styles.css">
     <link rel="stylesheet" href="../pechat-na-a4/style.css">
@@ -115,14 +115,14 @@
               <span class="dropzone__sub" id="dropSub">или перетащите один файл сюда</span>
 
             </label>
-              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>MOV, WebM, MKV, AVI или MP4. Один файл до 200 МиБ.</span><span class="file-privacy">Файлы остаются на вашем устройстве.</span></span>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>MOV, WebM, MKV, AVI или MP4. Лимит размера зависит от памяти устройства.</span><span class="file-privacy">Файлы остаются на вашем устройстве.</span></span>
               <details class="device-size">
                 <summary>
-                  <span id="deviceSizeLabel">Лимит сервиса на один файл</span>
-                  <strong id="deviceSizeValue">до 200 МиБ</strong>
+                  <span id="deviceSizeLabel">Лимит для вашего устройства</span>
+                  <strong id="deviceSizeValue">зависит от устройства</strong>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-down"></use></svg>
                 </summary>
-                <p>Размер файла, который удастся обработать, зависит от свободной памяти и содержимого файла.</p>
+                <p>Лимит рассчитывается по памяти и потокам устройства. Базово — 200 МиБ; фактический размер зависит от свободной памяти и содержимого файла.</p>
               </details>
               </div>
 
@@ -331,8 +331,8 @@
             <span class="guide-card__num" aria-hidden="true">01</span>
             <h3>Выберите один файл</h3>
             <p>
-              Поддерживаются MOV, WebM, MKV, AVI и MP4 до 200 МиБ. Размер
-              проверяется до запуска. Неподдерживаемое расширение или слишком
+              Поддерживаются MOV, WebM, MKV, AVI и MP4. Лимит размера зависит от памяти
+              устройства: базово 200 МиБ, на мощном устройстве больше. Размер проверяется до запуска. Неподдерживаемое расширение или слишком
               большой файл не заменяют уже выбранный.
             </p>
           </article>
@@ -358,7 +358,7 @@
         </div>
 
         <p class="guide__footnote">
-          Ограничения первой версии: один файл, 200 МиБ, без обрезки и без
+          Ограничения первой версии: один файл, лимит размера по памяти устройства (базово 200 МиБ), без обрезки и без
           выбора битрейта. MP3 всегда берёт первую аудиодорожку; если звука нет,
           появится понятная ошибка. Контейнер может открыться, но редкий кодек
           внутри него — нет. Конвертер использует

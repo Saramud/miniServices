@@ -4,6 +4,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 import os
 from pathlib import Path
+import re
 import threading
 
 from playwright.sync_api import expect, sync_playwright
@@ -67,20 +68,26 @@ def check_editor(page, origin):
     badge = page.locator('.site-header .job-badge')
     page.locator('#translateBtn').click()
     expect(badge).to_have_count(0)
+    expect(page).to_have_title(re.compile(r'^(⏳|\d+% ·) Translate subtitles'))
     page.locator('.site-nav a.key').click()
     expect(badge).to_contain_text('Translate subtitles')
     expect(badge).to_have_attribute('data-status', 'running')
     assert 'private.srt' not in badge.get_attribute('title')
+    expect(page).to_have_title(re.compile(r'^(⏳|\d+% ·) Translate subtitles'))
     advance(page)
     expect(badge).to_contain_text('50%')
+    expect(page).to_have_title(re.compile(r'^50% · Translate subtitles'))
     page.locator('.lang-switch').click()
     expect(badge).to_contain_text('Перевести субтитры')
+    expect(page).to_have_title(re.compile(r'^50% · Перевести субтитры'))
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     advance(page)
     expect(badge).to_contain_text('готово')
+    expect(page).to_have_title(re.compile(r'^✓ Перевести субтитры — готово$'))
     badge.click()
     expect(page).to_have_url(url)
     expect(badge).to_have_count(0)
+    expect(page).to_have_title(re.compile(r'^Translate subtitles'))
     expect(page.locator('[data-cue="1"]')).to_have_value('translated World')
     # The cached header must not keep a stale ready link.
     page.locator('.site-nav a.key').click()
@@ -105,6 +112,40 @@ def check_editor(page, origin):
             page.locator('.brand').click()
             expect(page).to_have_url(origin + '/en/')
             expect(badge).to_have_count(0)
+
+
+def check_device_limits(browser, origin):
+    for memory, cores, size, minutes in [(8, 8, '512 MiB', '60 minutes'), (2, 8, '128 MiB', '15 minutes')]:
+        context = browser.new_context(locale='en-US')
+        context.add_init_script(
+            f"Object.defineProperty(navigator,'deviceMemory',{{get:()=>{memory}}});"
+            f"Object.defineProperty(navigator,'hardwareConcurrency',{{get:()=>{cores}}});"
+        )
+        page = context.new_page()
+        page.goto(origin + '/en/audio-to-text/')
+        expect(page.locator('#deviceSizeValue')).to_have_text(f'up to {size}')
+        expect(page.locator('[data-file-limits]')).to_contain_text(f'up to {size} and {minutes}')
+        expect(page.locator('[data-limit-facts]')).to_contain_text(f'{size} · {minutes}')
+        expect(page.locator('[data-duration-hint]')).to_contain_text(minutes)
+        page.locator('.device-size summary').click()
+        expect(page.locator('.device-size p')).to_contain_text(
+            f'The limit for your device is {"512" if memory == 8 else "128"} MiB'
+        )
+        expect(page.locator('.device-size p')).to_contain_text(f'{memory} GiB RAM')
+        if memory == 2:
+            page.evaluate("""() => {
+              const input = document.querySelector('#fileInput');
+              const file = new File(['x'], 'big.mp3', { type: 'audio/mpeg' });
+              Object.defineProperty(file, 'size', { value: 129 * 1024 * 1024 });
+              const transfer = new DataTransfer();
+              transfer.items.add(file);
+              input.files = transfer.files;
+              input.dispatchEvent(new Event('change'));
+            }""")
+            expect(page.locator('#fileErrors')).to_contain_text('larger than 128 MiB')
+            expect(page.locator('#fileErrors')).to_contain_text('The limit for your device is 128 MiB')
+        page.close()
+        context.close()
 
 
 def check_document(page, origin):
@@ -228,11 +269,12 @@ def run():
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         check_editor(page, origin)
+        check_device_limits(browser, origin)
         check_document(page, origin)
         check_tools(page, origin)
         assert not errors, errors
         browser.close()
-        print(f'PASS {channel}: 29 tools, multiple badges, progress, return, error, partial, cancel and 320px')
+        print(f'PASS {channel}: 29 tools, multiple badges, tab progress, adaptive limits, return, error, partial, cancel and 320px')
 
 
 if __name__ == '__main__':

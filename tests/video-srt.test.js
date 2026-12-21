@@ -104,6 +104,24 @@ test('video-to-SRT limits per file: supported containers, 200 MiB, 10 minutes', 
     validateVideoFile({ name: 'clip.mp4', size: MAX_INPUT_BYTES + 1 }),
     'size',
   );
+  // Device-scaled limits are passed explicitly by the browser app.
+  assert.equal(
+    validateVideoFile(
+      { name: 'podcast.mp3', size: 320 * 1024 * 1024 },
+      { maxBytes: 512 * 1024 * 1024 },
+    ),
+    null,
+  );
+  assert.equal(
+    validateVideoFile(
+      { name: 'podcast.mp3', size: 513 * 1024 * 1024 },
+      { maxBytes: 512 * 1024 * 1024 },
+    ),
+    'size',
+  );
+  assert.equal(exceedsDurationLimit(3600, 3600), false);
+  assert.equal(exceedsDurationLimit(3600.06, 3600), true);
+  assert.equal(validateAudioDuration(3600, 3600), null);
 });
 
 test('speech language is explicit and maps to Whisper names', () => {
@@ -700,7 +718,7 @@ test('browser code loads runtime, worker and model lazily from the same origin',
   assert.match(app, /buildExtractArgs/);
   assert.match(app, /parseMono16kWav/);
   assert.match(app, /parseFfmpegDuration/);
-  assert.match(app, /exceedsDurationLimit\(state\.inputDuration\)/);
+  assert.match(app, /exceedsDurationLimit\(state\.inputDuration/);
 
   assert.match(worker, /env\.allowRemoteModels = false/);
   assert.match(worker, /env\.allowLocalModels = true/);

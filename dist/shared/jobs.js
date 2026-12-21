@@ -54,6 +54,8 @@ let channel = null;
 const backgroundJobs = new Map();
 const badges = new Map();
 let badgeList;
+let baseTitle = '';
+let titleObserver = null;
 let lastJobWriteAt = 0;
 let lastJobPercent = null;
 const listeners = new Set();
@@ -82,6 +84,7 @@ function notify() {
     }
   }
   renderBadge();
+  renderTabTitle();
 }
 
 function broadcast() {
@@ -408,6 +411,95 @@ function sameRoute(route) {
   return route === location.pathname + location.search;
 }
 
+function pageForRoute(route) {
+  if (!route) return null;
+  const path = String(route).split('?')[0].replace(/\/index\.html$/, '/');
+  const base = currentSiteBase();
+  return toolByPath(path.startsWith(base) ? path.slice(base.length) : path);
+}
+
+function jobToolTitle(job, lang) {
+  const labels = TOOL_LABELS[job.tool] || { ru: 'Задача', en: 'Task' };
+  const page = job.page || pageForRoute(job.route);
+  return (lang === 'en' ? page?.titleEn : page?.titleRu) || labels[lang] || labels.ru;
+}
+
+function progressFraction(bar) {
+  if (!bar) return null;
+  if (bar.tagName === 'PROGRESS') {
+    if (bar.hasAttribute('value')) {
+      const max = Number(bar.getAttribute('max')) || 1;
+      const value = Number(bar.getAttribute('value'));
+      if (Number.isFinite(value) && max > 0) {
+        const fraction = value / max;
+        return fraction >= 0 && fraction <= 1 ? fraction : null;
+      }
+    }
+    const position = Number(bar.position);
+    return Number.isFinite(position) && position > 0 && position <= 1 ? position : null;
+  }
+  const raw = bar.getAttribute('aria-valuenow');
+  if (raw === null || raw === '') return null;
+  const now = Number(raw);
+  const max = Number(bar.getAttribute('aria-valuemax') || 100);
+  if (!Number.isFinite(now) || !(max > 0)) return null;
+  const fraction = now / max;
+  return fraction >= 0 && fraction <= 1 ? fraction : null;
+}
+
+function activeWork(scopeDocument = document) {
+  const body = scopeDocument?.body;
+  if (!body) return null;
+  const ai = body.querySelector('.ai-box[data-tool-state="processing"]');
+  const owner = ai || (body.dataset.toolState === 'processing' ? body : null);
+  if (!owner) return null;
+  const bar = owner.querySelector('progress:not([hidden]), [role="progressbar"]');
+  return { owner, fraction: progressFraction(bar) };
+}
+
+function renderTabTitle() {
+  if (typeof document === 'undefined') return;
+  const lang = currentLanguage();
+  const strings = TEXT[lang];
+  const active = activeWork(document);
+  const stored = getJob();
+  let title = baseTitle || document.title;
+  if (active) {
+    const percent = active.fraction === null ? null : Math.round(active.fraction * 100);
+    title = percent === null ? `⏳ ${title}` : `${percent}% · ${title}`;
+  } else if (stored && sameRoute(stored.route) && stored.status === 'running') {
+    const percent = typeof stored.progress === 'number' ? Math.round(stored.progress * 100) : null;
+    title = percent === null ? `⏳ ${title}` : `${percent}% · ${title}`;
+  } else {
+    const jobs = [];
+    for (const job of backgroundJobs.values()) {
+      if (!sameRoute(job.route)) jobs.push(job);
+    }
+    if (stored && !sameRoute(stored.route) && !backgroundJobs.has(stored.route)) {
+      jobs.push(stored);
+    }
+    const running = jobs.filter((job) => job.status === 'running');
+    if (running.length) {
+      const job = running[running.length - 1];
+      const percent = typeof job.progress === 'number' ? Math.round(job.progress * 100) : null;
+      const label = jobToolTitle(job, lang) + (running.length > 1 ? ` (+${running.length - 1})` : '');
+      title = percent === null ? `⏳ ${label}` : `${percent}% · ${label}`;
+    } else {
+      const finished = jobs.find((job) =>
+        ['done', 'partial', 'failed', 'interrupted'].includes(job.status),
+      );
+      if (finished) {
+        const label = jobToolTitle(finished, lang);
+        if (finished.status === 'done') title = `✓ ${label} — ${strings.done}`;
+        else if (finished.status === 'partial') title = `◐ ${label} — ${strings.partial}`;
+        else if (finished.status === 'failed') title = `✕ ${label} — ${strings.failed}`;
+        else title = `⚠ ${label} — ${strings.interrupted}`;
+      }
+    }
+  }
+  if (title && document.title !== title) document.title = title;
+}
+
 function badgeText(job) {
   const lang = currentLanguage();
   const strings = TEXT[lang];
@@ -463,6 +555,7 @@ export function trackBackgroundJob(body, route) {
     const previous = badgeText(job);
     sync();
     if (!backgroundJobs.has(route) || previous !== badgeText(job)) renderBadge();
+    renderTabTitle();
   });
   job.observer = observer;
   observer.observe(owner, { attributeFilter: ['data-tool-state'] });
@@ -545,5 +638,23 @@ export function initJobBadge() {
   backgroundJobs.get(route)?.observer.disconnect();
   backgroundJobs.delete(route);
   bindGlobalBadgeListeners();
+  baseTitle = document.title || baseTitle;
+  if (titleObserver) titleObserver.disconnect();
+  titleObserver = null;
+  if (typeof MutationObserver === 'function' && document.body) {
+    titleObserver = new MutationObserver(() => renderTabTitle());
+    titleObserver.observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: [
+        'data-tool-state',
+        'value',
+        'max',
+        'aria-valuenow',
+        'aria-valuemax',
+      ],
+    });
+  }
   renderBadge();
+  renderTabTitle();
 }

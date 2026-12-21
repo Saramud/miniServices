@@ -29,6 +29,7 @@ import {
 } from './lib/units.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindAdvancedSettings, bindFilePicker, revealSettingError, setToolState } from '../shared/tool-ui.js';
+import { deviceLimitBytes, deviceLimitReason } from '../shared/device-size.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -217,12 +218,18 @@ const state = {
 let nextImageId = 1;
 let settingsFrame = 0;
 
+const INPUT_LIMIT_BYTES = deviceLimitBytes('image', { fallbackBytes: MAX_FILE_BYTES });
+const INPUT_LIMIT_MIB = Math.round(INPUT_LIMIT_BYTES / 1024 ** 2);
+const IMAGE_LIMIT_REASON = deviceLimitReason('image', {
+  fallbackBytes: MAX_FILE_BYTES,
+  locale: IS_EN ? 'en' : 'ru',
+});
 const showSelected = bindFilePicker(el.fileInput, el.dropzone, ([file]) => handleFile(file), {
   deviceSize: { kind: 'image', maxBytes: MAX_FILE_BYTES },
   blocked: () => state.busy === 'pdf',
   limits: t(
-    `JPG, PNG или WebP. До ${MAX_FILE_BYTES / 1024 ** 2} МиБ и ${MAX_IMAGE_PIXELS / 1e6} Мп.`,
-    `JPG, PNG or WebP. Up to ${MAX_FILE_BYTES / 1024 ** 2} MiB and ${MAX_IMAGE_PIXELS / 1e6} MP.`,
+    `JPG, PNG или WebP. До ${INPUT_LIMIT_MIB} МиБ и ${MAX_IMAGE_PIXELS / 1e6} Мп.`,
+    `JPG, PNG or WebP. Up to ${INPUT_LIMIT_MIB} MiB and ${MAX_IMAGE_PIXELS / 1e6} MP.`,
   ),
 });
 
@@ -804,15 +811,15 @@ async function handleFile(file) {
   try {
     await assertImageSignature(file);
 
-    if (file.size > MAX_FILE_BYTES) {
+    if (file.size > INPUT_LIMIT_BYTES) {
       throw new UserError(
         t(
-          `Файл больше 25 МБ (${formatFileSize(
+          `Файл больше ${INPUT_LIMIT_MIB} МиБ (${formatFileSize(
             file.size,
-          )}). Уменьшите изображение или пересохраните его в меньшем размере.`,
-          `The file is larger than 25 MB (${formatFileSize(
+          )}). ${IMAGE_LIMIT_REASON} Уменьшите изображение или пересохраните его в меньшем размере.`,
+          `The file is larger than ${INPUT_LIMIT_MIB} MiB (${formatFileSize(
             file.size,
-          )}). Reduce the image or save it at a smaller size.`,
+          )}). ${IMAGE_LIMIT_REASON} Reduce the image or save it at a smaller size.`,
         ),
       );
     }

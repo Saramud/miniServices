@@ -35,6 +35,13 @@ test('video limits: one file, supported containers, 200 MiB', () => {
     validateVideoFile({ name: 'clip.mp4', size: MAX_INPUT_BYTES + 1 }),
     'size',
   );
+  assert.equal(
+    validateVideoFile(
+      { name: 'clip.mp4', size: 500 * 1024 * 1024 },
+      { maxBytes: 512 * 1024 * 1024 },
+    ),
+    null,
+  );
 });
 
 test('duration formatting is short and unambiguous', () => {

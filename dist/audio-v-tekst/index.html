@@ -117,14 +117,14 @@
               <span class="dropzone__sub" id="dropSub">или перетащите файлы сюда</span>
 
             </label>
-              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>MP4, MOV, WebM, MKV или AVI. До 10 видео, каждое до 200 МиБ и 10 минут.</span><span class="file-privacy">Файлы остаются на вашем устройстве.</span></span>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>MP3, WAV, M4A или видео. До 10 файлов; размер и длительность зависят от памяти устройства.</span><span class="file-privacy">Файлы остаются на вашем устройстве.</span></span>
               <details class="device-size">
                 <summary>
-                  <span id="deviceSizeLabel">Лимит сервиса на один файл</span>
-                  <strong id="deviceSizeValue">до 200 МиБ</strong>
+                  <span id="deviceSizeLabel">Лимит для вашего устройства</span>
+                  <strong id="deviceSizeValue">зависит от устройства</strong>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../catalog-icons.svg#icon-chevron-down"></use></svg>
                 </summary>
-                <p>Размер файла, который удастся обработать, зависит от свободной памяти и содержимого файла.</p>
+                <p>Лимит рассчитывается по памяти и потокам устройства. Базово — 200 МиБ и 10 минут; фактический результат зависит от свободной памяти и содержимого файла.</p>
               </details>
               </div>
 
@@ -211,7 +211,7 @@
                 <li><span>Формат</span><strong>SRT, UTF-8</strong></li>
                 <li><span>Метки времени</span><strong>из модели Whisper</strong></li>
                 <li><span>Звук</span><strong>моно, 16 кГц</strong></li>
-                <li><span>Лимиты</span><strong>200 МиБ · 10 минут</strong></li>
+                <li><span>Лимиты</span><strong data-limit-facts>зависят от памяти устройства</strong></li>
               </ul>
             </details>
           </div>
@@ -233,7 +233,7 @@
               <div class="stat">
                 <span>Длительность</span>
                 <strong id="outDuration">—</strong>
-                <small>до 10 минут</small>
+                <small data-duration-hint>зависит от устройства</small>
               </div>
               <div class="stat">
                 <span>Язык</span>
@@ -332,10 +332,7 @@
             <span class="guide-card__num" aria-hidden="true">01</span>
             <h3>Выберите ролик и язык</h3>
             <p>
-              Поддерживаются MP4, MOV, WebM, MKV и AVI до 200 МиБ. Длительность
-              проверяется по метаданным и логу FFmpeg: если ролик
-              длиннее 10 минут, обработка останавливается с понятной ошибкой
-              даже при короткой аудиодорожке.
+              Поддерживаются MP3, WAV, M4A, MP4, MOV, WebM, MKV и AVI. Размер файла и допустимая длительность рассчитываются по памяти и потокам устройства: базово это 200 МиБ и 10 минут, на более мощном устройстве лимит выше. Длительность проверяется по метаданным и логу FFmpeg, даже если аудиодорожка короткая.
             </p>
           </article>
           <article class="guide-card">

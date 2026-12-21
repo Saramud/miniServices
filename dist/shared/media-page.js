@@ -1,4 +1,5 @@
 import { bindQuickSettings } from './quick-settings.js';
+import { deviceLimitBytes, deviceLimitReason } from './device-size.js';
 import { initLanguage } from './lang.js';
 import { isActiveView } from './nav-guard.js';
 import { bindFilePicker, setToolState } from './tool-ui.js';
@@ -20,6 +21,10 @@ if (isActiveView(import.meta.url)) {
   const t = (ru, english) => en ? english : ru;
   const $ = (id) => body.querySelector(`#${id}`);
   const mode = body.dataset.mediaMode;
+  const inputLimitBytes = deviceLimitBytes('video', {
+    fallbackBytes: MEDIA_LIMITS.inputBytes,
+  });
+  const inputLimitMiB = Math.round(inputLimitBytes / 1024 ** 2);
   let file = null, result = null, meta = null, token = 0, controller = null, release = null, inputUrl = null, outputUrl = null;
   let defaultGifRange = true;
   const estimate = document.createElement('p'); estimate.className = 'help'; estimate.setAttribute('role', 'status');
@@ -89,7 +94,10 @@ if (isActiveView(import.meta.url)) {
   function errorMessage(error) {
     const messages = {
       format: t('Выберите MOV, MP4, WebM, MKV или AVI. Декодирование конкретного кодека проверяется при запуске.', 'Choose MOV, MP4, WebM, MKV or AVI. The codec is checked when processing starts.'),
-      size: t('Файл должен быть не больше 200 МиБ.', 'The file must be no larger than 200 MiB.'),
+      size: t(
+        `Файл должен быть не больше ${inputLimitMiB} МиБ. ${deviceLimitReason('video', { fallbackBytes: MEDIA_LIMITS.inputBytes, locale: 'ru' })}`,
+        `The file must be no larger than ${inputLimitMiB} MiB. ${deviceLimitReason('video', { fallbackBytes: MEDIA_LIMITS.inputBytes, locale: 'en' })}`,
+      ),
       empty: t('Файл пуст.', 'The file is empty.'),
       'no-audio': t('В этом файле нет аудиодорожки. Выберите видео со звуком.', 'This file has no audio stream. Choose a video with sound.'),
       'no-video': t('Видеодорожка не найдена. Выберите другой файл.', 'No video stream found. Choose another file.'),
@@ -109,7 +117,7 @@ if (isActiveView(import.meta.url)) {
     if (inputUrl) URL.revokeObjectURL(inputUrl); inputUrl = null;
     $('sourceVideo').removeAttribute('src'); $('sourceVideo').load();
     if (!selected) { render(); return; }
-    const error = validateVideoFile(selected);
+    const error = validateVideoFile(selected, { maxBytes: inputLimitBytes });
     if (error) { $('fileStatus').textContent = errorMessage({ code: error }); render(); return; }
     file = selected;
     $('fileStatus').textContent = `${file.name} · ${formatFileSize(file.size, en ? 'en' : 'ru')}`;
@@ -188,7 +196,7 @@ if (isActiveView(import.meta.url)) {
       status.textContent = labels.output;
       const outputMeta = mode === 'gif' ? null : await readMediaMetadata(blob);
       abort.signal.throwIfAborted(); if (current !== token) return;
-      if (blob.size > MEDIA_LIMITS.inputBytes && mode === 'audio') throw new MediaError('memory');
+      if (blob.size > inputLimitBytes && mode === 'audio') throw new MediaError('memory');
       outputUrl = URL.createObjectURL(blob);
       const name = mediaFilename(source.name, mode === 'compress' ? 'compressed' : mode === 'gif' ? 'clip' : 'audio', extension);
       const parts = splitFilename(name);
@@ -208,10 +216,16 @@ if (isActiveView(import.meta.url)) {
       render(current === token && !result);
     }
   }
+  const formatLimits = t(
+    `Один ролик до ${inputLimitMiB} МиБ и 10 минут. MOV, MP4, WebM, MKV или AVI при поддержке декодера. Обработка на устройстве. Движок загружается при первом запуске.`,
+    `One video up to ${inputLimitMiB} MiB and 10 minutes. MOV, MP4, WebM, MKV or AVI, subject to decoder support. Processing stays on this device. The engine is downloaded on first use.`,
+  );
+  const helpText = $('fileHelp');
+  if (helpText) helpText.textContent = formatLimits;
   const showSelected = bindFilePicker($('fileInput'), $('dropzone'), (files) => {
     if (files.length !== 1) { $('fileStatus').textContent = t('Выберите один файл.', 'Choose one file.'); return; }
     selectFile(files[0]);
-  });
+  }, { deviceSize: { kind: 'video', maxBytes: MEDIA_LIMITS.inputBytes } });
   initLanguage();
   $('startBtn').addEventListener('click', start);
   $('cancelBtn').addEventListener('click', () => stop(t('Операция отменена.', 'Operation cancelled.')));

@@ -117,11 +117,11 @@
               <span class="dropzone__sub" id="dropSub">or drop files here</span>
 
             </label>
-              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>MP4, MOV, WebM, MKV or AVI. Up to 10 videos, each up to 200 MiB and 10 minutes.</span><span class="file-privacy">Files stay on your device.</span></span>
+              <span class="dropzone__hint" id="fileHelp"><span data-file-limits>MP3, WAV, M4A or video. Up to 10 files; size and duration depend on device memory.</span><span class="file-privacy">Files stay on your device.</span></span>
               <details class="device-size">
                 <summary>
-                  <span id="deviceSizeLabel">Service limit per file</span>
-                  <strong id="deviceSizeValue">up to 200 MiB</strong>
+                  <span id="deviceSizeLabel">Limit for your device</span>
+                  <strong id="deviceSizeValue">depends on the device</strong>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><use href="../../catalog-icons.svg#icon-chevron-down"></use></svg>
                 </summary>
                 <p>The file size you can process depends on available memory and file contents.</p>
@@ -211,7 +211,7 @@
                 <li><span>Format</span><strong>SRT, UTF-8</strong></li>
                 <li><span>Timestamps</span><strong>predicted by Whisper</strong></li>
                 <li><span>Audio</span><strong>mono, 16 kHz</strong></li>
-                <li><span>Limits</span><strong>200 MiB · 10 minutes</strong></li>
+                <li><span>Limits</span><strong data-limit-facts>depends on device memory</strong></li>
               </ul>
             </details>
           </div>
@@ -233,7 +233,7 @@
               <div class="stat">
                 <span>Duration</span>
                 <strong id="outDuration">—</strong>
-                <small>up to 10 minutes</small>
+                <small data-duration-hint>depends on the device</small>
               </div>
               <div class="stat">
                 <span>Language</span>
@@ -331,10 +331,11 @@
             <span class="guide-card__num" aria-hidden="true">01</span>
             <h3>Choose a clip and language</h3>
             <p>
-              MP4, MOV, WebM, MKV and AVI up to 200 MiB are supported. The
-              duration is checked from metadata and the FFmpeg log: a clip over
-              10 minutes stops the run with a clear error even if its audio
-              track is shorter.
+              MP3, WAV, M4A, MP4, MOV, WebM, MKV and AVI are supported. The file
+              size and allowed duration are calculated from device memory and threads:
+              the baseline is 200 MiB and 10 minutes, and a capable device gets a higher
+              limit. Duration is checked from metadata and the FFmpeg log even if the
+              audio track is shorter.
             </p>
           </article>
           <article class="guide-card">

@@ -46,10 +46,13 @@ export function isSupportedVideoName(name) {
 /**
  * Returns an error code or null. Callers localize the code.
  */
-export function validateVideoFile({ name, size } = {}) {
+export function validateVideoFile(
+  { name, size } = {},
+  { maxBytes = MAX_INPUT_BYTES } = {},
+) {
   if (!isSupportedVideoName(name)) return 'format';
   if (!Number.isFinite(size) || size <= 0) return 'empty';
-  if (size > MAX_INPUT_BYTES) return 'size';
+  if (size > maxBytes) return 'size';
   return null;
 }
 

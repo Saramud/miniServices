@@ -36,6 +36,7 @@ import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
 import { registerDestination, bindOutputAction } from '../shared/handoff.js';
 import { registerResultAction } from '../shared/files-action.js';
+import { deviceLimitBytes, deviceLimitReason } from '../shared/device-size.js';
 
 if (isActiveView(import.meta.url)) {
   bindQuickSettings(document.body);
@@ -47,6 +48,12 @@ const IS_EN = String(document.documentElement.lang || 'ru')
 const t = (ru, en) => (IS_EN ? en : ru);
 const MAX_PDF_LIMIT_MB = 100;
 const PRESET_PDF_LIMIT_MB = 2;
+const INPUT_LIMIT_BYTES = deviceLimitBytes('image', { fallbackBytes: MAX_FILE_BYTES });
+const INPUT_LIMIT_MIB = Math.round(INPUT_LIMIT_BYTES / 1024 ** 2);
+const IMAGE_LIMIT_REASON = deviceLimitReason('image', {
+  fallbackBytes: MAX_FILE_BYTES,
+  locale: IS_EN ? 'en' : 'ru',
+});
 
 // Set while the document is unloading, so a cancelled build is recorded as
 // "interrupted" instead of a real failure.
@@ -332,12 +339,12 @@ async function addFiles(files, { temporary = false, replace = false } = {}) {
     for (const file of accepted) {
       if (generation !== state.generation) return;
       try {
-        if (file.size > MAX_FILE_BYTES) {
+        if (file.size > INPUT_LIMIT_BYTES) {
           throw new UserError(
             'size',
             t(
-              `больше 25 МБ (${formatFileSize(file.size, 'ru')}). Уменьшите файл`,
-              `larger than 25 MB (${formatFileSize(file.size, 'en')}). Reduce it`,
+              `Файл больше ${INPUT_LIMIT_MIB} МиБ (${formatFileSize(file.size, 'ru')}). ${IMAGE_LIMIT_REASON} Уменьшите файл.`,
+              `The file is larger than ${INPUT_LIMIT_MIB} MiB (${formatFileSize(file.size, 'en')}). ${IMAGE_LIMIT_REASON} Reduce it.`,
             ),
           );
         }

@@ -50,6 +50,11 @@ import {
 import { canDecodeAudioNatively, decodeAudioNatively } from './audio.js';
 import { isActiveView } from '../shared/nav-guard.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
+import {
+  deviceLimitBytes,
+  deviceLimitReason,
+  deviceTranscriptionDurationSeconds,
+} from '../shared/device-size.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -67,6 +72,14 @@ const WORKER_URL = new URL('./worker.js', import.meta.url);
 const MAX_QUEUE_FILES = 10;
 const NATIVE_MAX_SECONDS = 60;
 const NATIVE_MAX_BYTES = 50 * 1024 * 1024;
+const INPUT_LIMIT_BYTES = deviceLimitBytes('transcription', {
+  fallbackBytes: MAX_INPUT_BYTES,
+});
+const INPUT_LIMIT_MIB = Math.round(INPUT_LIMIT_BYTES / 1024 ** 2);
+const DURATION_LIMIT_SECONDS = deviceTranscriptionDurationSeconds({
+  fallbackSeconds: MAX_DURATION_SECONDS,
+});
+const DURATION_LIMIT_MINUTES = Math.round(DURATION_LIMIT_SECONDS / 60);
 const encoder = new TextEncoder();
 
 const STAGE_LABELS = {
@@ -148,8 +161,8 @@ const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
   deviceSize: { kind: 'transcription', maxBytes: MAX_INPUT_BYTES },
   blocked: () => Boolean(state.queueRun),
   limits: t(
-    `MP4, MOV, WebM, MKV, AVI, MP3, WAV или M4A. До ${MAX_QUEUE_FILES} файлов, каждый до ${MAX_INPUT_BYTES / 1024 ** 2} МиБ и ${MAX_DURATION_SECONDS / 60} минут.`,
-    `MP4, MOV, WebM, MKV, AVI, MP3, WAV or M4A. Up to ${MAX_QUEUE_FILES} files, each up to ${MAX_INPUT_BYTES / 1024 ** 2} MiB and ${MAX_DURATION_SECONDS / 60} minutes.`,
+    `MP4, MOV, WebM, MKV, AVI, MP3, WAV или M4A. До ${MAX_QUEUE_FILES} файлов, каждый до ${INPUT_LIMIT_MIB} МиБ и ${DURATION_LIMIT_MINUTES} минут.`,
+    `MP4, MOV, WebM, MKV, AVI, MP3, WAV or M4A. Up to ${MAX_QUEUE_FILES} files, each up to ${INPUT_LIMIT_MIB} MiB and ${DURATION_LIMIT_MINUTES} minutes.`,
   ),
 });
 const exportFormat = document.createElement('select'); exportFormat.id = 'exportFormat';
@@ -190,6 +203,21 @@ function init() {
     },
   });
   initLanguage();
+  const pageBody = el.dropzone.closest('body');
+  const limitFacts = pageBody.querySelector('[data-limit-facts]');
+  if (limitFacts) {
+    limitFacts.textContent = t(
+      `${INPUT_LIMIT_MIB} МиБ · ${DURATION_LIMIT_MINUTES} минут`,
+      `${INPUT_LIMIT_MIB} MiB · ${DURATION_LIMIT_MINUTES} minutes`,
+    );
+  }
+  const durationHint = pageBody.querySelector('[data-duration-hint]');
+  if (durationHint) {
+    durationHint.textContent = t(
+      `до ${DURATION_LIMIT_MINUTES} минут`,
+      `up to ${DURATION_LIMIT_MINUTES} minutes`,
+    );
+  }
   resetStages();
   setLanguage(state.language);
 
@@ -264,7 +292,7 @@ function addFiles(files) {
   const errors = [];
   let skipped = 0;
   for (const file of files) {
-    const error = validateVideoFile(file);
+    const error = validateVideoFile(file, { maxBytes: INPUT_LIMIT_BYTES });
     if (error) {
       errors.push(`${file.name} — ${fileErrorMessage(error, file)}`);
     } else if (state.queue.length < MAX_QUEUE_FILES) {
@@ -358,7 +386,7 @@ function stopQueue() {
 }
 
 function isKnownTooLong() {
-  return exceedsDurationLimit(state.meta?.duration);
+  return exceedsDurationLimit(state.meta?.duration, DURATION_LIMIT_SECONDS);
 }
 
 /**
@@ -451,7 +479,7 @@ async function start() {
 
   try {
     setStageDetail('check', t('Проверяем расширение и вес', 'Checking extension and size'));
-    if (file.size > MAX_INPUT_BYTES) throw makeError('size');
+    if (file.size > INPUT_LIMIT_BYTES) throw makeError('size');
     setStage('check', 'done');
 
     setStage('audio', 'active');
@@ -657,18 +685,20 @@ async function prepareAudio(file, token, inputName, outputName) {
 
     state.progressToken = token;
     setProgress(null, t('Извлекаем звук…', 'Extracting audio…'));
-    const exitCode = await ffmpeg.exec(buildExtractArgs(input.path, outputName));
+    const exitCode = await ffmpeg.exec(
+      buildExtractArgs(input.path, outputName, DURATION_LIMIT_SECONDS + 1),
+    );
     if (token !== state.token) throw makeError('cancelled');
     if (exitCode !== 0) throw makeError(classifyExtractionFailure(state.logTail));
 
     // The container may be longer than its audio track.
-    if (exceedsDurationLimit(state.inputDuration)) throw makeError('too-long');
+    if (exceedsDurationLimit(state.inputDuration, DURATION_LIMIT_SECONDS)) throw makeError('too-long');
 
     const wav = await ffmpeg.readFile(outputName);
     if (token !== state.token) throw makeError('cancelled');
     const samples = parseMono16kWav(wav);
     const duration = audioDurationSeconds(samples.length);
-    const durationError = validateAudioDuration(duration);
+    const durationError = validateAudioDuration(duration, DURATION_LIMIT_SECONDS);
     if (durationError) throw makeError(durationError);
     return { samples, duration, source: 'ffmpeg' };
   } finally {
@@ -1085,7 +1115,7 @@ function renderFileCard() {
     parts.push(t('длительность проверим при запуске', 'duration checked when processing starts'));
   }
   if (isKnownTooLong()) {
-    parts.push(t('длиннее 10 минут', 'longer than 10 minutes'));
+    parts.push(t(`длиннее ${DURATION_LIMIT_MINUTES} минут`, `longer than ${DURATION_LIMIT_MINUTES} minutes`));
   }
   el.selectedMeta.textContent = parts.join(' · ');
 }
@@ -1389,17 +1419,15 @@ function fileErrorMessage(code, file) {
     );
   }
   if (code === 'size') {
-    const limit = MAX_INPUT_BYTES / (1024 * 1024);
     return t(
-      `Файл больше ${limit} МиБ (${formatFileSize(file.size, 'ru')}). Выберите файл меньше лимита.`,
-      `The file is larger than ${limit} MiB (${formatFileSize(file.size, 'en')}). Choose a smaller file.`,
+      `Файл больше ${INPUT_LIMIT_MIB} МиБ (${formatFileSize(file.size, 'ru')}). ${deviceLimitReason('transcription', { fallbackBytes: MAX_INPUT_BYTES, locale: 'ru' })} Выберите файл меньше лимита.`,
+      `The file is larger than ${INPUT_LIMIT_MIB} MiB (${formatFileSize(file.size, 'en')}). ${deviceLimitReason('transcription', { fallbackBytes: MAX_INPUT_BYTES, locale: 'en' })} Choose a smaller file.`,
     );
   }
   if (code === 'too-long') {
-    const limit = MAX_DURATION_SECONDS / 60;
     return t(
-      `Видео длиннее ${limit} минут. Выберите более короткий ролик.`,
-      `The video is longer than ${limit} minutes. Choose a shorter clip.`,
+      `Видео длиннее ${DURATION_LIMIT_MINUTES} минут. ${deviceLimitReason('transcription', { fallbackBytes: MAX_INPUT_BYTES, fallbackSeconds: MAX_DURATION_SECONDS, locale: 'ru', part: 'duration' })} Выберите более короткий ролик.`,
+      `The video is longer than ${DURATION_LIMIT_MINUTES} minutes. ${deviceLimitReason('transcription', { fallbackBytes: MAX_INPUT_BYTES, fallbackSeconds: MAX_DURATION_SECONDS, locale: 'en', part: 'duration' })} Choose a shorter clip.`,
     );
   }
   return t(

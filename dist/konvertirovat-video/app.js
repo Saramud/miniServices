@@ -29,6 +29,7 @@ import {
 import { isActiveView } from '../shared/nav-guard.js';
 import { registerResultAction } from '../shared/files-action.js';
 import { bindFilePicker, setToolState } from '../shared/tool-ui.js';
+import { deviceLimitBytes, deviceLimitReason } from '../shared/device-size.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -38,6 +39,10 @@ const IS_EN = String(document.documentElement.lang || 'ru')
   .startsWith('en');
 const t = (ru, en) => (IS_EN ? en : ru);
 const $ = (id) => document.getElementById(id);
+const INPUT_LIMIT_BYTES = deviceLimitBytes('video', {
+  fallbackBytes: MAX_INPUT_BYTES,
+});
+const INPUT_LIMIT_MIB = Math.round(INPUT_LIMIT_BYTES / 1024 ** 2);
 
 
 
@@ -116,8 +121,8 @@ let unloading = false;
 const showSelected = bindFilePicker(el.fileInput, el.dropzone, selectFiles, {
   deviceSize: { kind: 'video', maxBytes: MAX_INPUT_BYTES },
   limits: t(
-    `MOV, WebM, MKV, AVI или MP4. Один файл до ${MAX_INPUT_BYTES / 1024 ** 2} МиБ.`,
-    `MOV, WebM, MKV, AVI or MP4. One file up to ${MAX_INPUT_BYTES / 1024 ** 2} MiB.`,
+    `MOV, WebM, MKV, AVI или MP4. Один файл до ${INPUT_LIMIT_MIB} МиБ.`,
+    `MOV, WebM, MKV, AVI or MP4. One file up to ${INPUT_LIMIT_MIB} MiB.`,
   ),
 });
 
@@ -221,7 +226,7 @@ function onFormatChange(event) {
 }
 
 function selectFile(file) {
-  const error = validateVideoFile(file);
+  const error = validateVideoFile(file, { maxBytes: INPUT_LIMIT_BYTES });
   if (error) {
     state.errors = [fileErrorMessage(error, file)];
     renderErrors();
@@ -264,8 +269,8 @@ function fileErrorMessage(code, file) {
   }
   if (code === 'size') {
     return t(
-      `Файл больше ${MAX_INPUT_BYTES / 1024 ** 2} МиБ (${formatFileSize(file.size, 'ru')}). Выберите файл меньше лимита.`,
-      `The file is larger than ${MAX_INPUT_BYTES / 1024 ** 2} MiB (${formatFileSize(file.size, 'en')}). Choose a smaller file.`,
+      `Файл больше ${INPUT_LIMIT_MIB} МиБ (${formatFileSize(file.size, 'ru')}). ${deviceLimitReason('video', { fallbackBytes: MAX_INPUT_BYTES, locale: 'ru' })} Выберите файл меньше лимита.`,
+      `The file is larger than ${INPUT_LIMIT_MIB} MiB (${formatFileSize(file.size, 'en')}). ${deviceLimitReason('video', { fallbackBytes: MAX_INPUT_BYTES, locale: 'en' })} Choose a smaller file.`,
     );
   }
   return t(

@@ -25,6 +25,7 @@ import { isActiveView } from '../shared/nav-guard.js';
 import { bindAdvancedSettings, bindFilePicker, photoQueueRow, revealSettingError, setToolState } from '../shared/tool-ui.js';
 import { bindOutputAction, registerDestination } from '../shared/handoff.js';
 import { registerImageResults } from '../shared/files-action.js';
+import { deviceLimitBytes, deviceLimitReason } from '../shared/device-size.js';
 
 if (isActiveView(import.meta.url)) {
 
@@ -33,6 +34,12 @@ const IS_EN = String(document.documentElement.lang || 'ru')
   .startsWith('en');
 const t = (ru, en) => (IS_EN ? en : ru);
 const percentFormat = new Intl.NumberFormat(IS_EN ? 'en' : 'ru', { maximumFractionDigits: 1 });
+const INPUT_LIMIT_BYTES = deviceLimitBytes('image', { fallbackBytes: MAX_FILE_BYTES });
+const INPUT_LIMIT_MIB = Math.round(INPUT_LIMIT_BYTES / 1024 ** 2);
+const IMAGE_LIMIT_REASON = deviceLimitReason('image', {
+  fallbackBytes: MAX_FILE_BYTES,
+  locale: IS_EN ? 'en' : 'ru',
+});
 
 const $ = (id) => document.getElementById(id);
 
@@ -99,8 +106,8 @@ const state = {
 const showSelected = bindFilePicker(el.fileInput, el.dropzone, addFiles, {
   deviceSize: { kind: 'image', maxBytes: MAX_FILE_BYTES },
   limits: t(
-    `JPG, PNG или WebP. До ${MAX_FILES} фото, каждое до ${MAX_FILE_BYTES / 1024 ** 2} МиБ и ${MAX_IMAGE_PIXELS / 1e6} Мп.`,
-    `JPG, PNG or WebP. Up to ${MAX_FILES} photos, each up to ${MAX_FILE_BYTES / 1024 ** 2} MiB and ${MAX_IMAGE_PIXELS / 1e6} MP.`,
+    `JPG, PNG или WebP. До ${MAX_FILES} фото, каждое до ${INPUT_LIMIT_MIB} МиБ и ${MAX_IMAGE_PIXELS / 1e6} Мп.`,
+    `JPG, PNG or WebP. Up to ${MAX_FILES} photos, each up to ${INPUT_LIMIT_MIB} MiB and ${MAX_IMAGE_PIXELS / 1e6} MP.`,
   ),
 });
 
@@ -250,12 +257,12 @@ async function addFiles(files, { replace = false } = {}) {
       if (added.length === reservation) break;
       if (generation !== state.generation) return;
       try {
-        if (file.size > MAX_FILE_BYTES) {
+        if (file.size > INPUT_LIMIT_BYTES) {
           throw new ImageToolError(
             'size',
             t(
-              `больше 25 МБ (${formatFileSize(file.size, 'ru')}). Уменьшите файл`,
-              `larger than 25 MB (${formatFileSize(file.size, 'en')}). Reduce it`,
+              `Файл больше ${INPUT_LIMIT_MIB} МиБ (${formatFileSize(file.size, 'ru')}). ${IMAGE_LIMIT_REASON} Уменьшите файл.`,
+              `The file is larger than ${INPUT_LIMIT_MIB} MiB (${formatFileSize(file.size, 'en')}). ${IMAGE_LIMIT_REASON} Reduce it.`,
             ),
           );
         }
