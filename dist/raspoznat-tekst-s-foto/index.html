@@ -32,8 +32,9 @@
           </a>
         </div>
         <nav class="site-nav" aria-label="Основная навигация">
-          <a class="key key--icon" href="../" data-tip="Каталог инструментов" aria-label="Каталог инструментов">
+          <a class="key key--icon" href="../" data-tip="Каталог" aria-label="Все инструменты">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
+            <span class="key__label">Все инструменты</span>
           </a>
         </nav>
         <a class="lang-switch" aria-label="EN — in English" href="../en/image-to-text/" hreflang="en" lang="en" data-set-lang="en">
@@ -43,9 +44,11 @@
       </div>
     </header>
 
-    <main class="container tool-main" id="main" tabindex="-1"><section class="tool-hero"><div><h1>Распознать текст с фото</h1><p class="tool-hero__lead">Извлеките печатный текст на русском и английском из фотографии.</p></div></section>
+    <div class="page-scroll">
+    <main class="container tool-main" id="main" tabindex="-1">
+      <a class="back-to-catalog" href="../">← Все инструменты</a><section class="tool-hero"><div><h1>Распознать текст с фото</h1><p class="tool-hero__lead">Извлеките печатный текст на русском и английском из фотографии.</p></div></section>
       <noscript><p class="error-text">Чтобы обработать файлы в браузере, включите JavaScript и обновите страницу. Файлы останутся на вашем устройстве.</p></noscript>
-<div class="tool-layout"><section class="panel controls"><div class="panel__head"><h2>Файл и настройки</h2></div><div class="controls__section"><div class="file-pick"><label class="dropzone" id="dropzone" for="fileInput"><input class="sr-only" id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-labelledby="dropTitle" aria-describedby="fileHelp"><span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#icon-folder-open"></use></svg></span><span class="dropzone__title" id="dropTitle" data-ready-label="Заменить файл">Выбрать или перетащить файл</span></label><p class="help" id="fileHelp">Один JPEG, PNG или WebP до 25 МиБ и 40 Мп. Анимация: только первый кадр. Файлы обрабатываются на устройстве и не сохраняются автоматически.</p><details class="device-size"><summary>Лимит файла: 25 МиБ</summary><p>При медленной обработке или нехватке памяти выберите меньший файл.</p></details></div><button id="clearAll" type="button" class="button button--ghost">Очистить</button><p class="status" id="fileStatus" role="status" aria-live="polite"></p><img id="sourceImage" class="vision-source" alt="Исходное фото"></div>
+<div class="tool-layout"><section class="panel controls"><div class="panel__head"><h2>Файл и настройки</h2></div><div class="controls__section"><div class="file-pick"><label class="dropzone" id="dropzone" for="fileInput"><input class="sr-only" id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-labelledby="dropTitle" aria-describedby="fileHelp"><span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#icon-upload"></use></svg></span><span class="dropzone__title" id="dropTitle" data-ready-label="Заменить файл">Выбрать или перетащить файл</span></label><p class="help" id="fileHelp">Один JPEG, PNG или WebP до 25 МиБ и 40 Мп. Анимация: только первый кадр. Файлы обрабатываются на устройстве и не сохраняются автоматически.</p><details class="device-size"><summary>Лимит файла: 25 МиБ</summary><p>При медленной обработке или нехватке памяти выберите меньший файл.</p></details></div><button id="clearAll" type="button" class="button button--ghost">Очистить</button><p class="status" id="fileStatus" role="status" aria-live="polite"></p><img id="sourceImage" class="vision-source" alt="Исходное фото"></div>
 <div class="controls__section" data-file-ready><div class="vision-fields"><label for="ocrLanguage">Язык текста</label><select id="ocrLanguage" data-choices data-setting><option value="rus+eng">Русский + English</option><option value="rus">Русский</option><option value="eng">English</option></select><label for="rotation">Поворот</label><select id="rotation" data-choices data-setting><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select><details class="advanced">
     <summary><span>Подготовка изображения</span></summary>
     <div class="advanced__body">
@@ -88,6 +91,7 @@
         </nav>
       </div>
     </footer>
+    </div>
 
     <script type="module" src="../shared/vision-page.js"></script>
     <script type="module" src="../shared/nav.js"></script>

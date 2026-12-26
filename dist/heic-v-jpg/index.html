@@ -32,8 +32,9 @@
           </a>
         </div>
         <nav class="site-nav" aria-label="Основная навигация">
-          <a class="key key--icon" href="../" data-tip="Каталог инструментов" aria-label="Каталог инструментов">
+          <a class="key key--icon" href="../" data-tip="Каталог" aria-label="Все инструменты">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
+            <span class="key__label">Все инструменты</span>
           </a>
         </nav>
         <a class="lang-switch" aria-label="EN — in English" href="../en/heic-to-jpg/" hreflang="en" lang="en" data-set-lang="en">
@@ -43,7 +44,9 @@
       </div>
     </header>
 
+    <div class="page-scroll">
     <main id="main" tabindex="-1" class="container tool-main">
+      <a class="back-to-catalog" href="../">← Все инструменты</a>
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
           <h1 id="tool-title">HEIC в JPG или PNG</h1>
@@ -63,7 +66,7 @@
               <label class="dropzone" id="dropzone" for="fileInput">
                 <input class="sr-only" id="fileInput" type="file" accept="image/heic,image/heif,.heic,.heif" multiple aria-labelledby="dropTitle" aria-describedby="fileHelp">
                 <span class="dropzone__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-upload"></use></svg>
                 </span>
                 <span class="dropzone__title" id="dropTitle" data-ready-label="Добавить фото">Выбрать или перетащить фото</span>
                 <span class="dropzone__sub">HEIC/HEIF, до 20 файлов</span>
@@ -177,6 +180,7 @@
         </nav>
       </div>
     </footer>
+    </div>
 
     <script type="module" src="../konverter-izobrazheniy/app.js"></script>
     <script type="module" src="../shared/nav.js"></script>

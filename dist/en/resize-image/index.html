@@ -31,8 +31,9 @@
           </a>
         </div>
         <nav class="site-nav" aria-label="Main navigation">
-          <a class="key key--icon" href="../../en/" data-tip="Tools catalogue" aria-label="Tools catalogue">
+          <a class="key key--icon" href="../../en/" data-tip="Catalog" aria-label="All tools">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
+            <span class="key__label">All tools</span>
           </a>
         </nav>
         <a class="lang-switch" aria-label="RU — на русском" href="../../izmenit-razmer-foto/" hreflang="ru" lang="ru" data-set-lang="ru">
@@ -42,7 +43,9 @@
       </div>
     </header>
 
+    <div class="page-scroll">
     <main id="main" tabindex="-1" class="container tool-main">
+      <a class="back-to-catalog" href="../">← All tools</a>
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
           <h1 id="tool-title">Resize images</h1>
@@ -62,7 +65,7 @@
               <label class="dropzone" id="dropzone" for="fileInput">
                 <input class="sr-only" id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple aria-labelledby="dropTitle" aria-describedby="fileHelp">
                 <span class="dropzone__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-upload"></use></svg>
                 </span>
                 <span class="dropzone__title" id="dropTitle" data-ready-label="Add photos">Choose or drop photos</span>
                 <span class="dropzone__sub">JPG, PNG or WebP, several at once</span>
@@ -211,6 +214,7 @@
         </nav>
       </div>
     </footer>
+    </div>
 
     <script type="module" src="../../izmenit-razmer-foto/app.js"></script>
     <script type="module" src="../../shared/nav.js"></script>

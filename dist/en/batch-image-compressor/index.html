@@ -35,8 +35,9 @@
         </div>
 
         <nav class="site-nav" aria-label="Main navigation">
-          <a class="key key--icon" href="../" data-tip="All tools" aria-label="All tools">
+          <a class="key key--icon" href="../" data-tip="Catalog" aria-label="All tools">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
+            <span class="key__label">All tools</span>
           </a>
         </nav>
 
@@ -54,7 +55,9 @@
       </div>
     </header>
 
+    <div class="page-scroll">
     <main id="main" tabindex="-1" class="container tool-main">
+      <a class="back-to-catalog" href="../">← All tools</a>
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
           <h1 id="tool-title">Compress photos</h1>
@@ -110,7 +113,7 @@
                 aria-describedby="fileHelp deviceSizeLabel deviceSizeValue"
               >
               <span class="dropzone__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-upload"></use></svg>
               </span>
               <span class="dropzone__title" id="dropTitle" data-ready-label="Add photos">Choose photos</span>
               <span class="dropzone__sub" id="dropSub">or drop several files into this area</span>
@@ -151,6 +154,7 @@
             <div id="photoLimit">
               <span class="quick-title">Size per photo</span>
               <div class="tool-presets" role="group" aria-label="File size presets">
+                <button class="button button--ghost" type="button" data-photo-preset="0.2" aria-pressed="false">200 KB</button>
                 <button class="button button--ghost" type="button" data-photo-preset="0.5" aria-pressed="false">500 KB</button>
                 <button class="button button--ghost" type="button" data-photo-preset="1" aria-pressed="true">1 MB</button>
                 <button class="button button--ghost" type="button" data-photo-preset="2" aria-pressed="false">2 MB</button>
@@ -352,7 +356,7 @@
         <h2 id="faq-title">Frequently asked questions</h2>
         <details>
           <summary>How do I compress a photo to 200 KB?</summary>
-          <p>Choose “Custom…” and enter 0.2 MB (about 200 KB). If the file still does not fit, lower the maximum width in advanced settings or save it as JPEG.</p>
+          <p>Choose “200 KB” (or “Custom…” and enter 0.2 MB). If the file still does not fit, lower the maximum width in advanced settings or save it as JPEG.</p>
         </details>
         <details>
           <summary>Can I compress several photos at once?</summary>
@@ -379,6 +383,7 @@
         </nav>
       </div>
     </footer>
+    </div>
 
     <script type="module" src="../../szhat-foto/app.js"></script>
     <script type="module" src="../../shared/nav.js"></script>

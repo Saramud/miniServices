@@ -419,7 +419,7 @@ def check_locale_and_redirects(browser, origin):
     page = context.new_page()
     page.set_default_timeout(15000)
     page.goto(origin + "/en/crop-image/")
-    expect(page.locator(".files-button")).to_have_attribute("aria-label", "Files")
+    expect(page.locator(".files-button")).to_have_attribute("aria-label", "My files")
     open_files(page)
     expect(page.locator("#filesTitle")).to_have_text("Files")
     expect(page.locator("#filesDialog")).to_contain_text("Stored only in this browser")

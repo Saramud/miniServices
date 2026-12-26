@@ -34,8 +34,9 @@
         </div>
 
         <nav class="site-nav" aria-label="Main navigation">
-          <a class="key key--icon" href="../" data-tip="All tools" aria-label="All tools">
+          <a class="key key--icon" href="../" data-tip="Catalog" aria-label="All tools">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
+            <span class="key__label">All tools</span>
           </a>
         </nav>
 
@@ -53,7 +54,9 @@
       </div>
     </header>
 
+    <div class="page-scroll">
     <main id="main" tabindex="-1" class="container tool-main">
+      <a class="back-to-catalog" href="../">← All tools</a>
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
           <h1 id="tool-title">Print a large poster</h1>
@@ -99,7 +102,7 @@
                 aria-describedby="fileHelp deviceSizeLabel deviceSizeValue"
               >
               <span class="dropzone__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-upload"></use></svg>
               </span>
               <span class="dropzone__title" id="dropTitle" data-ready-label="Replace image">Choose an image</span>
               <span class="dropzone__sub" id="dropSub">or drag a file into this area</span>
@@ -269,6 +272,8 @@
             </div>
             <span class="page-badge" id="previewBadge">A4</span>
           </div>
+          <p class="preview-auto-note" data-file-ready>The layout and settings update automatically — press “Download PDF” when it is ready.</p>
+          <p class="poster-quality" id="posterQuality" role="status" hidden></p>
 
           <div class="preview-stage" id="previewStage" aria-busy="false">
             <div class="preview-content" id="previewContent"></div>
@@ -350,10 +355,6 @@
               measure 50 × 50 mm. If it matches, print the remaining pages.
             </p>
 
-            <button class="button button--primary download-button" id="downloadBtn" type="button" disabled data-tip="Download PDF">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg>
-              <span id="downloadLabel">Download PDF</span>
-            </button>
             <div class="result-followup">
               <a id="continueMerge" class="button button--ghost" href="../merge-pdf/" hidden>Merge with another PDF</a>
               <a id="continueSplit" class="button button--ghost" href="../split-pdf/" hidden>Split PDF</a>
@@ -363,6 +364,14 @@
             <p class="error-text" id="pdfError" role="alert" hidden></p>
           </div>
         </section>
+      </div>
+
+      <div class="poster-action-bar" data-file-ready>
+        <p class="poster-bar-summary" id="posterBarSummary" aria-live="polite"></p>
+        <button class="button button--primary download-button" id="downloadBtn" type="button" disabled data-tip="Download PDF">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-download"></use></svg>
+          <span id="downloadLabel">Download PDF</span>
+        </button>
       </div>
 
       <details class="guide" id="guide">
@@ -470,6 +479,7 @@
         </nav>
       </div>
     </footer>
+    </div>
 
     <script type="module" src="../../pechat-na-a4/app.js"></script>
     <script type="module" src="../../shared/nav.js"></script>

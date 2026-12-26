@@ -34,8 +34,9 @@
         </div>
 
         <nav class="site-nav" aria-label="Основная навигация">
-          <a class="key key--icon" href="../" data-tip="Каталог" aria-label="Каталог инструментов">
+          <a class="key key--icon" href="../" data-tip="Каталог" aria-label="Все инструменты">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
+            <span class="key__label">Все инструменты</span>
           </a>
         </nav>
 
@@ -53,7 +54,9 @@
       </div>
     </header>
 
+    <div class="page-scroll">
     <main id="main" tabindex="-1" class="container tool-main">
+      <a class="back-to-catalog" href="../">← Все инструменты</a>
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
           <h1 id="tool-title">Распечатать большой плакат</h1>
@@ -98,7 +101,7 @@
                 aria-describedby="fileHelp deviceSizeLabel deviceSizeValue"
               >
               <span class="dropzone__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-upload"></use></svg>
               </span>
               <span class="dropzone__title" id="dropTitle" data-ready-label="Заменить изображение">Выбрать изображение</span>
               <span class="dropzone__sub" id="dropSub">или перетащите файл в эту область</span>
@@ -268,6 +271,8 @@
             </div>
             <span class="page-badge" id="previewBadge">A4</span>
           </div>
+          <p class="preview-auto-note" data-file-ready>Схема и параметры обновляются автоматически — нажмите «Скачать PDF», когда всё готово.</p>
+          <p class="poster-quality" id="posterQuality" role="status" hidden></p>
 
           <div class="preview-stage" id="previewStage" aria-busy="false">
             <div class="preview-content" id="previewContent"></div>
@@ -349,10 +354,6 @@
               50 × 50 мм. Если размер совпал — печатайте остальные страницы.
             </p>
 
-            <button class="button button--primary download-button" id="downloadBtn" type="button" disabled data-tip="Скачать PDF">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg>
-              <span id="downloadLabel">Скачать PDF</span>
-            </button>
             <div class="result-followup">
               <a id="continueMerge" class="button button--ghost" href="../obedinit-pdf/" hidden>Объединить с другим PDF</a>
               <a id="continueSplit" class="button button--ghost" href="../razdelit-pdf/" hidden>Разделить PDF</a>
@@ -362,6 +363,14 @@
             <p class="error-text" id="pdfError" role="alert" hidden></p>
           </div>
         </section>
+      </div>
+
+      <div class="poster-action-bar" data-file-ready>
+        <p class="poster-bar-summary" id="posterBarSummary" aria-live="polite"></p>
+        <button class="button button--primary download-button" id="downloadBtn" type="button" disabled data-tip="Скачать PDF">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-download"></use></svg>
+          <span id="downloadLabel">Скачать PDF</span>
+        </button>
       </div>
 
       <details class="guide" id="guide">
@@ -469,6 +478,7 @@
         </nav>
       </div>
     </footer>
+    </div>
 
     <script type="module" src="./app.js"></script>
     <script type="module" src="../shared/nav.js"></script>

@@ -33,8 +33,9 @@
           </a>
         </div>
         <nav class="site-nav" aria-label="Основная навигация">
-          <a class="key key--icon" href="../" data-tip="Каталог инструментов" aria-label="Каталог инструментов">
+          <a class="key key--icon" href="../" data-tip="Каталог" aria-label="Все инструменты">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
+            <span class="key__label">Все инструменты</span>
           </a>
         </nav>
         <a class="lang-switch" aria-label="EN — in English" href="../en/video-to-mp3/" hreflang="en" lang="en" data-set-lang="en">
@@ -44,10 +45,12 @@
       </div>
     </header>
 
-    <main class="container tool-main" id="main" tabindex="-1"><section class="tool-hero"><div><h1>Видео в MP3</h1><p class="tool-hero__lead">Извлеките первую аудиодорожку в MP3 или WAV на устройстве.</p></div></section>
+    <div class="page-scroll">
+    <main class="container tool-main" id="main" tabindex="-1">
+      <a class="back-to-catalog" href="../">← Все инструменты</a><section class="tool-hero"><div><h1>Видео в MP3</h1><p class="tool-hero__lead">Извлеките первую аудиодорожку в MP3 или WAV на устройстве.</p></div></section>
       <noscript><p class="error-text">Чтобы обработать файлы в браузере, включите JavaScript и обновите страницу. Файлы останутся на вашем устройстве.</p></noscript>
 <div class="tool-layout"><section class="panel controls"><div class="panel__head"><h2>Видео и настройки</h2></div><div class="controls__section"><div class="file-pick">
-<label class="dropzone" id="dropzone" for="fileInput"><input class="sr-only" id="fileInput" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,.mkv,.avi" aria-labelledby="dropTitle" aria-describedby="fileHelp"><span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#icon-folder-open"></use></svg></span><span class="dropzone__title" id="dropTitle" data-ready-label="Заменить видео">Выбрать или перетащить видео</span></label>
+<label class="dropzone" id="dropzone" for="fileInput"><input class="sr-only" id="fileInput" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,.mkv,.avi" aria-labelledby="dropTitle" aria-describedby="fileHelp"><span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#icon-upload"></use></svg></span><span class="dropzone__title" id="dropTitle" data-ready-label="Заменить видео">Выбрать или перетащить видео</span></label>
 <p class="help" id="fileHelp">Один ролик до 10 минут. MOV, MP4, WebM, MKV или AVI при поддержке декодера. Лимит размера зависит от памяти устройства (базово 200 МиБ). Обработка на устройстве. Движок загружается при первом запуске.</p><details class="device-size"><summary><span id="deviceSizeLabel">Лимит для вашего устройства</span><strong id="deviceSizeValue">зависит от устройства</strong></summary><p>Файл обрабатывается в памяти браузера: если её не хватает, закройте другие вкладки или возьмите файл поменьше.</p></details></div>
 <button id="clearAll" type="button" class="button button--ghost">Очистить</button><p class="status" id="fileStatus" role="status" aria-live="polite"></p>
 <video class="media-source" id="sourceVideo" controls muted playsinline preload="metadata" aria-label="Предпросмотр исходника"></video></div>
@@ -79,6 +82,7 @@
         </nav>
       </div>
     </footer>
+    </div>
 
     <script type="module" src="../shared/media-page.js"></script>
     <script type="module" src="../shared/nav.js"></script>

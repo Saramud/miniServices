@@ -38,8 +38,9 @@
         </div>
 
         <nav class="site-nav" aria-label="Main navigation">
-          <a class="key key--icon" href="../" data-tip="All tools" aria-label="All tools">
+          <a class="key key--icon" href="../" data-tip="Catalog" aria-label="All tools">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
+            <span class="key__label">All tools</span>
           </a>
         </nav>
 
@@ -57,7 +58,9 @@
       </div>
     </header>
 
+    <div class="page-scroll">
     <main id="main" tabindex="-1" class="container tool-main">
+      <a class="back-to-catalog" href="../">← All tools</a>
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
           <h1 id="tool-title">Create subtitles</h1>
@@ -112,7 +115,7 @@
                 aria-describedby="fileHelp deviceSizeLabel deviceSizeValue"
               >
               <span class="dropzone__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-upload"></use></svg>
               </span>
               <span class="dropzone__title" id="dropTitle" data-ready-label="Add videos">Choose videos</span>
               <span class="dropzone__sub" id="dropSub">or drop files here</span>
@@ -391,6 +394,7 @@
         </nav>
       </div>
     </footer>
+    </div>
 
     <script type="module" src="../../video-v-srt/app.js"></script>
     <script type="module" src="../../shared/nav.js"></script>

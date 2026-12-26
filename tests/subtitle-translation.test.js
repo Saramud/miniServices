@@ -25,6 +25,23 @@ test('whole-cue translation keeps tags around the translated sentence and restor
   assert.equal(validCueText(restored), true);
 });
 
+test('sentence capitalization survives inline tags and long lines wrap by words', () => {
+  const cased = restoreCueTranslation(
+    prepareCueTranslation('<i>Actually</i>, it was a mistake.'),
+    '*на самом деле*, это была ошибка.',
+  );
+  assert.equal(cased, '<i>На самом деле</i>, это была ошибка.');
+  const long = restoreCueTranslation(
+    prepareCueTranslation('When you finally click the button, the application will automatically save the edited file to your device and show the download link.'),
+    'Когда вы наконец нажмёте кнопку, приложение автоматически сохранит отредактированный файл на ваше устройство и покажет ссылку для скачивания.',
+  );
+  const lines = long.split('\n');
+  assert.ok(lines.length >= 3);
+  assert.ok(lines.every((line) => line.length > 0 && line.length <= 42), JSON.stringify(lines));
+  assert.equal(lines.join(' '), 'Когда вы наконец нажмёте кнопку, приложение автоматически сохранит отредактированный файл на ваше устройство и покажет ссылку для скачивания.');
+  assert.equal(restoreCueTranslation(prepareCueTranslation('Short cue.'), 'Короткая реплика.'), 'Короткая реплика.');
+});
+
 test('missing markers fall back to balanced markup and proportional line breaks', () => {
   const source = 'The train is not\ngoing to stop here.';
   const prepared = prepareCueTranslation(source);
@@ -98,4 +115,30 @@ test('a cue is translated once even when it has multiple lines and inline tags',
   assert.equal(translated.cues[0].settings, 'align:start');
   assert.equal(translated.cues[0].startMs, 1000);
   assert.equal(translated.cues[0].text, '<i>Привет</i> мир\nSee you снова');
+});
+
+test('sentence fragments across plain cues are translated together and split back', async () => {
+  const calls = [];
+  const full = 'Если ты думаешь, что это лучшая идея в твоей жизни, то ты ошибаешься.';
+  const adapter = new AIAdapter({ Translator: { create: () => ({
+    translate: async (text) => { calls.push(text); return full; }, destroy() {},
+  }) } });
+  const parsed = parseSubtitles('1\n00:00:01,000 --> 00:00:02,000\nIf you think this is\n\n2\n00:00:02,100 --> 00:00:03,300\nthe best idea you\'ve ever had,\n\n3\n00:00:03,400 --> 00:00:04,600\nthen you\'re wrong.\n');
+  const result = await adapter.translateSubtitles(parsed, { sourceLanguage: 'en', targetLanguage: 'ru' });
+  assert.deepEqual(calls, ['If you think this is the best idea you\'ve ever had, then you\'re wrong.']);
+  assert.equal(result.cues.flatMap((cue) => cue.text.split(/\s+/)).join(' '), full);
+  assert.ok(result.cues.every((cue, index) => cue.text.trim()
+    && cue.startMs === parsed.cues[index].startMs
+    && cue.endMs === parsed.cues[index].endMs
+    && cue.id === parsed.cues[index].id));
+});
+
+test('complete sentences and markup cues stay separate translation calls', async () => {
+  const calls = [];
+  const adapter = new AIAdapter({ Translator: { create: () => ({
+    translate: async (text) => { calls.push(text); return text; }, destroy() {},
+  }) } });
+  const parsed = parseSubtitles('1\n00:00:01,000 --> 00:00:02,000\nFirst sentence.\n\n2\n00:00:02,100 --> 00:00:03,000\nSecond sentence.\n\n3\n00:00:03,100 --> 00:00:04,000\n<i>Marked</i> cue.\n');
+  await adapter.translateSubtitles(parsed, { sourceLanguage: 'en', targetLanguage: 'ru' });
+  assert.equal(calls.length, 3);
 });

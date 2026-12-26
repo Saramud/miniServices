@@ -7,7 +7,7 @@ html {
 body,
 .tool-page {
   display: flex;
-  min-height: 100vh;
+  min-height: 0;
   flex-direction: column;
   color: var(--ink);
   background-color: var(--canvas);
@@ -125,7 +125,7 @@ legend,
 .key,
 .lang-switch,
 .job-badge {
-  min-height: 40px;
+  min-height: 44px;
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--ink);
@@ -146,9 +146,30 @@ legend,
 }
 
 .key--icon {
-  width: 40px;
-  height: 40px;
-  padding: 0;
+  width: auto;
+  height: auto;
+  min-width: 44px;
+  min-height: 44px;
+  gap: 6px;
+  padding: 0 10px;
+}
+
+@media (max-width: 720px) {
+  .site-header .key__label,
+  .site-header .files-button__label {
+    display: none;
+  }
+
+  .site-header .key--icon,
+  .site-header .files-button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    gap: 0;
+    padding: 0;
+    justify-content: center;
+  }
 }
 
 .key:hover,
@@ -803,6 +824,36 @@ body.simple-tool .tool-presets .button[aria-pressed="true"] {
   color: var(--muted);
   font-size: clamp(14px, 1.2vw, 16px);
   line-height: 1.5;
+}
+
+/* A visible way back to the catalog for visitors who land on a tool. */
+.back-to-catalog {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin: 2px 0 0;
+  padding: 4px 0;
+  color: var(--accent-strong);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.back-to-catalog:hover {
+  color: var(--accent);
+}
+
+.back-to-catalog:focus-visible {
+  border-radius: 4px;
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.back-to-catalog + .tool-hero,
+body.simple-tool .back-to-catalog + .tool-hero {
+  padding-top: 6px;
 }
 
 /* ------------------------------------------------------------- dropzone */
@@ -2222,6 +2273,18 @@ body[data-compression-results="false"] .result-panel { display: none; }
   text-underline-offset: 0.18em;
 }
 
+/* Inline prose links stay inline so long labels can wrap at 320px, but the
+   vertical padding gives single-line links a >= 24px touch target (WCAG 2.2
+   AA). Applies to related tools, about, help, guide and FAQ text. */
+.related-tools a,
+.about__content p a,
+.help a,
+.guide a,
+.seo-faq a {
+  padding-block: 4px;
+  line-height: 1.5;
+}
+
 .footer-tools a {
   width: 44px;
   height: 44px;
@@ -2515,11 +2578,16 @@ body[data-compression-results="false"] .result-panel { display: none; }
   gap: 8px;
 }
 
+.sign-pad-wrap {
+  position: relative;
+  margin: 0 0 8px;
+}
+
 .sign-pad {
   display: block;
   width: 100%;
   height: auto;
-  margin: 4px 0 8px;
+  margin: 0;
   border: 1px dashed var(--line-strong);
   border-radius: 8px;
   background: #fff;
@@ -2527,38 +2595,83 @@ body[data-compression-results="false"] .result-panel { display: none; }
   cursor: crosshair;
 }
 
+.sign-pad:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* HTML hint over the empty pad: never drawn into the canvas, so it cannot
+   end up in the exported signature. */
+.sign-pad-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 14px;
+  color: var(--muted-strong);
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+}
+
+.sign-pad-wrap.has-ink .sign-pad-hint {
+  display: none;
+}
+
 .sign-colors {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
+  gap: 4px;
+  margin: 0 0 6px;
 }
 
 .sign-colors__label {
+  margin-right: 4px;
   color: var(--muted);
   font-size: 13px;
   font-weight: 600;
 }
 
+/* 44 px hit area with a 30 px visual swatch inside. The selected colour is
+   marked by a ring, not by colour alone. */
 .sign-color {
+  position: relative;
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sign-color::before {
+  content: "";
   width: 30px;
   height: 30px;
-  padding: 0;
   border: 2px solid #fff;
   border-radius: 50%;
   background: var(--swatch, #111111);
   box-shadow: 0 0 0 1px var(--line-strong);
-  cursor: pointer;
 }
 
-.sign-color[aria-pressed="true"] {
-  box-shadow: 0 0 0 2px var(--accent);
+.sign-color[aria-pressed="true"]::before {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent);
 }
 
 .sign-color:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 3px solid var(--focus);
+  outline-offset: 0;
+}
+
+.sign-color:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* Custom colour: a colour-wheel ring around the currently picked ink. The
@@ -2566,19 +2679,30 @@ body[data-compression-results="false"] .result-panel { display: none; }
 .sign-color-custom {
   position: relative;
   display: inline-grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sign-color-custom::before {
+  content: "";
   width: 30px;
   height: 30px;
-  place-items: center;
   border-radius: 50%;
   background: conic-gradient(from 90deg, #ff3b30, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff3b30);
   box-shadow: 0 0 0 1px var(--line-strong);
-  cursor: pointer;
 }
 
 .sign-color-custom::after {
   content: "";
   position: absolute;
-  inset: 3px;
+  top: 10px;
+  left: 10px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--picked, #111111);
   box-shadow: inset 0 0 0 2px #fff;
@@ -2599,8 +2723,8 @@ body[data-compression-results="false"] .result-panel { display: none; }
 }
 
 .sign-color-custom:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 3px solid var(--focus);
+  outline-offset: 0;
 }
 
 .sign-preview {
@@ -2614,7 +2738,7 @@ body[data-compression-results="false"] .result-panel { display: none; }
   display: block;
   max-width: 100%;
   height: auto;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: 6px;
   background: #fff;
 }
@@ -2637,6 +2761,11 @@ body[data-compression-results="false"] .result-panel { display: none; }
 
 .sign-placement.is-selected {
   outline-color: var(--accent);
+}
+
+.sign-placement:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* Resize grip at the selected placement's bottom-right corner. The range
@@ -2976,6 +3105,11 @@ button:active,
 /* ---------------------------------------------------------------- files */
 .files-button {
   position: relative;
+  display: inline-flex;
+  width: auto;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
 }
 
 .files-button__count {
@@ -3422,7 +3556,8 @@ button:active,
 }
 
 html.files-dialog-open,
-html.files-dialog-open body {
+html.files-dialog-open body,
+html.files-dialog-open .page-scroll {
   overflow: hidden;
 }
 
@@ -3465,6 +3600,16 @@ html.files-dialog-open body {
   }
 }
 
+@media (max-width: 600px) {
+  .site-header .key--icon,
+  .site-header .files-button {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+  }
+}
+
 @media (max-width: 380px) {
   .site-header__inner,
   .tool-page .site-header__inner {
@@ -3484,4 +3629,14 @@ html.files-dialog-open body {
     height: 44px;
     min-height: 44px;
   }
+}
+
+@media (max-width: 340px) {
+  .site-header__inner,
+  .tool-page .site-header__inner {
+    gap: 2px;
+  }
+
+  .site-nav { gap: 2px; }
+  .brand__logo { width: 140px; }
 }

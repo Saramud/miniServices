@@ -22,9 +22,11 @@
   </head>
   <body class="tool-page sign-tool" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">К содержимому</a>
-    <header class="site-header"><div class="container site-header__inner"><div class="header-identity"><a class="brand" href="../" aria-label="миниСервисы — каталог инструментов"><img class="brand__logo" src="../miniServices.svg#ru" width="180" height="36" alt="миниСервисы"></a></div><nav class="site-nav" aria-label="Основная навигация"><a class="key key--icon" href="../" data-tip="Каталог инструментов" aria-label="Каталог инструментов"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg></a></nav><a class="lang-switch" aria-label="EN — in English" href="../en/sign-pdf/" hreflang="en" lang="en" data-set-lang="en"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-globe"></use></svg><span>EN</span></a></div></header>
+    <header class="site-header"><div class="container site-header__inner"><div class="header-identity"><a class="brand" href="../" aria-label="миниСервисы — каталог инструментов"><img class="brand__logo" src="../miniServices.svg#ru" width="180" height="36" alt="миниСервисы"></a></div><nav class="site-nav" aria-label="Основная навигация"><a class="key key--icon" href="../" data-tip="Каталог" aria-label="Все инструменты"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg><span class="key__label">Все инструменты</span></a></nav><a class="lang-switch" aria-label="EN — in English" href="../en/sign-pdf/" hreflang="en" lang="en" data-set-lang="en"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-globe"></use></svg><span>EN</span></a></div></header>
 
+    <div class="page-scroll">
     <main id="main" tabindex="-1" class="container tool-main">
+      <a class="back-to-catalog" href="../">← Все инструменты</a>
       <section class="tool-hero" aria-labelledby="tool-title"><div><h1 id="tool-title">Подписать PDF</h1><p class="tool-hero__lead">Нарисуйте или загрузите подпись, поставьте её на страницу и скачайте новый PDF. Исходный файл не изменяется.</p></div></section>
       <noscript><p class="error-text">Чтобы обработать файлы в браузере, включите JavaScript и обновите страницу. Файлы останутся на вашем устройстве.</p></noscript>
             <div class="sign-workspace">
@@ -32,7 +34,7 @@
           <div class="file-pick">
             <label class="dropzone" id="dropzone" for="fileInput">
               <input class="sr-only" id="fileInput" type="file" accept="application/pdf,.pdf" aria-labelledby="dropTitle" aria-describedby="fileHelp">
-              <span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg></span>
+              <span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-upload"></use></svg></span>
               <span class="dropzone__title" id="dropTitle" data-ready-label="Заменить PDF">Выбрать или перетащить PDF</span>
               <span class="dropzone__sub">Один PDF за раз</span>
             </label>
@@ -50,9 +52,12 @@
         </section>
 
         <div class="sign-editor" data-file-ready>
-          <section class="sign-tools" aria-labelledby="sign-title">
+          <section class="sign-pad-block" aria-labelledby="sign-title">
             <h2 id="sign-title">Подпись</h2>
-            <canvas id="signPad" class="sign-pad" width="600" height="240" aria-label="Нарисуйте подпись" tabindex="0"></canvas>
+            <div class="sign-pad-wrap" id="signPadWrap">
+              <canvas id="signPad" class="sign-pad" width="600" height="240" aria-label="Нарисуйте подпись" aria-describedby="signPadHint" tabindex="0"></canvas>
+              <span class="sign-pad-hint" id="signPadHint">Расписывайтесь здесь мышью или пальцем</span>
+            </div>
             <div class="sign-colors" id="signColors" role="group" aria-label="Цвет подписи">
               <span class="sign-colors__label">Цвет</span>
               <button class="sign-color" type="button" data-color="#111111" aria-label="Чёрный" aria-pressed="true" style="--swatch:#111111"></button>
@@ -65,37 +70,16 @@
                 <input id="signColorInput" type="color" value="#111111" aria-label="Другой цвет подписи">
               </label>
             </div>
-            <div class="sign-actions">
-              <button class="button button--quiet" id="signClear" type="button">Очистить подпись</button>
-              <label class="button button--quiet" for="signFileInput">Загрузить свою подпись</label>
-              <input class="sr-only" id="signFileInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
-            </div>
-            <p class="help" id="signFileHelp">PNG, JPG или фото с телефона — белый фон убирается автоматически.</p>
-
-            <div class="field sign-scale">
-              <label for="scaleRange">Ширина подписи на странице: <span id="scaleValue">25%</span></label>
-              <input id="scaleRange" type="range" min="8" max="60" step="1" value="25">
-            </div>
-
-            <div class="sign-page-nav">
-              <button class="button button--quiet" id="prevPage" type="button">Предыдущая</button>
-              <span class="pdf-toolbar__count" id="pageLabel">Страница 1</span>
-              <button class="button button--quiet" id="nextPage" type="button">Следующая</button>
-            </div>
-            <button class="button button--quiet sign-undo" id="undoBtn" type="button" disabled>Отменить размещение</button>
-            <p class="help">Нажмите на страницу, чтобы поставить подпись. Перетащите её, чтобы переместить; ползунок меняет ширину.</p>
-            <div class="sign-save">
-              <button class="button button--primary" id="saveBtn" type="button" disabled>Сохранить подписанный PDF</button>
-            </div>
-            <p class="status" id="processStatus" role="status" aria-live="polite"></p>
-            <p class="error-text" id="processError" role="alert" hidden></p>
+            <button class="button button--quiet sign-place-bottom" id="placeBottomBtn" type="button" disabled>Поставить внизу страницы</button>
           </section>
 
           <section class="sign-stage" aria-labelledby="preview-title">
             <h2 id="preview-title" class="sr-only">Предпросмотр страницы</h2>
-            <div id="previewStage" class="sign-preview">
-              <canvas id="pageCanvas"></canvas>
-              <div id="overlay" class="sign-overlay"></div>
+            <div class="sign-sheet">
+              <div id="previewStage" class="sign-preview">
+                <canvas id="pageCanvas"></canvas>
+                <div id="overlay" class="sign-overlay"></div>
+              </div>
             </div>
 
             <section class="sign-result" aria-labelledby="result-title">
@@ -116,6 +100,34 @@
               </div>
             </section>
           </section>
+
+          <section class="sign-tools-rest" aria-label="Настройки подписи">
+            <div class="sign-actions">
+              <button class="button button--quiet" id="signClear" type="button">Очистить подпись</button>
+              <label class="button button--quiet" for="signFileInput">Загрузить свою подпись</label>
+              <input class="sr-only" id="signFileInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
+            </div>
+            <p class="help" id="signFileHelp">PNG, JPG или фото с телефона — белый фон убирается автоматически.</p>
+
+            <div class="field sign-scale">
+              <label for="scaleRange">Ширина подписи на странице: <span id="scaleValue">25%</span></label>
+              <input id="scaleRange" type="range" min="8" max="60" step="1" value="25">
+            </div>
+
+            <div class="sign-page-nav">
+              <button class="button button--quiet" id="prevPage" type="button">Предыдущая</button>
+              <span class="pdf-toolbar__count" id="pageLabel">Страница 1</span>
+              <button class="button button--quiet" id="nextPage" type="button">Следующая</button>
+            </div>
+            <button class="button button--quiet sign-undo" id="undoBtn" type="button" disabled>Отменить размещение</button>
+            <p class="help">Нажмите на страницу, чтобы поставить подпись. Перетащите её, чтобы переместить; ползунок меняет ширину.</p>
+            <p class="status" id="processStatus" role="status" aria-live="polite"></p>
+            <p class="error-text" id="processError" role="alert" hidden></p>
+          </section>
+
+          <div class="sign-save">
+            <button class="button button--primary" id="saveBtn" type="button" disabled>Сохранить подписанный PDF</button>
+          </div>
         </div>
       </div>
 
@@ -157,6 +169,7 @@
           <a href="../pdf-v-jpg/" data-tip="PDF в JPG" aria-label="PDF в JPG"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-pdf-jpg"></use></svg><span class="footer-tool-name">PDF в JPG</span></a>
           <a href="../foto-v-pdf/" data-tip="Фото в PDF" aria-label="Фото в PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg><span class="footer-tool-name">Фото в PDF</span></a>
         </nav></div></footer>
+    </div>
 
     <script type="module" src="./app.js"></script>
     <script type="module" src="../shared/nav.js"></script>

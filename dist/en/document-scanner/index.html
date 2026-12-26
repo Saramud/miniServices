@@ -33,8 +33,9 @@
           </a>
         </div>
         <nav class="site-nav" aria-label="Main navigation">
-          <a class="key key--icon" href="../../en/" data-tip="Tools catalogue" aria-label="Tools catalogue">
+          <a class="key key--icon" href="../../en/" data-tip="Catalog" aria-label="All tools">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
+            <span class="key__label">All tools</span>
           </a>
         </nav>
         <a class="lang-switch" aria-label="На русском" href="../../skaner-dokumentov/" hreflang="ru" lang="ru" data-set-lang="ru">
@@ -44,7 +45,9 @@
       </div>
     </header>
 
+    <div class="page-scroll">
     <main class="container tool-main" id="main" tabindex="-1">
+      <a class="back-to-catalog" href="../">← All tools</a>
       <section class="tool-hero"><div><h1>Document scanner</h1><p class="tool-hero__lead">Straighten photographed pages using four corners and create a PDF.</p></div></section>
       <noscript><p class="error-text">Enable JavaScript and reload this page to process files in your browser. Your files stay on your device.</p></noscript>
       <div class="tool-layout scanner-layout">
@@ -52,7 +55,7 @@
           <section class="panel controls scanner-files" aria-label="Files">
             <div class="controls__section">
               <div class="file-pick">
-                <label class="dropzone" id="dropzone" for="fileInput"><input class="sr-only" id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple aria-labelledby="dropTitle" aria-describedby="fileHelp"><span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg></span><span class="dropzone__title" id="dropTitle" data-ready-label="Add files">Choose or drop files</span></label>
+                <label class="dropzone" id="dropzone" for="fileInput"><input class="sr-only" id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple aria-labelledby="dropTitle" aria-describedby="fileHelp"><span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../../catalog-icons.svg#icon-upload"></use></svg></span><span class="dropzone__title" id="dropTitle" data-ready-label="Add files">Choose or drop files</span></label>
                 <p class="help" id="fileHelp">Up to 10 JPEG/PNG/WebP images, 25 MiB and 40 MP each; 100 MiB total. Sequential processing, up to 4 MP per page.</p>
                 <details class="device-size"><summary>File limits</summary><p>This file is processed in browser memory: close other tabs or pick a smaller file if it does not fit.</p></details>
               </div>
@@ -76,7 +79,7 @@
               <div class="section-head"><h3>Page settings</h3></div>
               <div class="scanner-settings-grid">
                 <div><label for="scanMode">Current page color</label><select id="scanMode" data-scan-setting><option value="color">Color</option><option value="gray">Grayscale</option><option value="bw">Black and white</option></select></div>
-                <div><label for="scanThreshold">Black-and-white threshold</label><input id="scanThreshold" type="range" min="0" max="255" value="160" data-scan-setting></div>
+                <div id="scanThresholdField" hidden><label for="scanThreshold">Black-and-white threshold</label><input id="scanThreshold" type="range" min="0" max="255" value="160" data-scan-setting></div>
               </div>
               <details class="advanced">
                 <summary>Searchable PDF text</summary>
@@ -87,11 +90,6 @@
                   <p class="help">First use downloads local OCR/languages (up to 15 MB), a font library and Noto Sans (about 1.3 MB). The invisible text layer includes Unicode and word coordinates. Review recognized text: OCR may be wrong; handwriting is not supported.</p>
                 </div>
               </details>
-            </div>
-            <div class="controls__section scanner-run">
-              <div class="stage3-actions"><button class="button button--primary" type="button" id="startBtn" disabled>Straighten and create PDF</button><button id="cancelBtn" class="button button--ghost" type="button" hidden>Cancel</button></div>
-              <progress id="processProgress" aria-label="Processing" hidden></progress>
-              <p id="processStatus" role="status" aria-live="polite"></p>
             </div>
           </section>
         </div>
@@ -122,7 +120,10 @@
               <button id="rotatePage" type="button" class="button button--ghost" data-scan-setting>Rotate 90°</button>
               <button id="resetCorners" type="button" class="button button--ghost" data-scan-setting>Reset corners</button>
             </div>
-            <div class="corner-fields"><fieldset><legend>Corner 1</legend><label for="corner0X">X, %</label><input id="corner0X" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting><label for="corner0Y">Y, %</label><input id="corner0Y" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting></fieldset><fieldset><legend>Corner 2</legend><label for="corner1X">X, %</label><input id="corner1X" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting><label for="corner1Y">Y, %</label><input id="corner1Y" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting></fieldset><fieldset><legend>Corner 3</legend><label for="corner2X">X, %</label><input id="corner2X" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting><label for="corner2Y">Y, %</label><input id="corner2Y" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting></fieldset><fieldset><legend>Corner 4</legend><label for="corner3X">X, %</label><input id="corner3X" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting><label for="corner3Y">Y, %</label><input id="corner3Y" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting></fieldset></div>
+            <details class="advanced scanner-corners">
+              <summary>Exact corner coordinates, %</summary>
+              <div class="corner-fields"><fieldset><legend>Corner 1</legend><label for="corner0X">X, %</label><input id="corner0X" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting><label for="corner0Y">Y, %</label><input id="corner0Y" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting></fieldset><fieldset><legend>Corner 2</legend><label for="corner1X">X, %</label><input id="corner1X" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting><label for="corner1Y">Y, %</label><input id="corner1Y" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting></fieldset><fieldset><legend>Corner 3</legend><label for="corner2X">X, %</label><input id="corner2X" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting><label for="corner2Y">Y, %</label><input id="corner2Y" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting></fieldset><fieldset><legend>Corner 4</legend><label for="corner3X">X, %</label><input id="corner3X" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting><label for="corner3Y">Y, %</label><input id="corner3Y" type="number" min="0" max="100" step="0.1" value="0" data-scan-setting></fieldset></div>
+            </details>
           </div>
         </section>
         <section class="panel result-panel" aria-labelledby="result-title">
@@ -136,6 +137,12 @@
             </div>
           </div>
         </section>
+      </div>
+      <div class="scanner-action-bar" data-file-ready>
+        <p class="scanner-action-bar__summary" id="scannerActionSummary"></p>
+        <div class="stage3-actions"><button class="button button--primary" type="button" id="startBtn" disabled>Straighten and create PDF</button><button id="cancelBtn" class="button button--ghost" type="button" hidden>Cancel</button></div>
+        <progress id="processProgress" aria-label="Processing" hidden></progress>
+        <p id="processStatus" role="status" aria-live="polite"></p>
       </div>
       <details class="guide" id="guide"><summary>Help and limits</summary><div class="guide__body"><p>Manual corner selection works without a model. Corners must form a convex page without crossings. Automatic detection is not applied. Originals stay unchanged; rotation and color are set per page. The A4 PDF contains straightened images with 10 mm margins. Advanced settings can add an invisible searchable RU/EN OCR layer with an embedded Unicode font. Without that option the PDF stays image-only. Continue to OCR for a separate TXT. OCR may misread handwriting and tables. Files stay on your device and are not saved automatically.</p></div></details>
       <p class="related-tools">For a single photo, <a href="../image-to-text/">read the text directly from the image</a>. If you already have a document, <a href="../pdf-to-text/">extract text from the PDF</a> or <a href="../compress-pdf/">compress the scan</a>.</p>
@@ -157,6 +164,7 @@
         </nav>
       </div>
     </footer>
+    </div>
 
     <script type="module" src="../../shared/scanner-page.js"></script>
     <script type="module" src="../../shared/nav.js"></script>

@@ -32,8 +32,9 @@
         </div>
 
         <nav class="site-nav" aria-label="Основная навигация">
-          <a class="key key--icon" href="../" data-tip="Каталог инструментов" aria-label="Каталог инструментов">
+          <a class="key key--icon" href="../" data-tip="Каталог" aria-label="Все инструменты">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
+            <span class="key__label">Все инструменты</span>
           </a>
         </nav>
 
@@ -51,7 +52,9 @@
       </div>
     </header>
 
+    <div class="page-scroll">
     <main class="container tool-main" id="main" tabindex="-1">
+      <a class="back-to-catalog" href="../">← Все инструменты</a>
       <section class="tool-hero"><h1 id="tool-title">Перевести PDF или текст</h1><p>Переводите текст PDF на устройстве. Скачивайте TXT или PDF с новой вёрсткой без отправки документа на сервер.</p></section>
       <noscript><p class="error-text">Чтобы обработать файлы в браузере, включите JavaScript и обновите страницу. Файлы останутся на вашем устройстве.</p></noscript>
       <div class="tool-layout">
@@ -60,7 +63,7 @@
           <div class="controls__section">
             <label class="dropzone" id="dropzone">
               <input id="fileInput" class="sr-only" type="file" accept="application/pdf,.pdf,text/plain,.txt" aria-labelledby="dropTitle" aria-describedby="fileHelp">
-              <span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#icon-folder-open"></use></svg></span>
+              <span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../catalog-icons.svg#icon-upload"></use></svg></span>
               <span class="dropzone__title" id="dropTitle">Выбрать или перетащить PDF или TXT</span>
             </label>
             <p class="help" id="fileHelp" data-file-limits>До 25 МиБ, 200 страниц и 120 000 символов. PDF с текстовым слоем и TXT в UTF-8. Для сканов сначала нужен OCR.</p>
@@ -93,6 +96,7 @@
         </nav>
       </div>
     </footer>
+    </div>
 
     <script type="module" src="../shared/ai-pdf-page.js"></script>
     <script type="module" src="../shared/nav.js"></script>

@@ -48,6 +48,7 @@ const IS_EN = String(document.documentElement.lang || 'ru')
 const t = (ru, en) => (IS_EN ? en : ru);
 const MAX_PDF_LIMIT_MB = 100;
 const PRESET_PDF_LIMIT_MB = 2;
+const QUEUE_COLLAPSED_LIMIT = 4;
 const INPUT_LIMIT_BYTES = deviceLimitBytes('image', { fallbackBytes: MAX_FILE_BYTES });
 const INPUT_LIMIT_MIB = Math.round(INPUT_LIMIT_BYTES / 1024 ** 2);
 const IMAGE_LIMIT_REASON = deviceLimitReason('image', {
@@ -76,6 +77,8 @@ const el = {
   dropzone: $('dropzone'),
   clearAll: $('clearAll'),
   queue: $('queue'),
+  queueExpand: $('queueExpand'),
+  barSummary: $('photoBarSummary'),
   photoCount: $('photoCount'),
   fileStatus: $('fileStatus'),
   fileErrors: $('fileErrors'),
@@ -140,6 +143,7 @@ const state = {
   reserved: 0,
   dragId: null,
   dropTarget: null,
+  queueExpanded: false,
   queueSaveTimer: 0,
   jobId: '',
   heicFailures: [],
@@ -189,6 +193,10 @@ function init() {
   });
   el.weightLimit.addEventListener('input', invalidateResult);
 
+  el.queueExpand.addEventListener('click', () => {
+    state.queueExpanded = !state.queueExpanded;
+    renderQueue();
+  });
   el.queue.addEventListener('click', onQueueAction);
   el.queue.addEventListener('dragstart', onQueueDragStart);
   el.queue.addEventListener('dragover', onQueueDragOver);
@@ -442,6 +450,7 @@ async function addFiles(files, { temporary = false, replace = false } = {}) {
 function render({ focusResult = false } = {}) {
   renderQueue();
   updateCount();
+  updateBarSummary();
   renderHeicRecovery();
   renderHeicPrep();
   const showingResult = Boolean(state.result) && state.view === 'result';
@@ -463,15 +472,20 @@ function render({ focusResult = false } = {}) {
 }
 
 function renderQueue() {
+  if (state.items.length <= QUEUE_COLLAPSED_LIMIT) state.queueExpanded = false;
   el.queue.replaceChildren();
   showSelected(Boolean(state.items.length));
+  renderQueueToggle();
   if (!state.items.length) return;
 
   const locked = Boolean(state.busy);
+  const collapsed =
+    !state.queueExpanded && state.items.length > QUEUE_COLLAPSED_LIMIT;
   state.items.forEach((item, index) => {
     const tile = document.createElement('div');
     tile.className = 'queue-item photo-tile';
     tile.dataset.id = String(item.id);
+    if (collapsed && index >= QUEUE_COLLAPSED_LIMIT) tile.hidden = true;
     tile.setAttribute('role', 'group');
     tile.draggable = !locked;
     tile.title = item.name;
@@ -547,6 +561,54 @@ function renderQueue() {
     add.append(label);
     el.queue.append(add);
   }
+}
+
+function renderQueueToggle() {
+  if (!el.queueExpand) return;
+  const count = state.items.length;
+  if (count <= QUEUE_COLLAPSED_LIMIT) {
+    el.queueExpand.hidden = true;
+    el.queueExpand.setAttribute('aria-expanded', 'false');
+    return;
+  }
+  el.queueExpand.hidden = false;
+  el.queueExpand.setAttribute('aria-expanded', String(state.queueExpanded));
+  el.queueExpand.textContent = state.queueExpanded
+    ? t('Свернуть', 'Show fewer')
+    : t(`Показать все ${count} фото`, `Show all ${count} photos`);
+}
+
+function updateBarSummary() {
+  if (!el.barSummary) return;
+  const count = state.items.length;
+  if (!count) {
+    el.barSummary.textContent = '';
+    return;
+  }
+  const paperLabel = selectedOptionText(el.paperSelect, 'A4');
+  el.barSummary.textContent = IS_EN
+    ? `${count} ${count === 1 ? 'photo' : 'photos'} · ${paperLabel} · ${weightSummaryText()}`
+    : `${count} фото · ${paperLabel} · ${weightSummaryText()}`;
+}
+
+function selectedOptionText(select, fallback) {
+  const option = select?.selectedOptions?.[0];
+  const text = option?.textContent?.trim();
+  return text || fallback;
+}
+
+function weightSummaryText() {
+  const mode = weightMode();
+  if (mode === 'limit') {
+    const value = el.weightLimit.value.trim();
+    if (value && Number.isFinite(parseDecimal(value)) && parseDecimal(value) > 0) {
+      return t(`До ${value} МБ`, `Up to ${value} MB`);
+    }
+  }
+  return selectedOptionText(
+    el.weightSelect,
+    t('Без лимита', 'No limit'),
+  );
 }
 
 function renderHeicPrep() {
@@ -1139,6 +1201,10 @@ function updateActions() {
   const working = building || preparing || state.reserved > 0;
   const valid = settingsValid();
   el.buildBtn.hidden = building || preparing || pendingHeic;
+  if (el.barSummary) {
+    el.barSummary.hidden =
+      building || preparing || pendingHeic || !state.items.length;
+  }
   el.heicPrep.hidden = !pendingHeic;
   el.buildProgress.hidden = !building;
   el.buildBtn.setAttribute('aria-busy', building ? 'true' : 'false');
@@ -1380,6 +1446,7 @@ function clearAll() {
   window.clearTimeout(state.queueSaveTimer);
   state.queueSaveTimer = 0;
   state.items = [];
+  state.queueExpanded = false;
   state.errors = [];
   state.result = null;
   state.busy = null;

@@ -24,7 +24,7 @@ body:not([data-has-file="true"]) .scanner-files {
   margin-inline: auto;
 }
 
-body:not([data-has-file="true"]) .tool-main .scanner-layout + .guide,
+body:not([data-has-file="true"]) .tool-main .scanner-layout ~ .guide,
 body:not([data-has-file="true"]) .scanner-layout ~ .related-tools {
   max-width: 760px;
   margin-inline: auto;
@@ -243,7 +243,7 @@ body:not([data-has-file="true"]) .scanner-layout ~ .related-tools {
 
 .scanner-compare {
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -281,7 +281,7 @@ body:not([data-has-file="true"]) .scanner-layout ~ .related-tools {
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: min(72vh, 780px);
+  max-height: min(64vh, 640px);
   margin: auto;
   border-radius: 4px;
   background: var(--surface);
@@ -323,8 +323,7 @@ body:not([data-has-file="true"]) .scanner-layout ~ .related-tools {
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: min(52vh, 560px);
-  border: 1px solid var(--line);
+  max-height: min(64vh, 640px);
   border-radius: 4px;
   background: var(--surface);
 }
@@ -390,16 +389,91 @@ body:not([data-has-file="true"]) .scanner-layout ~ .related-tools {
   font-weight: 600;
 }
 
-.scanner-run {
-  border-bottom: 0;
+.scanner-settings select {
+  width: 100%;
+  padding: 10px 40px 10px 12px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2348484a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  background-size: 12px 8px;
+  line-height: 1.3;
+  cursor: pointer;
 }
 
-.scanner-run .stage3-actions {
-  margin: 0 0 12px;
+.scanner-corners {
+  margin-top: 0;
 }
 
-.scanner-run #processStatus {
+.scanner-corners > summary {
+  justify-content: flex-start;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.scanner-corners[open] > summary {
+  margin-bottom: 8px;
+}
+
+/* Sticky run bar: keeps the primary action in the first screen once files are
+   chosen. When a field takes focus (on-screen keyboard) it returns to normal
+   flow so it cannot cover the input. */
+.scanner-action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 20px;
+  padding: 10px 16px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 -6px 16px rgb(16 27 51 / 8%);
+}
+
+.scanner-action-bar__summary {
+  min-width: 0;
+  flex: 1 1 160px;
   margin: 0;
+  color: var(--muted-strong);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.scanner-action-bar__summary:empty {
+  display: none;
+}
+
+.scanner-action-bar .stage3-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  margin: 0;
+}
+
+.scanner-action-bar .button {
+  min-height: 48px;
+}
+
+.scanner-action-bar #processProgress,
+.scanner-action-bar #processStatus {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+body:has(.scanner-layout select:focus, .scanner-layout input:focus) .scanner-action-bar {
+  position: static;
+  box-shadow: none;
+}
+
+html:has(.scanner-action-bar) {
+  scroll-padding-bottom: 120px;
 }
 
 @media (min-width: 1024px) {
@@ -465,8 +539,18 @@ body:not([data-has-file="true"]) .scanner-layout ~ .related-tools {
     min-height: 180px;
   }
 
-  .scanner-stage #scanCanvas {
+  .scanner-stage #scanCanvas,
+  .scanner-preview__body #scanPreview {
     max-height: 60vh;
+  }
+
+  .scanner-action-bar .stage3-actions {
+    flex: 1 1 100%;
+  }
+
+  .scanner-action-bar .stage3-actions .button {
+    flex: 1 1 100%;
+    min-height: 50px;
   }
 }
 

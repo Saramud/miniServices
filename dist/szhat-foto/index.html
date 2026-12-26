@@ -35,8 +35,9 @@
         </div>
 
         <nav class="site-nav" aria-label="Основная навигация">
-          <a class="key key--icon" href="../" data-tip="Каталог" aria-label="Каталог инструментов">
+          <a class="key key--icon" href="../" data-tip="Каталог" aria-label="Все инструменты">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
+            <span class="key__label">Все инструменты</span>
           </a>
         </nav>
 
@@ -54,7 +55,9 @@
       </div>
     </header>
 
+    <div class="page-scroll">
     <main id="main" tabindex="-1" class="container tool-main">
+      <a class="back-to-catalog" href="../">← Все инструменты</a>
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
           <h1 id="tool-title">Сжать фотографии</h1>
@@ -109,7 +112,7 @@
                 aria-describedby="fileHelp deviceSizeLabel deviceSizeValue"
               >
               <span class="dropzone__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-upload"></use></svg>
               </span>
               <span class="dropzone__title" id="dropTitle" data-ready-label="Добавить фото">Выбрать фото</span>
               <span class="dropzone__sub" id="dropSub">или перетащите несколько файлов сюда</span>
@@ -150,6 +153,7 @@
             <div id="photoLimit">
               <span class="quick-title">Размер каждого фото</span>
               <div class="tool-presets" role="group" aria-label="Быстрый выбор размера">
+                <button class="button button--ghost" type="button" data-photo-preset="0.2" aria-pressed="false">200 КБ</button>
                 <button class="button button--ghost" type="button" data-photo-preset="0.5" aria-pressed="false">500 КБ</button>
                 <button class="button button--ghost" type="button" data-photo-preset="1" aria-pressed="true">1 МБ</button>
                 <button class="button button--ghost" type="button" data-photo-preset="2" aria-pressed="false">2 МБ</button>
@@ -353,7 +357,7 @@
         <h2 id="faq-title">Частые вопросы</h2>
         <details>
           <summary>Как сжать фото до 200 КБ?</summary>
-          <p>Нажмите «Другой…» и укажите 0,2 МБ — это примерно 200 КБ. Если файл не помещается, уменьшите максимальную ширину в «Дополнительных настройках» или выберите JPEG.</p>
+          <p>Нажмите «200 КБ» (или «Другой…» и укажите 0,2 МБ). Если файл не помещается, уменьшите максимальную ширину в «Дополнительных настройках» или выберите JPEG.</p>
         </details>
         <details>
           <summary>Можно ли сжать несколько фото одновременно?</summary>
@@ -380,6 +384,7 @@
         </nav>
       </div>
     </footer>
+    </div>
 
     <script type="module" src="./app.js"></script>
     <script type="module" src="../shared/nav.js"></script>

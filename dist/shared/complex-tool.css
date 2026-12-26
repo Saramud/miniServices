@@ -980,18 +980,28 @@ body.crop-tool {
 .sign-tool .sign-editor {
   display: grid;
   grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-areas:
+    "pad stage"
+    "rest stage"
+    "save stage";
   align-items: start;
-  gap: 30px 36px;
-  padding-top: 18px;
+  gap: 14px 36px;
+  padding-top: 14px;
   border-top: 1px solid var(--line);
 }
 
-.sign-tool .sign-tools {
+.sign-tool .sign-pad-block {
+  grid-area: pad;
   min-width: 0;
 }
 
-.sign-tool .sign-tools h2 {
-  margin: 0 0 10px;
+.sign-tool .sign-tools-rest {
+  grid-area: rest;
+  min-width: 0;
+}
+
+.sign-tool .sign-pad-block h2 {
+  margin: 0 0 6px;
   color: var(--muted);
   font-size: 12px;
   font-weight: 750;
@@ -1002,7 +1012,14 @@ body.crop-tool {
 .sign-tool .sign-pad {
   width: 100%;
   min-height: 132px;
-  margin: 0 0 10px;
+  margin: 0;
+}
+
+.sign-tool .sign-place-bottom {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 2px;
+  font-size: 13px;
 }
 
 .sign-tool .sign-actions {
@@ -1020,7 +1037,7 @@ body.crop-tool {
   text-align: center;
 }
 
-.sign-tool .sign-tools .help {
+.sign-tool .sign-tools-rest .help {
   margin-top: 8px;
   font-size: 13px;
 }
@@ -1057,8 +1074,30 @@ body.crop-tool {
   font-size: 13px;
 }
 
+/* Sticky save bar: visible from the first screen while the editor is in
+   view. On desktop it lives in the left column so it never covers the sheet;
+   on mobile it spans the full width. When a field takes focus it returns to
+   the flow so it cannot sit over the input or the on-screen keyboard. */
 .sign-tool .sign-save {
-  margin-top: 14px;
+  grid-area: save;
+  align-self: end;
+  position: sticky;
+  bottom: 0;
+  z-index: 40;
+  margin: 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 -6px 16px rgb(16 27 51 / 8%);
+}
+
+.sign-tool .sign-editor:has(input:not([type="file"]):not([type="color"]):focus, select:focus, textarea:focus) .sign-save {
+  position: static;
+  box-shadow: none;
+}
+
+.sign-tool .sign-save:has(#saveBtn[hidden]) {
+  display: none;
 }
 
 .sign-tool .sign-save .button {
@@ -1068,13 +1107,25 @@ body.crop-tool {
 }
 
 .sign-tool .sign-stage {
+  grid-area: stage;
   min-width: 0;
   text-align: center;
+}
+
+.sign-tool .sign-sheet {
+  margin-bottom: 12px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface-secondary);
 }
 
 .sign-tool .sign-preview {
   max-width: 100%;
   margin: 0 auto;
+}
+
+.sign-tool .sign-stage .sign-preview > canvas {
+  border-color: var(--line-strong);
 }
 
 .sign-tool .sign-result {
@@ -1106,9 +1157,21 @@ body.crop-tool {
   margin-top: 0;
 }
 
+@media (min-width: 981px) {
+  .sign-tool .sign-editor {
+    grid-template-rows: auto auto 1fr;
+  }
+}
+
 @media (max-width: 980px) {
   .sign-tool .sign-editor {
     grid-template-columns: 1fr;
+    grid-template-areas:
+      "pad"
+      "stage"
+      "rest"
+      "save";
+    gap: 10px;
   }
 }
 
@@ -1126,10 +1189,41 @@ body.crop-tool {
     grid-template-columns: 1fr;
   }
 
+  .sign-tool .sign-pad-block h2 {
+    margin-bottom: 4px;
+  }
+
+  .sign-tool .sign-pad-wrap {
+    margin-bottom: 4px;
+  }
+
+  .sign-tool .sign-colors {
+    margin-bottom: 4px;
+  }
+
+  .sign-tool .sign-save {
+    margin-inline: -12px;
+    padding: 8px 12px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
   .sign-tool .sign-save .button,
   .sign-tool .sign-result .download-button {
     max-width: none;
     min-height: 50px;
+  }
+}
+
+@media (max-width: 340px) {
+  /* Six 44 px swatches need the full row at 320 px; keep the group label
+     for assistive tech only. */
+  .sign-tool .sign-colors__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -2063,6 +2157,35 @@ body.crop-tool {
   font-size: 15px;
 }
 
+/* Secondary result actions stay under the primary action in one compact row. */
+.result-secondary-actions {
+  display: contents;
+}
+
+.crop-tool .crop-result .result-secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  max-width: 380px;
+}
+
+.crop-tool .crop-result .result-secondary-actions .button {
+  flex: 1 1 150px;
+  width: auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  justify-content: center;
+  white-space: normal;
+  font-size: 13.5px;
+  line-height: 1.2;
+}
+
+.crop-tool .crop-result .result-secondary-actions .button svg {
+  flex: 0 0 auto;
+}
+
 .crop-tool .result-empty {
   display: none;
 }
@@ -2147,5 +2270,32 @@ body.crop-tool {
 
   .crop-tool .crop-result .download-button {
     max-width: none;
+  }
+
+  .crop-tool .crop-result .result-secondary-actions {
+    max-width: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .crop-tool .crop-result .result-secondary-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+
+  .crop-tool .crop-result .result-secondary-actions .button {
+    padding-inline: 8px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 340px) {
+  .crop-tool .crop-result .result-secondary-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crop-tool .crop-result .result-secondary-actions .button {
+    white-space: normal;
   }
 }

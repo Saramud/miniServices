@@ -78,6 +78,7 @@ export function prepareCueTranslation(text) {
 
   return {
     masked: masked.replace(/[ \t]+/g, ' ').trim(),
+    source,
     sourceLength: source.length,
     tokens,
     lineCount,
@@ -167,6 +168,103 @@ function splitProportional(text, sourceLineLengths) {
 
   // A shorter translation cannot fill every line without splitting words.
   return words.join('\n');
+}
+
+const MAX_WRAP_LINE = 42;
+const WRAP_MARKUP = /<[^>]*>|\{\\[^}]*\}|&(?:#\d+|#x[\da-f]+|[a-z]+);/gi;
+
+function visibleWrapWidth(value) {
+  return [...String(value || '').replace(WRAP_MARKUP, (match) => match.startsWith('&') ? 'X' : '')].length;
+}
+
+/** Balance one long translated line into lines of at most maxLength visible characters. */
+function wrapCueLine(line, maxLength = MAX_WRAP_LINE) {
+  if (!line || visibleWrapWidth(line) <= maxLength) return line;
+  const words = line.match(/(?:<[^>]*>|\{\\[^}]*\}|\S)+/g);
+  if (!words || words.length < 2) return line;
+  const widths = words.map(visibleWrapWidth);
+  let lineCount = 1;
+  let current = 0;
+  for (const width of widths) {
+    if (!current) current = width;
+    else if (current + 1 + width <= maxLength) current += 1 + width;
+    else { lineCount += 1; current = width; }
+  }
+  const count = words.length;
+  const prefix = [0];
+  for (const width of widths) prefix.push(prefix[prefix.length - 1] + width);
+  const lineWidth = (from, to) => prefix[to] - prefix[from] + Math.max(0, to - from - 1);
+  const lineCost = (from, to) => {
+    const width = lineWidth(from, to);
+    if (width > maxLength && to - from > 1) return Number.POSITIVE_INFINITY;
+    const slack = maxLength - width;
+    return slack * slack + (width > maxLength ? 1_000_000 : 0);
+  };
+  const dp = Array.from({ length: lineCount + 1 }, () => Array(count + 1).fill(Number.POSITIVE_INFINITY));
+  const previous = Array.from({ length: lineCount + 1 }, () => Array(count + 1).fill(-1));
+  dp[0][0] = 0;
+  for (let line = 1; line <= lineCount; line += 1) {
+    for (let end = 1; end <= count; end += 1) {
+      for (let start = line - 1; start < end; start += 1) {
+        if (!Number.isFinite(dp[line - 1][start])) continue;
+        const cost = dp[line - 1][start] + lineCost(start, end);
+        if (cost < dp[line][end]) { dp[line][end] = cost; previous[line][end] = start; }
+      }
+    }
+  }
+  if (!Number.isFinite(dp[lineCount][count])) return line;
+  const lines = [];
+  let end = count;
+  for (let line = lineCount; line >= 1; line -= 1) {
+    const start = previous[line][end];
+    lines.unshift(words.slice(start, end).join(' '));
+    end = start;
+  }
+  return lines.join('\n');
+}
+
+export function wrapCueLines(text, maxLength = MAX_WRAP_LINE) {
+  return String(text ?? '').split('\n').map((line) => wrapCueLine(line, maxLength)).join('\n');
+}
+
+function firstVisibleLetter(text) {
+  const value = String(text ?? '');
+  let index = 0;
+  while (index < value.length) {
+    if (value[index] === '<') {
+      const end = value.indexOf('>', index);
+      if (end !== -1) { index = end + 1; continue; }
+    }
+    if (value[index] === '{' && value[index + 1] === '\\') {
+      const end = value.indexOf('}', index);
+      if (end !== -1) { index = end + 1; continue; }
+    }
+    if (value[index] === '&') {
+      const entity = value.slice(index).match(/^&(?:#\d+|#x[\da-f]+|[a-z]+);/i);
+      if (entity) { index += entity[0].length; continue; }
+    }
+    const codePoint = value.codePointAt(index);
+    const char = String.fromCodePoint(codePoint);
+    if (/\p{L}/u.test(char)) return { index, char };
+    index += char.length;
+  }
+  return null;
+}
+
+/** Keep sentence capitalization after the translator lowercases a word after inline markup. */
+export function matchCueLeadingCase(source, translated) {
+  const original = firstVisibleLetter(source);
+  if (!original) return translated;
+  const upper = original.char.toLocaleUpperCase();
+  const lower = original.char.toLocaleLowerCase();
+  if (original.char !== upper || upper === lower) return translated;
+  const target = firstVisibleLetter(translated);
+  if (!target) return translated;
+  if (target.char === target.char.toLocaleLowerCase() && target.char !== target.char.toLocaleUpperCase()) {
+    return translated.slice(0, target.index) + target.char.toLocaleUpperCase()
+      + translated.slice(target.index + target.char.length);
+  }
+  return translated;
 }
 
 /**
@@ -302,16 +400,17 @@ export function restoreCueTranslation(prepared, translated) {
   restored += tail;
   text = restored;
 
+  let result;
   if (useLineMarkers) {
     // Line-break markers are real newlines again. Clean spaces around them and
     // collapse accidental blank lines while preserving the requested count.
     const lines = text.split('\n').map((line) => line.replace(/[ \t]+/g, ' ').trim());
     const nonEmpty = lines.filter(Boolean);
-    if (nonEmpty.length === prepared.lineCount && nonEmpty.every((line) => /[\p{L}\p{N}]/u.test(line))) return nonEmpty.join('\n');
-    return splitProportional(nonEmpty.join(' '), prepared.sourceLineLengths);
+    if (nonEmpty.length === prepared.lineCount && nonEmpty.every((line) => /[\p{L}\p{N}]/u.test(line))) result = nonEmpty.join('\n');
+    else result = splitProportional(nonEmpty.join(' '), prepared.sourceLineLengths);
+  } else {
+    text = text.replace(/[ \t]+/g, ' ').trim();
+    result = prepared.lineCount > 1 ? splitProportional(text, prepared.sourceLineLengths) : text;
   }
-
-  text = text.replace(/[ \t]+/g, ' ').trim();
-  if (prepared.lineCount > 1) return splitProportional(text, prepared.sourceLineLengths);
-  return text;
+  return wrapCueLines(matchCueLeadingCase(prepared.source, result));
 }

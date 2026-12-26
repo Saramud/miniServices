@@ -1,0 +1,106 @@
+/* Sticky result bar for Merge PDF.
+   Keeps the download action in the first screen after merging; the summary
+   repeats the result facts. It returns to normal flow while a text field is
+   focused (on-screen keyboard) so it cannot cover the field. */
+.merge-action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 20px;
+  padding: 10px 16px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 -6px 16px rgb(16 27 51 / 8%);
+}
+
+.merge-bar-summary {
+  order: -2;
+  min-width: 0;
+  flex: 1 1 180px;
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.merge-bar-summary:empty {
+  display: none;
+}
+
+.merge-action-bar #downloadBtn {
+  order: -1;
+  width: auto;
+  min-width: 190px;
+  min-height: 48px;
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+
+.merge-action-bar .rename-file,
+.merge-action-bar .save-to-files {
+  order: 0;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 2px;
+  border: 0;
+  color: var(--accent);
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.merge-action-bar .rename-file:hover:not(:disabled),
+.merge-action-bar .save-to-files:hover:not(:disabled) {
+  color: var(--accent-strong);
+  background: transparent;
+}
+
+.merge-action-bar .save-to-files {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pdf-result #startOver {
+  min-height: 44px;
+  padding-block: 8px;
+}
+
+body:has(.tool-main input:not([type="file"]):focus, .tool-main select:focus, .tool-main textarea:focus) .merge-action-bar {
+  position: static;
+  box-shadow: none;
+}
+
+html:has(.merge-action-bar) {
+  scroll-padding-bottom: 200px;
+}
+
+@media (max-width: 680px) {
+  .merge-action-bar {
+    gap: 8px 12px;
+    padding-inline: 12px;
+  }
+
+  .merge-bar-summary {
+    flex-basis: 100%;
+    font-size: 13px;
+  }
+
+  .merge-action-bar #downloadBtn {
+    width: 100%;
+    min-width: 0;
+    min-height: 50px;
+  }
+}

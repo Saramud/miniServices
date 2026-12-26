@@ -29,12 +29,14 @@
             <img class="brand__logo" src="../miniServices.svg#ru" width="180" height="36" alt="миниСервисы">
           </a>
         </div>
-        <nav class="site-nav" aria-label="Основная навигация"><a class="key key--icon" href="../" data-tip="Каталог инструментов" aria-label="Каталог инструментов"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg></a></nav>
+        <nav class="site-nav" aria-label="Основная навигация"><a class="key key--icon" href="../" data-tip="Каталог" aria-label="Все инструменты"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg><span class="key__label">Все инструменты</span></a></nav>
         <a class="lang-switch" aria-label="EN — in English" href="../en/pdf-to-jpg/" hreflang="en" lang="en" data-set-lang="en"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-globe"></use></svg><span>EN</span></a>
       </div>
     </header>
 
+    <div class="page-scroll">
     <main id="main" tabindex="-1" class="container tool-main">
+      <a class="back-to-catalog" href="../">← Все инструменты</a>
       <section class="tool-hero" aria-labelledby="tool-title"><div><h1 id="tool-title">PDF в JPG и PNG</h1><p class="tool-hero__lead">Получите выбранные страницы картинками. Это рендер страниц, а не извлечение исходных фотографий из PDF.</p></div></section>
       <noscript><p class="error-text">Чтобы обработать файлы в браузере, включите JavaScript и обновите страницу. Файлы останутся на вашем устройстве.</p></noscript>
       <div class="tool-layout">
@@ -45,7 +47,7 @@
             <div class="file-pick">
               <label class="dropzone" id="dropzone" for="fileInput">
                 <input class="sr-only" id="fileInput" type="file" accept="application/pdf,.pdf" aria-labelledby="dropTitle" aria-describedby="fileHelp">
-                <span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg></span>
+                <span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-upload"></use></svg></span>
                 <span class="dropzone__title" id="dropTitle" data-ready-label="Заменить PDF">Выбрать или перетащить PDF</span>
                 <span class="dropzone__sub">Один PDF за раз</span>
               </label>
@@ -161,6 +163,7 @@
           <a href="../obedinit-pdf/" data-tip="Объединить PDF" aria-label="Объединить PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-merge-pdf"></use></svg><span class="footer-tool-name">Объединить PDF</span></a>
           <a href="../konvertirovat-video/" data-tip="Видео" aria-label="Видео"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#catalog-icon-video-convert"></use></svg><span class="footer-tool-name">Видео</span></a>
         </nav></div></footer>
+    </div>
 
     <script type="module" src="./app.js"></script>
     <script type="module" src="../shared/nav.js"></script>

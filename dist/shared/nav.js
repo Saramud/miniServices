@@ -61,13 +61,28 @@ function evictViews() {
   }
 }
 
+function scrollRoot() {
+  return document.querySelector('.page-scroll');
+}
+
+function getScrollTop() {
+  const root = scrollRoot();
+  return root ? root.scrollTop : window.scrollY;
+}
+
+function setScrollTop(top) {
+  const root = scrollRoot();
+  if (root) root.scrollTo({ top, left: 0, behavior: 'instant' });
+  else window.scrollTo({ top, left: 0, behavior: 'instant' });
+}
+
 function captureView() {
   return {
     head: document.head.cloneNode(true),
     body: document.body,
     lang: document.documentElement.lang || 'ru',
     scripts: null,
-    scrollY: window.scrollY,
+    scrollY: getScrollTop(),
   };
 }
 
@@ -281,9 +296,7 @@ function restoreScroll(view, url, restorePreviousFocus) {
   }
 
   if (!target) {
-    requestAnimationFrame(() =>
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' }),
-    );
+    requestAnimationFrame(() => setScrollTop(0));
     return;
   }
 
@@ -301,8 +314,8 @@ function restoreScroll(view, url, restorePreviousFocus) {
   const startedAt = performance.now();
   const apply = () => {
     if (cancelled) return;
-    window.scrollTo({ top: target, left: 0, behavior: 'instant' });
-    const settled = Math.abs(window.scrollY - target) <= 1;
+    setScrollTop(target);
+    const settled = Math.abs(getScrollTop() - target) <= 1;
     if (!settled && performance.now() - startedAt < 800) {
       requestAnimationFrame(apply);
     }
@@ -344,7 +357,7 @@ export async function navigate(url, { push = true, outputs, sourceTool = '' } = 
   const outgoing = views.get(currentKey);
   if (outgoing) {
     trackBackgroundJob(outgoing.body, currentKey);
-    outgoing.scrollY = window.scrollY;
+    outgoing.scrollY = getScrollTop();
     outgoing.focused = document.activeElement?.matches(':focus-visible')
       ? document.activeElement
       : null;

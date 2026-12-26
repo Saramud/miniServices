@@ -1745,6 +1745,106 @@ input:disabled {
   }
 }
 
+/* Live layout cue, early quality badge and sticky download bar. */
+.preview-auto-note {
+  margin: 10px 0 0;
+  padding: 8px 11px;
+  border-radius: 9px;
+  color: var(--ink-soft);
+  background: var(--accent-pale);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.poster-quality {
+  margin: 8px 0 0;
+  padding: 8px 11px;
+  border: 1px solid rgba(26, 122, 66, 0.24);
+  border-radius: 9px;
+  color: var(--success);
+  background: var(--success-bg);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.poster-quality.is-warning {
+  border-color: rgba(169, 42, 32, 0.24);
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.poster-tool .preview-panel .preview-stage {
+  margin-top: 12px;
+}
+
+.poster-action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-top: 20px;
+  padding: 10px 16px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 -6px 16px rgb(16 27 51 / 8%);
+}
+
+.poster-bar-summary {
+  min-width: 0;
+  flex: 1 1 200px;
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.poster-bar-summary:empty {
+  display: none;
+}
+
+.poster-tool .poster-action-bar .download-button {
+  width: auto;
+  min-width: 190px;
+  min-height: 48px;
+  flex: 0 1 auto;
+  margin-top: 0;
+}
+
+.poster-tool:has(#controls input[type="text"]:focus) .poster-action-bar {
+  position: static;
+  box-shadow: none;
+}
+
+html:has(.poster-action-bar) {
+  scroll-padding-bottom: 120px;
+}
+
+@media (max-width: 680px) {
+  .poster-tool .poster-action-bar {
+    gap: 8px 12px;
+    padding-inline: 12px;
+  }
+
+  .poster-tool .poster-bar-summary {
+    flex-basis: 100%;
+    font-size: 13px;
+  }
+
+  .poster-tool .poster-action-bar .download-button {
+    width: 100%;
+    min-width: 0;
+    min-height: 50px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .preview-empty--reading .preview-empty__art::before {
     animation: none;

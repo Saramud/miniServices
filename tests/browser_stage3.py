@@ -31,11 +31,20 @@ def run():
   expect(page.locator('#scanPages li .scan-page-thumb')).to_have_count(1)
   expect(page.locator('#stagePageLabel')).to_contain_text('Page 1 of 1')
   assert not any('/vendor/' in url for url in requests)
+  # The threshold only appears in B/W mode; exact corner fields live in a closed disclosure.
+  assert page.locator('details.scanner-corners').get_attribute('open') is None
+  expect(page.locator('#corner0X')).to_be_hidden()
+  expect(page.locator('#scanThreshold')).to_be_hidden()
+  page.locator('#scanMode').select_option('bw');expect(page.locator('#scanThreshold')).to_be_visible()
+  page.locator('#scanMode').select_option('gray');expect(page.locator('#scanThreshold')).to_be_hidden()
+  page.locator('#scanMode').select_option('color');expect(page.locator('#scanThreshold')).to_be_hidden()
+  page.locator('details.scanner-corners summary').click();expect(page.locator('#corner0X')).to_be_visible()
   points=json.loads((F/'corners.json').read_text())
   for i,p in enumerate(points):
    for axis in ['X','Y']:page.locator(f'#corner{i}{axis}').fill(str(p[axis.lower()]*100))
   # The corner dots advertise their drag affordance: open hand on hover,
   # closed hand while the pointer is captured.
+  page.evaluate("()=>{const el=document.getElementById('scanCanvas');const r=el.getBoundingClientRect();window.scrollTo({top:r.top+scrollY-120,behavior:'instant'});}")
   box=page.locator('#scanCanvas').bounding_box();x=box['x']+box['width']*points[0]['x'];y=box['y']+box['height']*points[0]['y']
   page.mouse.move(x,y,steps=3);assert page.evaluate("getComputedStyle(document.getElementById('scanCanvas')).cursor")=='grab'
   page.mouse.down();assert page.evaluate("getComputedStyle(document.getElementById('scanCanvas')).cursor")=='grabbing'
@@ -48,17 +57,24 @@ def run():
   assert min(ImageStat.Stat(image.crop((image.width//3,20,2*image.width//3,80))).mean)>200
   image.save('.playwright-mcp/stage3-scan-result.png');page.screenshot(path='.playwright-mcp/stage3-scanner-desktop.png',full_page=True)
   page.locator('#corner1X').fill('0');page.locator('#corner1Y').fill('90');expect(page.locator('#previewEmpty')).to_be_visible();page.locator('#startBtn').click();expect(page.locator('#processStatus')).to_contain_text('convex');assert not page.locator('#resultBody').is_visible()
-  page.locator('#resetCorners').click();expect(page.locator('#scanPreview')).to_be_visible();page.locator('#rotatePage').click();page.locator('#scanMode').select_option('bw');scan();bw=list(PdfReader(download('bw.pdf')).pages[0].images)[0].image.convert('RGB');assert ImageStat.Stat(bw).mean[0]-ImageStat.Stat(bw).mean[1]<1
+  page.locator('#resetCorners').click();expect(page.locator('#scanPreview')).to_be_visible();page.locator('#rotatePage').click();page.locator('#scanMode').select_option('bw');expect(page.locator('#scanThreshold')).to_be_visible();scan();bw=list(PdfReader(download('bw.pdf')).pages[0].images)[0].image.convert('RGB');assert ImageStat.Stat(bw).mean[0]-ImageStat.Stat(bw).mean[1]<1
   page.locator('#fileInput').set_input_files(F/'flat.png');expect(page.locator('#scanPages li')).to_have_count(2);expect(page.locator('#stagePageLabel')).to_contain_text('Page 2 of 2');page.get_by_role('button',name='Up: flat.png',exact=True).click();assert page.locator('#scanPages li').first.inner_text().startswith('1. flat.png');page.locator('#nextPage').click();expect(page.locator('#stagePageLabel')).to_contain_text('Page 2 of 2');page.locator('#prevPage').click();expect(page.locator('#stagePageLabel')).to_contain_text('Page 1 of 2');scan();assert len(PdfReader(download('two.pdf')).pages)==2
   page.get_by_role('button',name='Remove: skewed.png',exact=True).click();expect(page.locator('#scanPages li')).to_have_count(1)
   page.evaluate("()=>{document.querySelector('#startBtn').click();document.querySelector('#cancelBtn').click();}");expect(page.locator('#startBtn')).to_be_enabled(timeout=10000);assert not page.locator('#resultBody').is_visible();scan()
   page.locator('#continueOcr').click();expect(page).to_have_url(origin+'/en/pdf-to-text/');expect(page.locator('#fileStatus')).to_contain_text('scanned-document.pdf');print('PASS scanner: actual pixels/PDF, corner validation, BW, queue/order, cancel/retry and OCR handoff',flush=True)
+  # Sticky run bar keeps the primary action in the first screen on phone and desktop.
+  for width,height in [(390,844),(1440,900),(320,740),(360,760)]:
+   page.set_viewport_size({'width':width,'height':height});page.goto(origin+'/skaner-dokumentov/');page.locator('#fileInput').set_input_files(F/'skewed.png');expect(page.locator('#startBtn')).to_be_enabled()
+   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),width
+   box=page.locator('#startBtn').bounding_box();assert box and box['y']+box['height']<=height+1,(width,box)
+   expect(page.locator('#scannerActionSummary')).to_contain_text('стр.')
+  page.set_viewport_size({'width':1280,'height':900})
   # Manual fallback works independently of native AI support.
   page.goto(origin+'/en/translate-subtitles/');page.evaluate("window.__availability='unavailable'");page.locator('#fileInput').set_input_files(F/'sample.vtt');expect(page.locator('#translationRows textarea')).to_have_count(3);page.locator('#sourceLanguage').select_option('ru');page.locator('#targetLanguage').select_option('en');expect(page.locator('#translateBtn')).to_be_disabled();assert page.locator('#translationRows img').count()==0
   original=(F/'sample.vtt').read_text(encoding='utf-8-sig');page.locator('[data-cue="0"]').fill('<b>Ручной перевод</b>\nСтрока');partial_file=download('manual.vtt');assert '[NOT TRANSLATED]' in partial_file.read_text(encoding='utf-8');assert structure(partial_file.read_text(encoding='utf-8'))==structure(original)
   assert download('original.vtt','#downloadOriginal').read_bytes()==(F/'sample.vtt').read_bytes()
-  page.evaluate("window.__availability='available'");page.locator('#sourceLanguage').select_option('en');page.locator('#targetLanguage').select_option('ru');expect(page.locator('#translateBtn')).to_be_enabled();page.evaluate('window.__aiDelay=200');page.locator('#translateBtn').click();page.wait_for_function("document.querySelector('[data-cue=\"0\"]').value.includes('translated:')",timeout=15000);page.locator('#cancelBtn').click();expect(page.locator('#translateBtn')).to_be_enabled(timeout=5000);cancelled=download('cancelled.vtt').read_text(encoding='utf-8');assert '[NOT TRANSLATED]' in cancelled;assert 'translated:' in cancelled;assert structure(cancelled)==structure(original)
-  page.evaluate('window.__aiDelay=0');page.locator('#translateBtn').click();expect(page.locator('#translateBtn')).to_be_enabled(timeout=15000);translated=download('translated.vtt').read_text(encoding='utf-8');assert structure(translated)==structure(original);assert '[NOT TRANSLATED]' not in translated;assert 'translated:<b>Hello &amp; world</b>' in translated
+  page.evaluate("window.__availability='available'");page.locator('#sourceLanguage').select_option('en');page.locator('#targetLanguage').select_option('ru');expect(page.locator('#translateBtn')).to_be_enabled();page.evaluate('window.__aiDelay=200');page.locator('#translateBtn').click();page.wait_for_function("document.querySelector('[data-cue=\"0\"]').value.includes('Translated:')",timeout=15000);page.locator('#cancelBtn').click();expect(page.locator('#translateBtn')).to_be_enabled(timeout=5000);cancelled=download('cancelled.vtt').read_text(encoding='utf-8');assert '[NOT TRANSLATED]' in cancelled;assert 'Translated:' in cancelled;assert structure(cancelled)==structure(original)
+  page.evaluate('window.__aiDelay=0');page.locator('#translateBtn').click();expect(page.locator('#translateBtn')).to_be_enabled(timeout=15000);translated=download('translated.vtt').read_text(encoding='utf-8');assert structure(translated)==structure(original);assert '[NOT TRANSLATED]' not in translated;assert 'Translated:<b>Hello &amp; world</b>' in translated
   page.locator('#exportFormat').select_option('srt');srt=download('translated.srt').read_text(encoding='utf-8');assert '-->' in srt and 'position:' not in srt;page.locator('#continueSync').click();expect(page).to_have_url(origin+'/en/subtitle-sync/');expect(page.locator('#fileStatus')).to_contain_text('SRT');assert all(item['active'] for item in page.evaluate('window.__aiCreates'));print('PASS subtitle editor: manual fallback, atomic partials/cancel, timing/settings, safe tags and handoff',flush=True)
   # Actual pinned Whisper: TXT, VTT, cue edits and optional notes share one engine.
   for name,language in [('english','en'),('russian','ru')]:

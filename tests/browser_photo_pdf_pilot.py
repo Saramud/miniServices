@@ -15,6 +15,13 @@ PHOTOS = [
     str(FIXTURES / "photo-with-metadata.png"),
     str(FIXTURES / "photo-1000x500.png"),
 ]
+FIVE_PHOTOS = [
+    str(FIXTURES / "photo-1000x500.png"),
+    str(FIXTURES / "photo-with-metadata.png"),
+    str(FIXTURES / "stage3" / "skewed.png"),
+    str(FIXTURES / "stage3" / "flat.png"),
+    str(FIXTURES / "vision" / "product.png"),
+]
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -141,6 +148,53 @@ def check(site, origin):
         assert save.bounding_box()["y"] >= download_box["y"] + download_box["height"] + 8
         expect(mobile.locator(".photo-result__storage")).to_be_visible()
         mobile.close()
+
+        # Five photos on a phone: the sticky action bar stays in the first
+        # screen, the queue has no nested scroll and collapses to four tiles
+        # with an explicit expand toggle.
+        five = browser.new_page(locale="ru-RU", viewport={"width": 390, "height": 844}, has_touch=True)
+        five.goto(origin + "/foto-v-pdf/")
+        five.locator("#fileInput").set_input_files(FIVE_PHOTOS)
+        expect(five.locator(".queue-item")).to_have_count(5)
+        expect(five.locator(".queue-item:visible")).to_have_count(4)
+        expect(five.locator("#photoBarSummary")).to_contain_text("5 фото")
+        expect(five.locator("#photoBarSummary")).to_contain_text("A4")
+        expect(five.locator("#photoBarSummary")).to_contain_text("Без лимита")
+        expect(five.locator("#buildBtn")).to_be_visible()
+        box = five.locator("#buildBtn").bounding_box()
+        assert box["y"] + box["height"] <= 844, box
+        queue_metrics = five.eval_on_selector(
+            "#queue",
+            """el => ({
+              scrollHeight: el.scrollHeight,
+              clientHeight: el.clientHeight,
+              overflowY: getComputedStyle(el).overflowY,
+            })""",
+        )
+        assert queue_metrics["scrollHeight"] <= queue_metrics["clientHeight"] + 1, queue_metrics
+        assert queue_metrics["overflowY"] not in ("auto", "scroll"), queue_metrics
+        toggle = five.locator("#queueExpand")
+        expect(toggle).to_be_visible()
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        expect(toggle).to_have_text("Показать все 5 фото")
+        toggle.click()
+        expect(toggle).to_have_attribute("aria-expanded", "true")
+        expect(toggle).to_have_text("Свернуть")
+        expect(five.locator(".queue-item:visible")).to_have_count(5)
+        toggle.click()
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        expect(five.locator(".queue-item:visible")).to_have_count(4)
+        five.locator('[data-setting="weightSelect"] button[value="preset"]').click()
+        expect(five.locator("#photoBarSummary")).to_contain_text("До 2 МБ")
+        five.locator('[data-setting="weightSelect"] button[value="none"]').click()
+        expect(five.locator("#photoBarSummary")).to_contain_text("Без лимита")
+        for width, height in [(320, 740), (360, 800), (390, 844), (1440, 900)]:
+            five.set_viewport_size({"width": width, "height": height})
+            five.wait_for_timeout(50)
+            assert five.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, height)
+            rect = five.locator("#buildBtn").bounding_box()
+            assert rect["y"] + rect["height"] <= height, (width, height, rect)
+        five.close()
 
         # Mixed JPG/PNG + HEIC: HEIC is routed through an inline preflight
         # conversion without losing the other photos or their order.

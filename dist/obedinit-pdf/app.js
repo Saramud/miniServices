@@ -42,6 +42,9 @@ const el = {
   resultName: $('resultName'),
   resultMeta: $('resultMeta'),
   downloadBtn: $('downloadBtn'),
+  actionBar: $('mergeActionBar'),
+  barSummary: $('mergeBarSummary'),
+  startOver: $('startOver'),
   continueOrganize: $('continueOrganize'),
   continueSplit: $('continueSplit'),
   clearAll: $('clearAll'),
@@ -76,6 +79,7 @@ function init() {
     clearAll();
     el.fileInput.focus();
   });
+  el.startOver.addEventListener('click', startOver);
 
   bindOutputAction(el.continueOrganize, getOutputs, showProcessError);
   bindOutputAction(el.continueSplit, getOutputs, showProcessError);
@@ -291,22 +295,39 @@ function invalidateResult() {
 
 function updateResult() {
   const result = state.result;
-  pageBody.dataset.pdfResult = String(Boolean(result));
-  el.resultEmpty.hidden = Boolean(result);
-  el.resultBody.hidden = !result;
-  el.resultBadge.textContent = result
+  const hasResult = Boolean(result);
+  pageBody.dataset.pdfResult = String(hasResult);
+  el.resultEmpty.hidden = hasResult;
+  el.resultBody.hidden = !hasResult;
+  if (el.actionBar) el.actionBar.hidden = !hasResult;
+  el.downloadBtn.hidden = !hasResult;
+  if (el.startOver) el.startOver.hidden = !hasResult;
+  el.resultBadge.textContent = hasResult
     ? t('Готово', 'Ready')
     : state.busy
       ? t('Обрабатываем', 'Processing')
       : t('Локально', 'Local');
-  if (!result) return;
-  el.resultName.textContent = result.filename;
-  el.resultMeta.textContent = t(
+  if (!result) {
+    if (el.barSummary) el.barSummary.textContent = '';
+    return;
+  }
+  const meta = t(
     `${result.pageCount} ${plural(result.pageCount, 'страница', 'страницы', 'страниц')} · ${formatPdfBytes(result.sizeBytes, false)}`,
     `${result.pageCount} ${result.pageCount === 1 ? 'page' : 'pages'} · ${formatPdfBytes(result.sizeBytes, true)}`,
   );
-  el.continueOrganize.hidden = !result;
-  el.continueSplit.hidden = !result;
+  el.resultName.textContent = result.filename;
+  el.resultMeta.textContent = meta;
+  if (el.barSummary) el.barSummary.textContent = meta;
+  el.continueOrganize.hidden = !hasResult;
+  el.continueSplit.hidden = !hasResult;
+}
+
+function startOver() {
+  clearAll();
+  const scrollRoot = document.querySelector('.page-scroll');
+  if (scrollRoot) scrollRoot.scrollTo({ top: 0 });
+  else window.scrollTo({ top: 0 });
+  el.fileInput.focus({ preventScroll: true });
 }
 
 async function startMerge() {

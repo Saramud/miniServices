@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="../../tools.css">
     <link rel="stylesheet" href="../../refresh.css">
     <link rel="stylesheet" href="../../shared/simple-tool.css">
+    <link rel="stylesheet" href="../../obedinit-pdf/merge.css">
   </head>
   <body class="tool-page simple-tool" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -32,8 +33,9 @@
         </div>
 
         <nav class="site-nav" aria-label="Main navigation">
-          <a class="key key--icon" href="../../en/" data-tip="Tools catalogue" aria-label="Tools catalogue">
+          <a class="key key--icon" href="../../en/" data-tip="Catalog" aria-label="All tools">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
+            <span class="key__label">All tools</span>
           </a>
         </nav>
 
@@ -51,7 +53,9 @@
       </div>
     </header>
 
+    <div class="page-scroll">
     <main id="main" tabindex="-1" class="container tool-main">
+      <a class="back-to-catalog" href="../">← All tools</a>
       <section class="tool-hero" aria-labelledby="tool-title">
         <div>
           <h1 id="tool-title">Merge PDF files</h1>
@@ -79,7 +83,7 @@
                   aria-describedby="fileHelp"
                 >
                 <span class="dropzone__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-upload"></use></svg>
                 </span>
                 <span class="dropzone__title" id="dropTitle" data-ready-label="Add PDFs">Choose or drop PDFs</span>
                 <span class="dropzone__sub">Several files can be added at once</span>
@@ -129,13 +133,18 @@
                 <span id="resultMeta"></span>
               </div>
               <div class="download-stack">
-                <button class="button button--primary download-button" id="downloadBtn" type="button">Download PDF</button>
                 <a id="continueOrganize" class="button button--ghost" href="../organize-pdf/" hidden>Organize pages</a>
                 <a id="continueSplit" class="button button--ghost" href="../split-pdf/" hidden>Split PDF</a>
+                <button id="startOver" class="button button--ghost" type="button" hidden>Process other files</button>
               </div>
             </div>
           </div>
         </section>
+      </div>
+
+      <div class="merge-action-bar" id="mergeActionBar" hidden>
+        <p class="merge-bar-summary" id="mergeBarSummary" aria-live="polite"></p>
+        <button class="button button--primary download-button" id="downloadBtn" type="button" hidden>Download PDF</button>
       </div>
 
       <details class="guide" id="guide">
@@ -218,6 +227,7 @@
         </nav>
       </div>
     </footer>
+    </div>
 
     <script type="module" src="../../obedinit-pdf/app.js"></script>
     <script type="module" src="../../shared/nav.js"></script>

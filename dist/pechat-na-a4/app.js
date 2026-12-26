@@ -37,6 +37,7 @@ const MAX_PRINT_SIDE = 6000;
 const MAX_PRINT_PIXELS = 24_000_000;
 const LABEL_PX_PER_MM = 10;
 const JPEG_QUALITY = 0.92;
+const LOW_DPI = 100;
 
 const LOCALE = String(document.documentElement.lang || 'ru')
   .toLowerCase()
@@ -154,6 +155,8 @@ const el = {
   pageCountSub: $('pageCountSub'),
   dpiOut: $('dpiOut'),
   dpiSub: $('dpiSub'),
+  posterQuality: $('posterQuality'),
+  posterBarSummary: $('posterBarSummary'),
   downloadBtn: $('downloadBtn'),
   downloadLabel: $('downloadLabel'),
   pdfStatus: $('pdfStatus'),
@@ -1254,18 +1257,39 @@ function renderResult(layout) {
     : t('листы с изображением', 'image sheets');
 
   let dpiText = '';
+  let dpiValue = 0;
   if (state.image?.printCanvas) {
     const widthInches = layout.image.widthMm / 25.4;
-    const dpi = Math.round(state.image.printCanvas.width / widthInches);
-    dpiText = ` · ${Math.max(1, dpi)} dpi`;
-    el.dpiOut.textContent = `${Math.max(1, dpi)} dpi`;
+    dpiValue = Math.max(1, Math.round(state.image.printCanvas.width / widthInches));
+    dpiText = ` · ${dpiValue} dpi`;
+    el.dpiOut.textContent = `${dpiValue} dpi`;
   } else {
     el.dpiOut.textContent = '—';
   }
   el.dpiSub.textContent = t('эффективное, в PDF', 'effective, in the PDF');
 
+  if (dpiValue) {
+    const low = dpiValue < LOW_DPI;
+    el.posterQuality.textContent = low
+      ? t(
+          `⚠ ${dpiValue} dpi — вблизи будут видны пиксели`,
+          `⚠ ${dpiValue} dpi — pixels may be visible up close`,
+        )
+      : t(
+          `${dpiValue} dpi — достаточно для печати`,
+          `${dpiValue} dpi — good for printing`,
+        );
+    el.posterQuality.classList.toggle('is-warning', low);
+    el.posterQuality.hidden = false;
+  } else {
+    el.posterQuality.textContent = '';
+    el.posterQuality.hidden = true;
+  }
+
   el.resultSummary.textContent =
     `${w} × ${h} · ${sheetPhrase(layout.sheetCount, name)} · ${orientation}${dpiText}`;
+  el.posterBarSummary.textContent =
+    `${sheetPhrase(layout.sheetCount, name)} · ${w} × ${h}${dpiText}`;
 
   el.resultBadge.textContent = `${layout.pageCount} ${t('стр.', 'p.')}`;
   if (el.printCalibration) {
@@ -1288,6 +1312,9 @@ function updateInvalidResult() {
   el.pageCount.textContent = '—';
   el.pageCountSub.textContent = t('исправьте настройки', 'fix the settings');
   el.dpiOut.textContent = '—';
+  el.posterQuality.textContent = '';
+  el.posterQuality.hidden = true;
+  el.posterBarSummary.textContent = t('Проверьте настройки', 'Check the settings');
   el.resultBadge.textContent = t('Проверьте', 'Check');
   el.printHint.hidden = true;
   if (el.printCalibration) el.printCalibration.hidden = true;
@@ -1306,6 +1333,9 @@ function resetResult(message) {
   );
   el.dpiOut.textContent = '—';
   el.dpiSub.textContent = t('эффективное, в PDF', 'effective, in the PDF');
+  el.posterQuality.textContent = '';
+  el.posterQuality.hidden = true;
+  el.posterBarSummary.textContent = '';
   el.resultBadge.textContent = t('Локально', 'Local');
   el.printHint.hidden = true;
   if (el.printCalibration) el.printCalibration.hidden = true;

@@ -20,3 +20,6 @@ Thumbs.db
 # Python bytecode from local browser test runs
 __pycache__/
 *.pyc
+
+# Local UX screenshots produced by scripts/capture-shots.py
+design/shots/

@@ -1,7 +1,73 @@
 /** Browser-owned models only. Creating a session must start in a click handler. */
-import { prepareCueTranslation, restoreCueTranslation } from './subtitle-translation.js';
+import { prepareCueTranslation, restoreCueTranslation, wrapCueLines, matchCueLeadingCase } from './subtitle-translation.js';
 export const MAX_AI_TEXT = 120_000;
 export const SUMMARY_LANGUAGES = ['en', 'ja', 'es', 'de', 'fr'];
+const MAX_CONTEXT_CUES = 4;
+const MAX_CONTEXT_CHARS = 400;
+const MAX_CONTEXT_GAP_MS = 2500;
+const SUBTITLE_MARKUP = /<[^>]*>|\{\\[^}]*\}|&(?:#\d+|#x[\da-f]+|[a-z]+);|⟦/i;
+
+function stripSubtitleMarkup(value) {
+  return String(value ?? '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\{\\[^}]*\}/g, '')
+    .replace(/&(?:#\d+|#x[\da-f]+|[a-z]+);/gi, 'X')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function isPlainSubtitleText(value) {
+  return !SUBTITLE_MARKUP.test(String(value ?? ''));
+}
+
+function canJoinSubtitleCues(previous, next) {
+  const before = stripSubtitleMarkup(previous.text);
+  const after = stripSubtitleMarkup(next.text);
+  if (!before || !after || before.length + after.length > MAX_CONTEXT_CHARS) return false;
+  if ((previous.settings || '') !== (next.settings || '')) return false;
+  if (/[.!?…]["'»”’)\]]*$/u.test(before)) return false;
+  const gap = next.startMs - previous.endMs;
+  if (gap > MAX_CONTEXT_GAP_MS || gap < -50) return false;
+  const firstLetter = after.match(/\p{L}/u)?.[0] || '';
+  const startsLower = Boolean(firstLetter)
+    && firstLetter === firstLetter.toLocaleLowerCase()
+    && firstLetter !== firstLetter.toLocaleUpperCase();
+  const openEnd = /[,\-–—:;]\s*$/u.test(before);
+  return openEnd || startsLower;
+}
+
+/** Split translated words into parts by original cue visible lengths. */
+function splitTextByWeights(text, weights) {
+  const words = String(text ?? '').trim().split(/\s+/).filter(Boolean);
+  const count = weights.length;
+  if (count <= 1) return [words.join(' ')];
+  if (words.length < count) return null;
+  const lengths = words.map((word) => [...word].length);
+  const prefix = [0];
+  for (let index = 0; index < words.length; index += 1) {
+    prefix.push(prefix[index] + lengths[index] + (index > 0 ? 1 : 0));
+  }
+  const total = prefix[prefix.length - 1];
+  const totalWeight = weights.reduce((sum, value) => sum + value, 0);
+  const parts = [];
+  let start = 0;
+  let cumulativeWeight = 0;
+  for (let part = 0; part < count - 1; part += 1) {
+    cumulativeWeight += weights[part];
+    const target = total * (cumulativeWeight / totalWeight);
+    const maxEnd = words.length - (count - part - 1);
+    let best = start + 1;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    for (let end = start + 1; end <= maxEnd; end += 1) {
+      const distance = Math.abs(prefix[end] - target);
+      if (distance < bestDistance) { bestDistance = distance; best = end; }
+    }
+    parts.push(words.slice(start, best).join(' '));
+    start = best;
+  }
+  parts.push(words.slice(start).join(' '));
+  return parts.every(Boolean) ? parts : null;
+}
 export class AIError extends Error {
   constructor(code) { super(code); this.name = 'AIError'; this.code = code; }
 }
@@ -120,8 +186,14 @@ export class AIAdapter {
     checkedText(parsed.cues.map((cue) => cue.text).join(''));
     if (options.sourceLanguage === options.targetLanguage) throw new AIError('same-language');
     return this.sessions('translate', options, async ([session]) => {
-      const cues = [];
-      for (let index = 0; index < parsed.cues.length; index += 1) {
+      const cues = new Array(parsed.cues.length);
+      const total = parsed.cues.length;
+      const emit = (index, next) => {
+        cues[index] = next;
+        options.onCue?.(index, next);
+        options.onProgress?.({ stage: 'work', progress: (index + 1) / total });
+      };
+      const translateSingle = async (index) => {
         check(options.signal);
         const cue = parsed.cues[index];
         const prepared = prepareCueTranslation(cue.text);
@@ -142,11 +214,47 @@ export class AIAdapter {
           check(options.signal);
           text = restoreCueTranslation(prepared, translated);
         }
-        const textLines = text ? text.split('\n') : [];
-        const next = { ...cue, textLines, text };
-        cues.push(next);
-        options.onCue?.(index, next);
-        options.onProgress?.({ stage: 'work', progress: (index + 1) / parsed.cues.length });
+        emit(index, { ...cue, text, textLines: text ? text.split('\n') : [] });
+      };
+
+      let index = 0;
+      while (index < total) {
+        check(options.signal);
+        const group = [index];
+        if (options.contextGrouping !== false && parsed.cues[index].text.trim() && isPlainSubtitleText(parsed.cues[index].text)) {
+          while (group.length < MAX_CONTEXT_CUES && index + 1 < total) {
+            const previous = parsed.cues[group[group.length - 1]];
+            const next = parsed.cues[index + 1];
+            if (!next.text.trim() || !isPlainSubtitleText(next.text)) break;
+            if (!canJoinSubtitleCues(previous, next)) break;
+            group.push(index + 1);
+            index += 1;
+          }
+        }
+        if (group.length > 1) {
+          // Translate a sentence split across consecutive cues as one text, then
+          // distribute the words back by the original cue lengths and keep timing.
+          const joined = group
+            .map((cueIndex) => parsed.cues[cueIndex].text.replace(/\s+/g, ' ').trim())
+            .join(' ');
+          const translated = await translateText(session, joined, options.signal);
+          check(options.signal);
+          const weights = group.map((cueIndex) => Math.max(1, [...stripSubtitleMarkup(parsed.cues[cueIndex].text).replace(/\s+/g, '')].length));
+          const parts = splitTextByWeights(translated, weights);
+          if (parts) {
+            group.forEach((cueIndex, partIndex) => {
+              const cue = parsed.cues[cueIndex];
+              const text = wrapCueLines(matchCueLeadingCase(cue.text, parts[partIndex]));
+              emit(cueIndex, { ...cue, text, textLines: text ? text.split('\n') : [] });
+            });
+            index += 1;
+            continue;
+          }
+        }
+        // Single cue, markup, or an unsplittable group: keep the exact per-cue path.
+        const last = group[group.length - 1];
+        for (const cueIndex of group) await translateSingle(cueIndex);
+        index = last + 1;
       }
       return { ...parsed, cues };
     });

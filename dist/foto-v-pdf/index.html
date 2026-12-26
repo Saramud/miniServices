@@ -34,8 +34,9 @@
         </div>
 
         <nav class="site-nav" aria-label="Основная навигация">
-          <a class="key key--icon" href="../" data-tip="Каталог" aria-label="Каталог инструментов">
+          <a class="key key--icon" href="../" data-tip="Каталог" aria-label="Все инструменты">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-catalog"></use></svg>
+            <span class="key__label">Все инструменты</span>
           </a>
         </nav>
 
@@ -53,7 +54,9 @@
       </div>
     </header>
 
+    <div class="page-scroll">
     <main id="main" tabindex="-1" class="container tool-main photo-main">
+      <a class="back-to-catalog" href="../">← Все инструменты</a>
       <section class="tool-hero photo-intro" aria-labelledby="tool-title">
         <h1 id="tool-title">Фото в PDF</h1>
         <p class="tool-hero__lead">Объедините фотографии в один документ.</p>
@@ -96,7 +99,7 @@
               aria-describedby="fileHelp"
             >
             <span class="photo-drop__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-folder-open"></use></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-upload"></use></svg>
             </span>
             <span class="photo-drop__title" id="dropTitle" data-ready-label="Добавить фото">Выбрать фотографии</span>
             <span class="photo-drop__sub" id="dropSub">или перетащите их сюда</span>
@@ -143,6 +146,8 @@
         </div>
 
         <div class="queue photo-grid" id="queue" aria-live="polite"></div>
+
+        <button class="photo-secondary photo-queue-toggle" id="queueExpand" type="button" aria-expanded="false" hidden>Показать все фото</button>
 
         <div class="photo-settings" role="group" aria-label="Настройки PDF">
           <label class="photo-row" for="paperSelect">
@@ -205,10 +210,13 @@
             </div>
           </div>
 
-          <button class="photo-primary" id="buildBtn" type="button" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-play"></use></svg>
-            <span id="buildLabel">Создать PDF</span>
-          </button>
+          <div class="photo-build__main">
+            <p class="photo-build__summary" id="photoBarSummary"></p>
+            <button class="photo-primary" id="buildBtn" type="button" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../catalog-icons.svg#icon-play"></use></svg>
+              <span id="buildLabel">Создать PDF</span>
+            </button>
+          </div>
 
           <div class="photo-progress" id="buildProgress" hidden>
             <p class="photo-progress__stage" id="buildStage">Создаём PDF…</p>
@@ -310,6 +318,7 @@
         </nav>
       </div>
     </footer>
+    </div>
 
     <script type="module" src="./app.js"></script>
     <script type="module" src="../shared/nav.js"></script>

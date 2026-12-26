@@ -57,6 +57,36 @@ test('photo tools offer custom limits and create unrestricted PDFs by default', 
   }
 });
 
+test('photo compression offers a 200 KB preset first and keeps 1 MB as the default', () => {
+  for (const [route, label, phrase] of [
+    ['/szhat-foto/', '200 КБ', 'Нажмите «200 КБ»'],
+    ['/en/batch-image-compressor/', '200 KB', 'Choose “200 KB”'],
+  ]) {
+    const page = readPage(route);
+    const presets = [...page.matchAll(/<button[^>]*data-photo-preset="([^"]+)"[^>]*>([^<]+)<\/button>/g)];
+    assert.deepEqual(
+      presets.map(([, value]) => value),
+      ['0.2', '0.5', '1', '2', 'custom'],
+      route,
+    );
+    assert.equal(presets[0][2], label, route);
+    const defaultPreset = presets.find((match) => match[1] === '1');
+    assert.ok(defaultPreset && defaultPreset[0].includes('aria-pressed="true"'), route);
+    const faq = page.match(/<section class="seo-faq"[\s\S]*?<\/section>/)?.[0] || '';
+    assert.ok(faq.includes(phrase), `${route}: FAQ mentions ${label}`);
+  }
+});
+
+test('inline prose links define a 24px touch target in refresh.css', () => {
+  const css = fs.readFileSync(`${DIST}/refresh.css`, 'utf8');
+  const rule = css.match(
+    /\.related-tools a,\s*\.about__content p a,\s*\.help a,\s*\.guide a,\s*\.seo-faq a\s*\{([^}]*)\}/,
+  );
+  assert.ok(rule, 'inline prose link rule is present');
+  assert.match(rule[1], /padding-block:\s*4px/);
+  assert.match(rule[1], /line-height:\s*1\.5/);
+});
+
 test('photos-to-PDF pilot keeps one primary action per state and no empty result shell', () => {
   for (const route of ['/foto-v-pdf/', '/en/photos-to-pdf/']) {
     const page = readPage(route);
@@ -179,6 +209,21 @@ test('related links connect every tool to at least two others in each language',
     for (const [route, incoming] of sources) {
       assert.ok(incoming.size >= 2, `${route} has only ${incoming.size} sources`);
     }
+  }
+});
+
+test('every tool page has one visible back-to-catalog link and catalogs do not', () => {
+  for (const { ru, en } of TOOL_PAIRS) {
+    for (const [route, text] of [[ru, '← Все инструменты'], [en, '← All tools']]) {
+      const html = readPage(route);
+      const links = [...html.matchAll(/<a class="back-to-catalog" href="\.\.\/">([^<]+)<\/a>/g)];
+      assert.equal(links.length, 1, `${route}: back-to-catalog count`);
+      assert.equal(links[0][1], text, `${route}: back-to-catalog text`);
+      assert.match(html, /<main\b[^>]*>\s*<a class="back-to-catalog" href="\.\.\/">/, `${route}: back link starts the main area`);
+    }
+  }
+  for (const route of ['/', '/en/', '/about/', '/en/about/']) {
+    assert.equal(readPage(route).includes('back-to-catalog'), false, route);
   }
 });
 

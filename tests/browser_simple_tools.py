@@ -266,6 +266,75 @@ def check_start_over(browser, origin):
     page.close()
 
 
+def check_merge_layout(browser, origin):
+    page = browser.new_page(locale="ru-RU", viewport={"width": 1280, "height": 900})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(origin + "/obedinit-pdf/")
+    expect(page.locator("#startOver")).to_be_hidden()
+    expect(page.locator(".merge-action-bar")).to_be_hidden()
+    page.locator("#fileInput").set_input_files([str(FIX / "merge-a.pdf"), str(FIX / "merge-b.pdf")])
+    page.wait_for_function("document.body.dataset.hasFile === 'true'")
+    expect(page.locator("#startOver")).to_be_hidden()
+    page.locator("#mergeBtn").click()
+    expect(page.locator("#resultBody")).to_be_visible(timeout=60000)
+    download = page.locator("#downloadBtn")
+    expect(download).to_be_visible()
+    assert page.locator(".merge-action-bar").evaluate("el => getComputedStyle(el).position") == "sticky"
+    box = download.bounding_box()
+    assert box["y"] + box["height"] <= 900, box
+    expect(page.locator("#mergeBarSummary")).to_contain_text("страниц")
+    expect(page.locator(".save-to-files")).to_be_visible()
+    expect(page.locator("#startOver")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.wait_for_timeout(50)
+    rect = download.bounding_box()
+    assert rect["y"] + rect["height"] <= 900, rect
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert not errors, errors
+    page.close()
+
+    mobile = browser.new_page(locale="en-US", viewport={"width": 390, "height": 844}, has_touch=True)
+    errors = []
+    mobile.on("pageerror", lambda error: errors.append(str(error)))
+    mobile.goto(origin + "/en/merge-pdf/")
+    mobile.locator("#fileInput").set_input_files([str(FIX / "merge-a.pdf"), str(FIX / "merge-b.pdf")])
+    mobile.wait_for_function("document.body.dataset.hasFile === 'true'")
+    expect(mobile.locator("#startOver")).to_be_hidden()
+    mobile.locator("#mergeBtn").click()
+    expect(mobile.locator("#resultBody")).to_be_visible(timeout=60000)
+    download = mobile.locator("#downloadBtn")
+    expect(download).to_be_visible()
+    box = download.bounding_box()
+    assert box["y"] + box["height"] <= 844, box
+    assert box["height"] >= 48, box
+    expect(mobile.locator("#mergeBarSummary")).to_contain_text("page")
+    expect(mobile.locator(".save-to-files")).to_be_visible()
+    expect(mobile.locator("#startOver")).to_be_visible()
+    for width, height in [(320, 740), (360, 800), (390, 844)]:
+        mobile.set_viewport_size({"width": width, "height": height})
+        mobile.wait_for_timeout(50)
+        assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, height)
+        rect = download.bounding_box()
+        assert rect["y"] + rect["height"] <= height, (width, height, rect)
+    mobile.set_viewport_size({"width": 390, "height": 844})
+    mobile.locator("#startOver").click()
+    assert mobile.evaluate("document.body.dataset.hasFile === 'false'")
+    assert mobile.evaluate("document.body.dataset.pdfResult === 'false'")
+    expect(mobile.locator("#resultBody")).to_be_hidden()
+    expect(mobile.locator(".merge-action-bar")).to_be_hidden()
+    expect(mobile.locator("#downloadBtn")).to_be_hidden()
+    expect(mobile.locator("#startOver")).to_be_hidden()
+    assert mobile.locator(".queue-item").count() == 0
+    mobile.locator("#fileInput").set_input_files([str(FIX / "merge-a.pdf"), str(FIX / "merge-b.pdf")])
+    mobile.wait_for_function("document.body.dataset.hasFile === 'true'")
+    expect(mobile.locator("#mergeBtn")).to_be_enabled()
+    assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert not errors, errors
+    mobile.close()
+
+
 def main():
     handler = partial(Quiet, directory=str(DIST))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, ExitStack() as cleanup, sync_playwright() as pw:
@@ -279,6 +348,7 @@ def main():
         check_mobile(browser, origin)
         check_resize_and_split(browser, origin)
         check_start_over(browser, origin)
+        check_merge_layout(browser, origin)
         browser.close()
     print("simple tools stage 2: ok")
 

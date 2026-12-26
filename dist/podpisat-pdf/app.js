@@ -38,6 +38,8 @@ const el = {
   fileStatus: $('fileStatus'),
   fileErrors: $('fileErrors'),
   signPad: $('signPad'),
+  padWrap: $('signPadWrap'),
+  placeBottomBtn: $('placeBottomBtn'),
   signColors: $('signColors'),
   signColorInput: $('signColorInput'),
   signClear: $('signClear'),
@@ -56,6 +58,7 @@ const el = {
   overlay: $('overlay'),
   resultEmpty: $('resultEmpty'),
   resultBody: $('resultBody'),
+  resultTitle: $('result-title'),
   resultBadge: $('resultBadge'),
   resultName: $('resultName'),
   resultMeta: $('resultMeta'),
@@ -109,6 +112,7 @@ function init() {
     clearSignature();
     state.placements = [];
     state.selectedId = null;
+    invalidateResult();
     updateOverlay();
     render();
   });
@@ -127,6 +131,7 @@ function init() {
         updateOverlay();
       }
     }
+    invalidateResult();
     render();
   });
   el.prevPage.addEventListener('click', () => goPage(state.pageIndex - 1));
@@ -135,15 +140,18 @@ function init() {
     if (!state.placements.length || state.busy) return;
     state.placements.pop();
     state.selectedId = null;
+    invalidateResult();
     updateOverlay();
     render();
   });
   el.saveBtn.addEventListener('click', saveSigned);
+  el.placeBottomBtn.addEventListener('click', placeAtBottom);
   el.downloadBtn.addEventListener('click', () => {
     if (state.result) triggerDownload(state.result.blob, state.result.filename);
   });
   el.previewStage.addEventListener('click', placeSignature);
   el.overlay.addEventListener('pointerdown', startDrag);
+  el.overlay.addEventListener('keydown', onPlacementKeydown);
   window.addEventListener('pointermove', moveDrag);
   window.addEventListener('pointerup', endDrag);
   bindOutputAction(el.continueMerge, getOutputs, showProcessError);
@@ -184,6 +192,7 @@ function initSignaturePad() {
     if (event.button && event.button !== 0) return;
     // A fresh stroke replaces an uploaded image with a drawn signature.
     state.signatureMask = null;
+    el.padWrap?.classList.add('has-ink');
     drawing = true;
     pad.setPointerCapture(event.pointerId);
     points = [point(event)];
@@ -203,6 +212,7 @@ function initSignaturePad() {
     points = [];
     renderPad();
     updateSignatureSnapshot();
+    invalidateResult();
     updateOverlay();
     render();
   };
@@ -227,6 +237,7 @@ function applyInkColor(color) {
   if (state.signatureMask || state.strokes.length) {
     renderPad();
     updateSignatureSnapshot();
+    invalidateResult();
     updateOverlay();
     render();
   }
@@ -303,6 +314,7 @@ function updateSignatureSnapshot() {
   if (!bounds) {
     state.signatureDataUrl = '';
     state.signatureAspect = pad.width / pad.height;
+    syncPadHint();
     return;
   }
   const left = Math.max(0, bounds.left - SIGNATURE_CROP_PADDING);
@@ -318,6 +330,14 @@ function updateSignatureSnapshot() {
   croppedContext.putImageData(image, -left, -top, left, top, width, height);
   state.signatureDataUrl = cropped.toDataURL('image/png');
   state.signatureAspect = width / height;
+  syncPadHint();
+}
+
+/** The hint is a DOM overlay: it never enters the canvas or the exported PDF. */
+function syncPadHint() {
+  if (!el.padWrap) return;
+  const hasInk = Boolean(state.signatureMask) || state.strokes.length > 0 || Boolean(state.signatureDataUrl);
+  el.padWrap.classList.toggle('has-ink', hasInk);
 }
 
 function clearSignature() {
@@ -326,6 +346,7 @@ function clearSignature() {
   state.signatureDataUrl = '';
   state.signatureAspect = el.signPad.width / el.signPad.height;
   renderPad();
+  syncPadHint();
 }
 
 async function loadSignatureFile(file) {
@@ -374,6 +395,7 @@ async function loadSignatureFile(file) {
     state.strokes = [];
     renderPad();
     updateSignatureSnapshot();
+    invalidateResult();
     updateOverlay();
     render();
   } catch {
@@ -409,8 +431,8 @@ async function addFile(files, { replace = false } = {}) {
     state.preview = await openPdfPreview(file);
     if (generation !== state.generation) return;
     setStatus(el.fileStatus, t(
-      `Открыт PDF: ${file.name} · ${plural(info.pageCount, 'страница', 'страницы', 'страниц')}.`,
-      `PDF opened: ${file.name} · ${info.pageCount === 1 ? 'page' : 'pages'}.`,
+      `Открыт PDF: ${file.name} · ${info.pageCount} ${plural(info.pageCount, 'страница', 'страницы', 'страниц')}.`,
+      `PDF opened: ${file.name} · ${info.pageCount} ${info.pageCount === 1 ? 'page' : 'pages'}.`,
     ), 'is-success');
     await renderPage();
     render();
@@ -429,6 +451,7 @@ function goPage(index) {
   if (!state.info || index < 0 || index >= state.info.pageCount || state.busy) return;
   state.pageIndex = index;
   state.selectedId = null;
+  invalidateResult();
   renderPage();
   render();
 }
@@ -487,6 +510,9 @@ function updateOverlay() {
     image.alt = '';
     image.dataset.id = String(placement.id);
     image.draggable = false;
+    image.tabIndex = 0;
+    image.setAttribute('role', 'button');
+    image.setAttribute('aria-label', t('Подпись: переместить', 'Signature: move'));
     positionPlacement(image, placement);
     el.overlay.append(image);
     if (placement.id === state.selectedId) {
@@ -519,8 +545,73 @@ function placeSignature(event) {
   };
   state.placements.push(placement);
   state.selectedId = placement.id;
+  invalidateResult();
   updateOverlay();
   render();
+}
+
+/** Places the signature near the bottom-right corner of the current page. */
+function placeAtBottom() {
+  if (!state.file || state.busy || !state.signatureDataUrl || !state.view) return;
+  const placement = {
+    id: state.nextPlacement++,
+    pageIndex: state.pageIndex,
+    xRatio: 0.5,
+    yRatio: 0.5,
+    widthRatio: Number(el.scaleRange.value) / 100,
+  };
+  const { widthRatio, heightRatio } = placementSize(placement);
+  const margin = 0.08;
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  placement.xRatio = clamp(1 - margin - widthRatio / 2, widthRatio / 2, 1 - widthRatio / 2);
+  placement.yRatio = clamp(1 - margin - heightRatio / 2, heightRatio / 2, 1 - heightRatio / 2);
+  state.placements.push(placement);
+  state.selectedId = placement.id;
+  invalidateResult();
+  updateOverlay();
+  render();
+}
+
+function onPlacementKeydown(event) {
+  if (state.busy) return;
+  const target = event.target instanceof Element ? event.target.closest('.sign-placement') : null;
+  if (!target || !el.overlay.contains(target)) return;
+  const placement = state.placements.find((item) => item.id === Number(target.dataset.id));
+  if (!placement) return;
+  if (event.key === 'Delete' || event.key === 'Backspace') {
+    event.preventDefault();
+    state.placements = state.placements.filter((item) => item.id !== placement.id);
+    if (state.selectedId === placement.id) state.selectedId = null;
+    invalidateResult();
+    updateOverlay();
+    render();
+    return;
+  }
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    state.selectedId = placement.id;
+    updateOverlay();
+    el.overlay.querySelector(`.sign-placement[data-id="${placement.id}"]`)?.focus();
+    return;
+  }
+  const step = event.shiftKey ? 0.0025 : 0.01;
+  let dx = 0;
+  let dy = 0;
+  if (event.key === 'ArrowLeft') dx = -step;
+  else if (event.key === 'ArrowRight') dx = step;
+  else if (event.key === 'ArrowUp') dy = -step;
+  else if (event.key === 'ArrowDown') dy = step;
+  else return;
+  event.preventDefault();
+  const { widthRatio, heightRatio } = placementSize(placement);
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  placement.xRatio = clamp(placement.xRatio + dx, widthRatio / 2, 1 - widthRatio / 2);
+  placement.yRatio = clamp(placement.yRatio + dy, heightRatio / 2, 1 - heightRatio / 2);
+  state.selectedId = placement.id;
+  invalidateResult();
+  updateOverlay();
+  render();
+  el.overlay.querySelector(`.sign-placement[data-id="${placement.id}"]`)?.focus();
 }
 
 function startDrag(event) {
@@ -553,6 +644,7 @@ function moveDrag(event) {
   if (state.resize && event.pointerId === state.resize.pointerId) {
     const placement = state.placements.find((item) => item.id === state.resize.id);
     if (!placement) return;
+    invalidateResult();
     const rect = el.pageCanvas.getBoundingClientRect();
     const min = Number(el.scaleRange.min) / 100;
     const max = Number(el.scaleRange.max) / 100;
@@ -576,6 +668,7 @@ function moveDrag(event) {
   if (!state.drag || event.pointerId !== state.drag.pointerId) return;
   const placement = state.placements.find((item) => item.id === state.drag.id);
   if (!placement) return;
+  invalidateResult();
   const rect = el.pageCanvas.getBoundingClientRect();
   placement.xRatio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
   placement.yRatio = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
@@ -592,6 +685,19 @@ function endDrag(event) {
   state.drag = null;
   state.resize = null;
   render();
+}
+
+/** Any edit to the signature or its placements makes a saved PDF stale. */
+function invalidateResult() {
+  if (!state.result) return;
+  state.result = null;
+  setStatus(el.processStatus, '');
+}
+
+function revealResult() {
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  el.resultBody.scrollIntoView({ block: 'nearest', behavior: reduce ? 'instant' : 'smooth' });
+  el.resultTitle?.focus({ preventScroll: true });
 }
 
 function getOutputs() {
@@ -618,7 +724,8 @@ function render() {
   showSelected(Boolean(state.file));
   const valid = Boolean(state.file) && Boolean(state.signatureDataUrl) && state.placements.length > 0;
   el.saveBtn.disabled = !valid || state.busy;
-  el.saveBtn.hidden = state.busy;
+  el.saveBtn.hidden = state.busy || Boolean(state.result);
+  el.placeBottomBtn.disabled = !(state.file && state.signatureDataUrl) || state.busy;
   el.undoBtn.disabled = !state.placements.length || state.busy;
   el.prevPage.disabled = !state.info || state.pageIndex <= 0 || state.busy;
   el.nextPage.disabled = !state.info || state.pageIndex >= state.info.pageCount - 1 || state.busy;
@@ -664,6 +771,7 @@ async function saveSigned() {
   if (state.busy || !state.file || !state.signatureDataUrl || !state.placements.length) return;
   state.busy = true;
   state.result = null;
+  let saved = false;
   clearProcessError();
   setStatus(el.processStatus, t('Ставим подпись в PDF…', 'Placing the signature in the PDF…'));
   render();
@@ -702,6 +810,7 @@ async function saveSigned() {
     };
     setStatus(el.processStatus, t('Подписанный PDF готов.', 'The signed PDF is ready.'), 'is-success');
     await renderPage();
+    saved = true;
   } catch (error) {
     state.result = null;
     setStatus(el.processStatus, '');
@@ -709,6 +818,7 @@ async function saveSigned() {
   } finally {
     state.busy = false;
     render();
+    if (saved && state.result) revealResult();
   }
 }
 

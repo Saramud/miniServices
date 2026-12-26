@@ -22,9 +22,11 @@
   </head>
   <body class="tool-page sign-tool" data-has-file="false" data-tool-state="empty">
     <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header"><div class="container site-header__inner"><div class="header-identity"><a class="brand" href="../../en/" aria-label="miniServices — tools catalogue"><img class="brand__logo" src="../../miniServices.svg" width="180" height="36" alt="miniServices"></a></div><nav class="site-nav" aria-label="Main navigation"><a class="key key--icon" href="../../en/" data-tip="Tools catalogue" aria-label="Tools catalogue"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg></a></nav><a class="lang-switch" aria-label="RU — на русском" href="../../podpisat-pdf/" hreflang="ru" lang="ru" data-set-lang="ru"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-globe"></use></svg><span>RU</span></a></div></header>
+    <header class="site-header"><div class="container site-header__inner"><div class="header-identity"><a class="brand" href="../../en/" aria-label="miniServices — tools catalogue"><img class="brand__logo" src="../../miniServices.svg" width="180" height="36" alt="miniServices"></a></div><nav class="site-nav" aria-label="Main navigation"><a class="key key--icon" href="../../en/" data-tip="Catalog" aria-label="All tools"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg><span class="key__label">All tools</span></a></nav><a class="lang-switch" aria-label="RU — на русском" href="../../podpisat-pdf/" hreflang="ru" lang="ru" data-set-lang="ru"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-globe"></use></svg><span>RU</span></a></div></header>
 
+    <div class="page-scroll">
     <main id="main" tabindex="-1" class="container tool-main">
+      <a class="back-to-catalog" href="../">← All tools</a>
       <section class="tool-hero" aria-labelledby="tool-title"><div><h1 id="tool-title">Sign a PDF</h1><p class="tool-hero__lead">Draw or upload a signature, place it on a page and download a new PDF. The original file is not changed.</p></div></section>
       <noscript><p class="error-text">Enable JavaScript and reload this page to process files in your browser. Your files stay on your device.</p></noscript>
             <div class="sign-workspace">
@@ -32,7 +34,7 @@
           <div class="file-pick">
             <label class="dropzone" id="dropzone" for="fileInput">
               <input class="sr-only" id="fileInput" type="file" accept="application/pdf,.pdf" aria-labelledby="dropTitle" aria-describedby="fileHelp">
-              <span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg></span>
+              <span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-upload"></use></svg></span>
               <span class="dropzone__title" id="dropTitle" data-ready-label="Replace PDF">Choose or drop a PDF</span>
               <span class="dropzone__sub">One PDF at a time</span>
             </label>
@@ -50,9 +52,12 @@
         </section>
 
         <div class="sign-editor" data-file-ready>
-          <section class="sign-tools" aria-labelledby="sign-title">
+          <section class="sign-pad-block" aria-labelledby="sign-title">
             <h2 id="sign-title">Signature</h2>
-            <canvas id="signPad" class="sign-pad" width="600" height="240" aria-label="Draw your signature" tabindex="0"></canvas>
+            <div class="sign-pad-wrap" id="signPadWrap">
+              <canvas id="signPad" class="sign-pad" width="600" height="240" aria-label="Draw your signature" aria-describedby="signPadHint" tabindex="0"></canvas>
+              <span class="sign-pad-hint" id="signPadHint">Sign here with a mouse or finger</span>
+            </div>
             <div class="sign-colors" id="signColors" role="group" aria-label="Signature colour">
               <span class="sign-colors__label">Colour</span>
               <button class="sign-color" type="button" data-color="#111111" aria-label="Black" aria-pressed="true" style="--swatch:#111111"></button>
@@ -65,37 +70,16 @@
                 <input id="signColorInput" type="color" value="#111111" aria-label="Other signature colour">
               </label>
             </div>
-            <div class="sign-actions">
-              <button class="button button--quiet" id="signClear" type="button">Clear signature</button>
-              <label class="button button--quiet" for="signFileInput">Upload your signature</label>
-              <input class="sr-only" id="signFileInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
-            </div>
-            <p class="help" id="signFileHelp">PNG, JPG or a phone photo — the white background is removed automatically.</p>
-
-            <div class="field sign-scale">
-              <label for="scaleRange">Signature width on the page: <span id="scaleValue">25%</span></label>
-              <input id="scaleRange" type="range" min="8" max="60" step="1" value="25">
-            </div>
-
-            <div class="sign-page-nav">
-              <button class="button button--quiet" id="prevPage" type="button">Previous</button>
-              <span class="pdf-toolbar__count" id="pageLabel">Page 1</span>
-              <button class="button button--quiet" id="nextPage" type="button">Next</button>
-            </div>
-            <button class="button button--quiet sign-undo" id="undoBtn" type="button" disabled>Undo placement</button>
-            <p class="help">Click the page to place the signature. Drag it to move; the slider changes its width.</p>
-            <div class="sign-save">
-              <button class="button button--primary" id="saveBtn" type="button" disabled>Save signed PDF</button>
-            </div>
-            <p class="status" id="processStatus" role="status" aria-live="polite"></p>
-            <p class="error-text" id="processError" role="alert" hidden></p>
+            <button class="button button--quiet sign-place-bottom" id="placeBottomBtn" type="button" disabled>Place at bottom of page</button>
           </section>
 
           <section class="sign-stage" aria-labelledby="preview-title">
             <h2 id="preview-title" class="sr-only">Page preview</h2>
-            <div id="previewStage" class="sign-preview">
-              <canvas id="pageCanvas"></canvas>
-              <div id="overlay" class="sign-overlay"></div>
+            <div class="sign-sheet">
+              <div id="previewStage" class="sign-preview">
+                <canvas id="pageCanvas"></canvas>
+                <div id="overlay" class="sign-overlay"></div>
+              </div>
             </div>
 
             <section class="sign-result" aria-labelledby="result-title">
@@ -116,6 +100,34 @@
               </div>
             </section>
           </section>
+
+          <section class="sign-tools-rest" aria-label="Signature settings">
+            <div class="sign-actions">
+              <button class="button button--quiet" id="signClear" type="button">Clear signature</button>
+              <label class="button button--quiet" for="signFileInput">Upload your signature</label>
+              <input class="sr-only" id="signFileInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
+            </div>
+            <p class="help" id="signFileHelp">PNG, JPG or a phone photo — the white background is removed automatically.</p>
+
+            <div class="field sign-scale">
+              <label for="scaleRange">Signature width on the page: <span id="scaleValue">25%</span></label>
+              <input id="scaleRange" type="range" min="8" max="60" step="1" value="25">
+            </div>
+
+            <div class="sign-page-nav">
+              <button class="button button--quiet" id="prevPage" type="button">Previous</button>
+              <span class="pdf-toolbar__count" id="pageLabel">Page 1</span>
+              <button class="button button--quiet" id="nextPage" type="button">Next</button>
+            </div>
+            <button class="button button--quiet sign-undo" id="undoBtn" type="button" disabled>Undo placement</button>
+            <p class="help">Click the page to place the signature. Drag it to move; the slider changes its width.</p>
+            <p class="status" id="processStatus" role="status" aria-live="polite"></p>
+            <p class="error-text" id="processError" role="alert" hidden></p>
+          </section>
+
+          <div class="sign-save">
+            <button class="button button--primary" id="saveBtn" type="button" disabled>Save signed PDF</button>
+          </div>
         </div>
       </div>
 
@@ -157,6 +169,7 @@
           <a href="../../en/pdf-to-jpg/" data-tip="PDF to JPG" aria-label="PDF to JPG"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-pdf-jpg"></use></svg><span class="footer-tool-name">PDF to JPG</span></a>
           <a href="../../en/photos-to-pdf/" data-tip="Photos to PDF" aria-label="Photos to PDF"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#catalog-icon-photo-pdf"></use></svg><span class="footer-tool-name">Photos to PDF</span></a>
         </nav></div></footer>
+    </div>
 
     <script type="module" src="../../podpisat-pdf/app.js"></script>
     <script type="module" src="../../shared/nav.js"></script>

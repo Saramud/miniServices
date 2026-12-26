@@ -185,7 +185,11 @@ function ensureHeaderButton() {
   button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-controls', DIALOG_ID);
   button.setAttribute('aria-expanded', 'false');
-  button.append(icon('icon-folder-open'));
+  button.append(icon('icon-archive-box'));
+  const label = document.createElement('span');
+  label.className = 'files-button__label';
+  label.textContent = t('Мои файлы', 'My files');
+  button.append(label);
   const count = document.createElement('span');
   count.className = 'files-button__count';
   count.hidden = true;
@@ -204,11 +208,12 @@ function ensureHeaderButton() {
 
 function updateHeaderButton(count = null) {
   if (!headerButton) return;
-  const label = t('Файлы', 'Files');
-  headerButton.setAttribute('data-tip', label);
-  headerButton.setAttribute('aria-label', count > 0
-    ? t(`${label}: ${pluralFiles(count)}`, `${label}: ${pluralFiles(count)}`)
-    : label);
+  const label = t('Мои файлы', 'My files');
+  const title = count > 0 ? `${label}: ${pluralFiles(count)}` : label;
+  headerButton.setAttribute('data-tip', title);
+  headerButton.setAttribute('aria-label', title);
+  const text = headerButton.querySelector('.files-button__label');
+  if (text) text.textContent = label;
   const badge = headerButton.querySelector('.files-button__count');
   if (!badge) return;
   if (count === null) return;

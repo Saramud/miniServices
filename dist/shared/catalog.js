@@ -14,6 +14,7 @@ import {
   onHiddenToolIdsChange,
 } from './hidden-tools.js';
 import { getActiveJobs, subscribe as subscribeJobs } from './jobs.js';
+import { AIAdapter } from './ai-adapter.js';
 
 const STOP_WORDS = new Set([
   'в', 'во', 'на', 'и', 'или', 'для', 'с', 'со', 'по', 'из', 'к', 'the', 'a', 'an', 'to', 'for', 'of', 'and', 'or', 'in', 'on', 'with',
@@ -83,6 +84,7 @@ export function initCatalog(root = document) {
   const fileRoute = root.getElementById('catalogFileRoute');
   const fileRouteTitle = root.getElementById('catalogFileRouteTitle');
   const fileRouteFile = root.getElementById('catalogFileRouteFile');
+  const fileRouteNote = root.getElementById('catalogFileRouteNote');
   const fileRouteMessage = root.getElementById('catalogFileRouteMessage');
   const fileRouteList = root.getElementById('catalogFileRouteList');
   const fileRouteClear = root.getElementById('catalogFileRouteClear');
@@ -93,6 +95,9 @@ export function initCatalog(root = document) {
   let editing = false;
   let previousFilters;
   let emptyAction = 'filter';
+  // Stays hidden until availability is known, so an unsupported browser never
+  // flashes the planner after load or after search/filter reset.
+  let aiPlanAvailable = null;
 
   const en = Boolean(document.documentElement.lang?.startsWith('en'));
   const emptyText = en ? 'No tools in this category.' : 'В этой категории нет инструментов.';
@@ -196,6 +201,11 @@ export function initCatalog(root = document) {
     if (fileInput) fileInput.value = '';
     if (fileRoute) fileRoute.hidden = true;
     if (fileRouteList) fileRouteList.replaceChildren();
+    fileRoute?.querySelector('.catalog-file-route__more')?.remove();
+    if (fileRouteNote) {
+      fileRouteNote.hidden = true;
+      fileRouteNote.textContent = '';
+    }
     if (fileRouteMessage) {
       fileRouteMessage.hidden = true;
       fileRouteMessage.textContent = '';
@@ -208,8 +218,13 @@ export function initCatalog(root = document) {
   function renderFileRoute(file, kind) {
     if (!fileRoute || !fileRouteList) return;
     fileRouteList.replaceChildren();
+    fileRoute.querySelector('.catalog-file-route__more')?.remove();
     fileRoute.hidden = false;
     if (fileRouteFile) fileRouteFile.textContent = file.name;
+    if (fileRouteNote) {
+      fileRouteNote.hidden = true;
+      fileRouteNote.textContent = '';
+    }
     if (fileRouteMessage) {
       fileRouteMessage.hidden = true;
       fileRouteMessage.textContent = '';
@@ -238,7 +253,15 @@ export function initCatalog(root = document) {
       return;
     }
 
-    for (const tool of tools) {
+    if (fileRouteNote) {
+      fileRouteNote.hidden = false;
+      fileRouteNote.textContent = en
+        ? 'Your file is already selected — it will open in the chosen tool. No need to pick it again.'
+        : 'Файл уже выбран — откроется в выбранном сервисе. Выбирать заново не нужно.';
+    }
+
+    const FILE_ROUTE_LIMIT = 4;
+    for (const [index, tool] of tools.entries()) {
       const toolPath = new URL(tool.href, location.href).pathname;
       const card = cards.find((candidate) => {
         try {
@@ -283,7 +306,32 @@ export function initCatalog(root = document) {
         text.append(small);
       }
       link.append(icon, text);
+      if (index >= FILE_ROUTE_LIMIT) link.hidden = true;
       fileRouteList.append(link);
+    }
+
+    if (tools.length > FILE_ROUTE_LIMIT) {
+      const extra = tools.length - FILE_ROUTE_LIMIT;
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'catalog-file-route__more';
+      more.setAttribute('aria-expanded', 'false');
+      more.setAttribute('aria-controls', 'catalogFileRouteList');
+      const moreLabel = () => (en
+        ? `Show ${extra} more tools ▾`
+        : `Показать ещё ${extra} инструментов ▾`);
+      const lessLabel = () => (en ? 'Show fewer ▴' : 'Свернуть ▴');
+      more.textContent = moreLabel();
+      more.addEventListener('click', () => {
+        const expanded = more.getAttribute('aria-expanded') === 'true';
+        const items = fileRouteList.querySelectorAll('.catalog-file-route__item');
+        for (const [itemIndex, item] of items.entries()) {
+          if (itemIndex >= FILE_ROUTE_LIMIT) item.hidden = expanded;
+        }
+        more.setAttribute('aria-expanded', String(!expanded));
+        more.textContent = expanded ? moreLabel() : lessLabel();
+      });
+      fileRoute.append(more);
     }
 
     if (fileStatus) {
@@ -360,19 +408,21 @@ export function initCatalog(root = document) {
     if (editLabel) {
       if (editing) editLabel.textContent = en ? 'Done' : 'Готово';
       else if (hidden.size) editLabel.textContent = en ? `Hidden: ${hidden.size}` : `Скрытые: ${hidden.size}`;
-      else editLabel.textContent = en ? 'Hide' : 'Скрыть';
+      else editLabel.textContent = en ? 'Customize list' : 'Настроить список';
     }
     editButton.setAttribute(
       'aria-label',
       editing
         ? (en ? 'Finish editing the tool list' : 'Закончить настройку списка')
-        : (en ? 'Hide unneeded tools or bring them back' : 'Скрыть ненужные сервисы или вернуть их'),
+        : hidden.size
+          ? (en ? `Hidden: ${hidden.size} — customize the tool list` : `Скрытые: ${hidden.size} — настроить список инструментов`)
+          : (en ? 'Customize the tool list' : 'Настроить список инструментов'),
     );
     editButton.title = editing
       ? (en ? 'Finish' : 'Закончить')
       : hidden.size
         ? (en ? 'Bring hidden tools back' : 'Вернуть скрытые сервисы')
-        : (en ? 'Hide tools you do not use' : 'Скрыть ненужные сервисы');
+        : (en ? 'Customize the tool list' : 'Настроить список инструментов');
   }
 
   function categoryIsFullyHidden() {
@@ -407,7 +457,7 @@ export function initCatalog(root = document) {
       card.hidden = !visible;
       if (visible) shown += 1;
     }
-    if (ai) ai.hidden = Boolean(query) || category !== 'all';
+    if (ai) ai.hidden = aiPlanAvailable !== true || Boolean(query) || category !== 'all';
     if (empty) empty.hidden = shown > 0;
     if (clear) clear.hidden = !query;
     for (const button of filters) {
@@ -533,6 +583,20 @@ export function initCatalog(root = document) {
   });
 
   subscribeJobs(() => renderRunningJobs());
+
+  if (ai) {
+    new AIAdapter().availability('plan').then((status) => {
+      aiPlanAvailable = status !== 'unavailable';
+      document.documentElement.dataset.aiPlan = aiPlanAvailable ? 'available' : 'unavailable';
+      if (!aiPlanAvailable) ai.open = false;
+      apply();
+    }).catch(() => {
+      aiPlanAvailable = false;
+      document.documentElement.dataset.aiPlan = 'unavailable';
+      ai.open = false;
+      apply();
+    });
+  }
 
   apply();
   renderRunningJobs();

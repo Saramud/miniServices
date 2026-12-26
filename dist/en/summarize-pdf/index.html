@@ -32,8 +32,9 @@
         </div>
 
         <nav class="site-nav" aria-label="Main navigation">
-          <a class="key key--icon" href="../../en/" data-tip="Tools catalogue" aria-label="Tools catalogue">
+          <a class="key key--icon" href="../../en/" data-tip="Catalog" aria-label="All tools">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="../../catalog-icons.svg#icon-catalog"></use></svg>
+            <span class="key__label">All tools</span>
           </a>
         </nav>
 
@@ -51,7 +52,9 @@
       </div>
     </header>
 
+    <div class="page-scroll">
     <main class="container tool-main" id="main" tabindex="-1">
+      <a class="back-to-catalog" href="../">← All tools</a>
       <section class="tool-hero"><h1 id="tool-title">Summarize PDF or text</h1><p>Create a concise summary of PDF documents or pasted text using local browser models.</p></section>
       <noscript><p class="error-text">Enable JavaScript and reload this page to process files in your browser. Your files stay on your device.</p></noscript>
       <div class="tool-layout">
@@ -60,7 +63,7 @@
           <div class="controls__section">
             <label class="dropzone" id="dropzone">
               <input id="fileInput" class="sr-only" type="file" accept="application/pdf,.pdf,text/plain,.txt" aria-labelledby="dropTitle" aria-describedby="fileHelp">
-              <span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../../catalog-icons.svg#icon-folder-open"></use></svg></span>
+              <span class="dropzone__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="../../catalog-icons.svg#icon-upload"></use></svg></span>
               <span class="dropzone__title" id="dropTitle">Choose or drop a PDF or TXT</span>
             </label>
             <p class="help" id="fileHelp" data-file-limits>Up to 25 MiB, 200 pages and 120,000 characters. Text-layer PDFs and UTF-8 TXT. Scans require OCR first.</p>
@@ -93,6 +96,7 @@
         </nav>
       </div>
     </footer>
+    </div>
 
     <script type="module" src="../../shared/ai-pdf-page.js"></script>
     <script type="module" src="../../shared/nav.js"></script>

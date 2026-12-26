@@ -165,7 +165,8 @@ export function registerResultAction(getOutputs, { rename, names } = {}) {
   if (!anchor) return null;
   const entry = { getOutputs };
   const action = makeButton(() => entry.getOutputs());
-  anchor.after(action.button);
+  const secondary = document.createElement('div');
+  secondary.className = 'result-secondary-actions';
   const edit = rename && createRenameButton(
     names || (() => safeOutputs(entry.getOutputs).map(output => output.filename)),
     filenames => {
@@ -173,7 +174,9 @@ export function registerResultAction(getOutputs, { rename, names } = {}) {
       action.refresh();
     },
   );
-  if (edit) anchor.before(edit);
+  if (edit) secondary.append(edit);
+  secondary.append(action.button);
+  anchor.after(secondary);
   function refresh() {
     action.refresh();
     if (edit) {

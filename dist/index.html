@@ -48,12 +48,17 @@
       </div>
     </header>
 
+    <div class="page-scroll">
     <main id="main" tabindex="-1">
       <section class="container catalog" id="tools" aria-labelledby="tools-title">
         <div class="catalog__intro">
           <h1 id="tools-title">Что хотите сделать?</h1>
           <p class="catalog__lead">29 инструментов для фото, PDF, видео, аудио и текста. Файлы обрабатываются на вашем устройстве.</p>
         </div>
+
+        <noscript>
+          <p class="catalog-noscript">Поиск, фильтры и настройка списка требуют JavaScript. Список инструментов ниже доступен и без него.</p>
+        </noscript>
 
         <div class="catalog-search">
           <label class="sr-only" for="catalogSearch">Найти инструмент</label>
@@ -75,8 +80,8 @@
             aria-label="Выберите файл, чтобы подобрать инструмент"
           >
           <button class="catalog-file-entry__button" id="catalogFileButton" type="button" aria-controls="catalogFileRoute">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-folder-open"></use></svg>
-            <span>Открыть файл</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-file-plus"></use></svg>
+            <span>Подобрать по файлу</span>
           </button>
           <p class="catalog-file-entry__hint">Не знаете инструмент? Покажем подходящие.</p>
           <p class="sr-only" id="catalogFileStatus" role="status" aria-live="polite"></p>
@@ -90,17 +95,25 @@
             </div>
             <button class="catalog-file-route__clear" id="catalogFileRouteClear" type="button">Сбросить</button>
           </div>
+          <p class="catalog-file-route__note" id="catalogFileRouteNote" hidden></p>
           <p class="catalog-file-route__message" id="catalogFileRouteMessage" hidden></p>
           <div class="catalog-file-route__list" id="catalogFileRouteList"></div>
         </section>
 
+        <nav class="catalog-quick" aria-labelledby="catalogQuickTitle">
+          <h2 class="catalog-quick__title" id="catalogQuickTitle">Частые задачи</h2>
+          <ul class="catalog-quick__list">
+            <li><a href="./foto-v-pdf/">Фото в PDF</a></li>
+            <li><a href="./szhat-foto/">Сжать до 200 КБ</a></li>
+            <li><a href="./podpisat-pdf/">Подписать PDF</a></li>
+            <li><a href="./skaner-dokumentov/">Сканер документов</a></li>
+            <li><a href="./obedinit-pdf/">Объединить PDF</a></li>
+          </ul>
+        </nav>
+
         <div class="catalog-toolbar">
           <div class="catalog-toolbar__head">
             <h2 id="all-tools-title">Все инструменты</h2>
-            <button class="catalog-edit" id="catalogEdit" type="button" aria-pressed="false" aria-controls="catalogGrid">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-eye-off"></use></svg>
-              <span id="catalogEditLabel">Скрыть</span>
-            </button>
           </div>
           <div class="catalog-filters" role="group" aria-label="Категории">
             <button type="button" data-category="all" aria-pressed="true">Все</button>
@@ -109,12 +122,16 @@
             <button type="button" data-category="video" aria-pressed="false">Видео</button>
             <button type="button" data-category="text" aria-pressed="false">Текст</button>
           </div>
+          <button class="catalog-edit" id="catalogEdit" type="button" aria-pressed="false" aria-controls="catalogGrid" aria-label="Настроить список инструментов" title="Настроить список инструментов">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#icon-eye-off"></use></svg>
+            <span id="catalogEditLabel">Настроить список</span>
+          </button>
         </div>
 
         <p class="catalog-edit-hint" id="catalogEditHint" hidden>Нажмите на сервис, чтобы скрыть его, и ещё раз — чтобы вернуть.</p>
 
         <div class="catalog-grid" id="catalogGrid">
-          <a class="catalog-card" data-category="pdf" data-tags="сканер scan документ text текст audio аудио notes конспект перевод translate subtitles skaner-dokumentov" href="./skaner-dokumentov/">
+          <a class="catalog-card" data-category="pdf" data-tags="сканер scan документ документы pdf листы страницы ocr" href="./skaner-dokumentov/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-scan"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Сканер документов</span><span class="catalog-card__desc">Выровняйте фото листов и соберите PDF.</span></span>
           </a>
@@ -130,11 +147,11 @@
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-split-pdf"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Разделить PDF</span><span class="catalog-card__desc">Страницы, диапазоны или выбранное.</span></span>
           </a>
-          <a class="catalog-card" data-category="pdf" data-tags="страницы повернуть удалить переставить organize rotate delete" href="./stranicy-pdf/">
+          <a class="catalog-card" data-category="pdf" data-tags="страницы повернуть перевернуть удалить переставить organize rotate delete" href="./stranicy-pdf/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-pages-pdf"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Страницы PDF</span><span class="catalog-card__desc">Поворот, удаление и порядок страниц.</span></span>
           </a>
-          <a class="catalog-card" data-category="pdf" data-tags="сжать pdf уменьшить размер мб сканы compress" href="./szhat-pdf/">
+          <a class="catalog-card" data-category="pdf" data-tags="сжать pdf уменьшить размер мб сканы вес compress" href="./szhat-pdf/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-compress-pdf"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Сжать PDF</span><span class="catalog-card__desc">Меньше вес без потери структуры.</span></span>
           </a>
@@ -142,23 +159,23 @@
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-pdf-jpg"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">PDF в JPG</span><span class="catalog-card__desc">Страницы PDF картинками.</span></span>
           </a>
-          <a class="catalog-card" data-category="pdf" data-tags="ocr text текст фото фон background id документы pdf-v-tekst" href="./pdf-v-tekst/">
+          <a class="catalog-card" data-category="pdf" data-tags="ocr text текст pdf скан извлечь pdf-v-tekst" href="./pdf-v-tekst/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-pdf-text"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">PDF в текст</span><span class="catalog-card__desc">Текст из PDF или со скана.</span></span>
           </a>
-          <a class="catalog-card" data-category="pdf" data-tags="перевод переводчик конспект содержание резюме текст translate summary summarize ai" href="./perevesti-pdf/">
+          <a class="catalog-card" data-category="pdf" data-tags="перевод переводчик translate pdf" href="./perevesti-pdf/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-translate-pdf"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Перевести PDF</span><span class="catalog-card__desc">Перевод PDF в TXT или PDF.</span></span>
           </a>
-          <a class="catalog-card" data-category="pdf" data-tags="перевод переводчик конспект содержание резюме текст translate summary summarize ai" href="./konspekt-pdf/">
+          <a class="catalog-card" data-category="pdf" data-tags="конспект содержание резюме текст summary summarize ai pdf" href="./konspekt-pdf/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-summary-pdf"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Конспект PDF</span><span class="catalog-card__desc">Краткое содержание документа.</span></span>
           </a>
-          <a class="catalog-card" data-category="pdf" data-tags="подписать подпись pdf рукописная визуальная sign" href="./podpisat-pdf/">
+          <a class="catalog-card" data-category="pdf" data-tags="подписать подпись pdf рукописная визуальная sign роспись договор штамп" href="./podpisat-pdf/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-sign-pdf"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Подписать PDF</span><span class="catalog-card__desc">Рукописная подпись на странице.</span></span>
           </a>
-          <a class="catalog-card" data-category="image" data-tags="обрезать обрезка кроп crop повернуть пиксели" href="./obrezat-foto/">
+          <a class="catalog-card" data-category="image" data-tags="обрезать обрезка кроп crop повернуть перевернуть пиксели" href="./obrezat-foto/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-crop"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Обрезать фото</span><span class="catalog-card__desc">Точная обрезка и поворот.</span></span>
           </a>
@@ -166,7 +183,7 @@
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-resize"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Изменить размер фото</span><span class="catalog-card__desc">По длинной стороне или в пикселях.</span></span>
           </a>
-          <a class="catalog-card" data-category="image" data-tags="сжать сжать фото уменьшить вес размер кб мб compress" href="./szhat-foto/">
+          <a class="catalog-card" data-category="image" data-tags="сжать сжать фото уменьшить вес размер кб мб 200 кб 200кб compress" href="./szhat-foto/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-compress-images"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Сжать фотографии</span><span class="catalog-card__desc">Меньший вес JPG, PNG и WebP.</span></span>
           </a>
@@ -174,11 +191,11 @@
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-convert-image"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Конвертировать фото</span><span class="catalog-card__desc">JPG, PNG и WebP в другой формат.</span></span>
           </a>
-          <a class="catalog-card" data-category="image" data-tags="heic heif iphone jpg png конвертер фотографии айфон" href="./heic-v-jpg/">
+          <a class="catalog-card" data-category="image" data-tags="heic heif iphone jpg png конвертер фотографии" href="./heic-v-jpg/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-heic"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">HEIC в JPG</span><span class="catalog-card__desc">Фото iPhone в JPG или PNG.</span></span>
           </a>
-          <a class="catalog-card" data-category="image" data-tags="ocr text текст фото фон background id документы udalit-fon" href="./udalit-fon/">
+          <a class="catalog-card" data-category="image" data-tags="фон background прозрачность удалить фото udalit-fon" href="./udalit-fon/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-remove-bg"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Удалить фон</span><span class="catalog-card__desc">Прозрачный фон для фото объекта.</span></span>
           </a>
@@ -186,7 +203,7 @@
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-metadata"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Удалить метаданные</span><span class="catalog-card__desc">Уберите EXIF, GPS и подписи.</span></span>
           </a>
-          <a class="catalog-card" data-category="image" data-tags="ocr text текст фото фон background id документы foto-na-dokumenty" href="./foto-na-dokumenty/">
+          <a class="catalog-card" data-category="image" data-tags="фото документы паспорт загранпаспорт госуслуги виза 3х4 35х45 анкета id photo размер foto-na-dokumenty" href="./foto-na-dokumenty/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-id-photo"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Фото на документы</span><span class="catalog-card__desc">Кадрируйте под размер и печатайте на A4.</span></span>
           </a>
@@ -218,15 +235,15 @@
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-sync"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Исправить субтитры</span><span class="catalog-card__desc">Сдвиг и растяжение таймкодов.</span></span>
           </a>
-          <a class="catalog-card" data-category="text" data-tags="сканер scan документ text текст audio аудио notes конспект перевод translate subtitles perevesti-subtitry" href="./perevesti-subtitry/">
+          <a class="catalog-card" data-category="text" data-tags="перевод переводчик subtitles субтитры srt vtt таймкоды translate perevesti-subtitry" href="./perevesti-subtitry/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-translate-subtitles"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Перевести субтитры</span><span class="catalog-card__desc">Перевод SRT и VTT с таймкодами.</span></span>
           </a>
-          <a class="catalog-card" data-category="text" data-tags="сканер scan документ text текст audio аудио notes конспект перевод translate subtitles audio-v-tekst" href="./audio-v-tekst/">
+          <a class="catalog-card" data-category="text" data-tags="аудио audio речь расшифровка speech текст text srt vtt audio-v-tekst" href="./audio-v-tekst/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-audio-text"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Аудио в текст</span><span class="catalog-card__desc">Расшифровка речи в TXT, SRT или VTT.</span></span>
           </a>
-          <a class="catalog-card" data-category="text" data-tags="ocr text текст фото фон background id документы raspoznat-tekst-s-foto" href="./raspoznat-tekst-s-foto/">
+          <a class="catalog-card" data-category="text" data-tags="ocr text текст фото распознать документы raspoznat-tekst-s-foto" href="./raspoznat-tekst-s-foto/">
             <span class="catalog-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="./catalog-icons.svg#tool-ocr"></use></svg></span>
             <span class="catalog-card__text"><span class="catalog-card__label">Распознать текст</span><span class="catalog-card__desc">Печатный текст с фотографии.</span></span>
           </a>
@@ -253,6 +270,7 @@
         </div>
       </div>
     </footer>
+    </div>
 
     <script type="module">
       import { initLanguage } from './shared/lang.js';

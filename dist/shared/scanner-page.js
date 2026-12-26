@@ -91,6 +91,10 @@ if (isActiveView(import.meta.url)) {
     $('processProgress').hidden = !controller; $('resultEmpty').hidden = Boolean(result); $('resultBody').hidden = !result;
     $('startBtn').classList.toggle('button--primary', !result); $('startBtn').classList.toggle('button--ghost', Boolean(result));
     $('fileStatus').textContent = pages.length ? t(`${pages.length} из ${SCAN_MAX_PAGES} страниц · ${formatFileSize(pages.reduce((s, p) => s + p.file.size, 0), 'ru')}`, `${pages.length} of ${SCAN_MAX_PAGES} pages · ${formatFileSize(pages.reduce((s, p) => s + p.file.size, 0), 'en')}`) : '';
+    const mode = pages[selected]?.mode || 'color';
+    $('scanThresholdField').hidden = mode !== 'bw';
+    const modeLabels = { color: t('Цветной', 'Color'), gray: t('Серый', 'Grayscale'), bw: t('Ч/Б', 'B&W') };
+    $('scannerActionSummary').textContent = pages.length ? t(`${pages.length} стр. · ${modeLabels[mode]}`, `${pages.length} ${pages.length === 1 ? 'page' : 'pages'} · ${modeLabels[mode]}`) : '';
     $('stagePageLabel').textContent = pages[selected] ? t(`Страница ${selected + 1} из ${pages.length} · ${pages[selected].file.name}`, `Page ${selected + 1} of ${pages.length} · ${pages[selected].file.name}`) : '';
     $('prevPage').disabled = busy || selected <= 0;
     $('nextPage').disabled = busy || selected >= pages.length - 1;
@@ -266,7 +270,7 @@ if (isActiveView(import.meta.url)) {
   $('rotatePage').onclick = () => { if (!pages[selected]) return; invalidate(); const page = pages[selected]; page.rotation = (page.rotation + 90) % 360; page.corners = rotateCorners(page.corners); syncFields(); void draw(); };
   $('resetCorners').onclick = () => { if (!pages[selected]) return; invalidate(); pages[selected].corners = fullPageCorners(); syncFields(); drawOverlay(); scheduleLivePreview(); };
   for (let i = 0; i < 4; i++) for (const axis of ['X', 'Y']) $(`corner${i}${axis}`).oninput = () => { if (!pages[selected]) return; invalidate(); pages[selected].corners[i][axis.toLowerCase()] = Number($(`corner${i}${axis}`).value) / 100; drawOverlay(); scheduleLivePreview(); };
-  for (const id of ['scanMode', 'scanThreshold']) $(id).onchange = () => { if (!pages[selected]) return; invalidate(); pages[selected].mode = $('scanMode').value; pages[selected].threshold = Number($('scanThreshold').value); scheduleLivePreview(); };
+  for (const id of ['scanMode', 'scanThreshold']) $(id).onchange = () => { if (!pages[selected]) return; pages[selected].mode = $('scanMode').value; pages[selected].threshold = Number($('scanThreshold').value); invalidate(); scheduleLivePreview(); };
   for (const id of ['searchablePdf', 'scanLanguage']) $(id).onchange = () => { invalidate(); $('scanOcrOptions').hidden = !$('searchablePdf').checked; };
   function cornerIndexAt(event) {
     if (!preview || lease || !pages[selected]) return -1;

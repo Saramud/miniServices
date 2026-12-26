@@ -31,6 +31,7 @@ npm test                                   # 226 тестов, включая SE
 python tests/browser_background_jobs.py     # Фоновые задачи, шапка, возврат к результатам
 python tests/browser_files.py               # Хранение, переименование, выбор и перетаскивание сохранённых файлов
 python tests/browser_invalid_files.py       # Ошибки выбора файлов и повторная попытка RU/EN
+python scripts/capture-shots.py --routes root szhat-foto/  # Скриншоты desktop/mobile в design/shots/
 npm run serve                              # локальный просмотр dist
 npm run release:stage -- https://example.com --out release/site
 npm run release:stage -- https://user.github.io --base-path /miniServices/ --out release/site
@@ -318,3 +319,39 @@ npm run release:stage -- https://example.com --out release/site
 - [ ] Lighthouse SEO = 1, accessibility ≥ 0.95.
 - [ ] Файлы пользователей никуда не отправляются; новых сетевых зависимостей нет.
 - [ ] Обновлены этот файл и, при необходимости, `README.md`/`SEO.md`.
+
+## 12. Экономичный процесс с агентами (OpenCode Go)
+
+Цель — не жечь лимит дорогих моделей на исследовании. Основной координатор
+(`lead`, `ux-lead`), `ux-researcher` и `developer` работают на
+`opencode-go/deepseek-v4.1-flash`. Дорогие модели вызываются только как
+точечная эскалация по готовому пакету фактов.
+
+| Роль | Модель по умолчанию | Эскалация |
+|---|---|---|
+| `lead`, `ux-lead` | `deepseek-v4.1-flash` | — |
+| `ux-researcher` | `deepseek-v4.1-flash` | — |
+| `developer` | `deepseek-v4.1-flash` | — |
+| `ui-designer` | `glm-5.3-flash` | `ui-designer-pro` (`gemini-4-argon`, 1 вызов на крупную задачу) |
+| `design-critic` | `kimi-k3.2-flash` | `design-critic-pro` (`kimi-k3.1-pro`, финальная критика) |
+| `skeptic` | `glm-5.3-flash` | `skeptic-pro` (`glm-5.3`, финальная приёмка) |
+
+Правила процесса:
+
+- Артефакты вместо переписки: бриф — `briefs/<slug>.md` (`briefs/TEMPLATE.md`),
+  факты — `research/<slug>-facts.md` (`research/TEMPLATE.md`), концепции и
+  спецификация — `design-plans/<slug>-concepts.md` и
+  `design-plans/<slug>.md`, отчёты — `reports/<slug>-*.md`
+  (`reports/TEMPLATE.md`).
+- Дорогие субагенты читают только `briefs/**`, `research/**`,
+  `design-plans/**`, `design/shots/**`, `reports/**`. Исходники, `README.md` и
+  `AGENTS.md` им не даются: нужные факты собирает координатор или researcher.
+- Каждый субагент возвращает не более 10 строк и путь к файлу.
+- Скриншоты снимает `python scripts/capture-shots.py --routes root szhat-foto/ en/`
+  в `design/shots/` (папка в `.gitignore`); маршруты передаются без ведущего
+  слэша, `root` — главная. В контекст дизайнера и критика передаются 2–3
+  ключевых кадра, а не полный accessibility-снимок.
+- Автор и ревьюер — разные модели. На мелкие правки полный конвейер не
+  запускается.
+- Модели и лимиты Go меняются: перед сменой раскладки сверяться с
+  `opencode.ai/console/go` и `opencode models`.

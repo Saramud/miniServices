@@ -36,7 +36,7 @@ def check_markup(page):
     page.locator('#fileInput').set_input_files({'name': 'markup.vtt', 'mimeType': 'text/vtt', 'buffer': source.encode()})
     expect(page.locator('[data-cue]')).to_have_count(2)
     page.locator('#translateBtn').click()
-    expect(page.locator('#processStatus')).to_contain_text('Translation ready.', timeout=60000)
+    expect(page.locator('#processStatus')).to_contain_text('Translation ready', timeout=60000)
 
     def download():
         with page.expect_download() as result:
@@ -77,7 +77,7 @@ def run():
    if page.locator('#cancelBtn').is_hidden():break
    page.wait_for_timeout(1000)
   if page.locator('#cancelBtn').is_visible():page.locator('#cancelBtn').click();report['outcome']='download-or-translation-timeout'
-  elif 'Translation ready.' in page.locator('#processStatus').inner_text():
+  elif 'Translation ready' in page.locator('#processStatus').inner_text():
    report['outcome']='translated';report['translation']=[item.input_value() for item in page.locator('[data-cue]').all()]
    assert all(report['translation']);assert '12' in report['translation'][1] and '250' in report['translation'][1];assert 'не' in report['translation'][2].lower()
    with page.expect_download() as downloaded:page.locator('#downloadBtn').click(no_wait_after=True)
@@ -95,7 +95,7 @@ def run():
     page.wait_for_timeout(1000)
    reverse={'source':SOURCE_RU,'seconds':round(monotonic()-reverse_start,3)}
    if page.locator('#cancelBtn').is_visible():page.locator('#cancelBtn').click();reverse['outcome']='download-or-translation-timeout'
-   elif 'Translation ready.' in page.locator('#processStatus').inner_text():
+   elif 'Translation ready' in page.locator('#processStatus').inner_text():
     reverse['outcome']='translated';reverse['translation']=[item.input_value() for item in page.locator('[data-cue]').all()];assert '12' in reverse['translation'][1] and '250' in reverse['translation'][1]
     with page.expect_download() as downloaded:page.locator('#downloadBtn').click(no_wait_after=True)
     target=Path('.playwright-mcp/native-translation-reverse.vtt');downloaded.value.save_as(target);assert structure(target.read_text(encoding='utf-8'))==structure(SOURCE_RU)
